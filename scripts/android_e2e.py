@@ -129,6 +129,11 @@ def key(code):
     time.sleep(0.5)
 
 
+def hide_keyboard():
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+        key(4)
+
+
 def fill(index, text):
     """Tippt in das n-te Textfeld und ersetzt dessen Inhalt."""
     n = [n for n in nodes() if n["class"] == "android.widget.EditText"][index]
@@ -137,7 +142,7 @@ def fill(index, text):
     key(123)  # ans Ende
     adb("shell", "input", "keyevent", *["67"] * 45)
     type_text(text)
-    key(111)  # Tastatur zu
+    hide_keyboard()
 
 
 def shot(name):
@@ -192,7 +197,7 @@ def main():
     shot("03-vorschlaege")
     key(66)
     wait("Mehl kommt am Server an", lambda: "Mehl" in server_items(rewe))
-    key(111)
+    hide_keyboard()
     gone("Kategorie ändern")
     shot("04-liste")
 
@@ -218,7 +223,7 @@ def main():
     tap("Artikel eintippen")
     type_text("Eier")
     key(66)
-    key(111)
+    hide_keyboard()
     see("2 Änderungen warten")
     shot("07-offline")
     adb("shell", "am", "force-stop", APP)
