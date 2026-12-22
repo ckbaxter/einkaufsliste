@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-22
+
 - Das Eingabefeld oben zeigt den Text ohne Abschneiden und mittig. Der „+“-Knopf ist etwas kleiner.
 
 ## [0.4.1] - 2026-12-22
