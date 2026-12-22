@@ -1,20 +1,77 @@
 name: Tests
 
-# Prüft bei jedem Pull Request und Push auf main: Server (pytest, bekannte Lücken in den Paketen),
-# Weboberfläche (Durchlauf im Browser) und Android-App (Unit-Tests).
-# Die Android-Tests laufen bei jedem Lauf (ein Filter nach geänderten Dateien wäre hier zu aufwendig).
+# Prüft Pull Requests, Pushes auf main und manuelle Starts. Welche Teile laufen, richtet sich nach den geänderten Dateien:
+#   Server:         app/, web/, tests/, scripts/, pytest.ini, requirements-dev.txt
+#   Weboberfläche:  app/, web/, tests_web/, tests/suggestion_cases.json, requirements-web.txt, requirements-dev.txt
+#   Android-App:    android/
+# Nicht betroffene Jobs werden übersprungen. Ändert der Lauf diese Datei oder wurde er von Hand gestartet, laufen alle.
+# Der Job "CI" am Ende fasst alle Ergebnisse zusammen. Als Pflicht-Check für main reicht dieser eine Eintrag.
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Geänderte Dateien ermitteln
+    runs-on: ubuntu-latest
+    outputs:
+      server: ${{ steps.bereiche.outputs.server }}
+      web: ${{ steps.bereiche.outputs.web }}
+      android: ${{ steps.bereiche.outputs.android }}
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # der Vergleich braucht die Basis des Pull Requests
+          persist-credentials: false
+
+      - name: Bereiche bestimmen
+        id: bereiche
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          alles=false
+          changed=""
+          zeros=0000000000000000000000000000000000000000
+          if [ "$EVENT" = pull_request ]; then
+            # Nur die Änderungen des Branches, nicht die neuen Commits auf main
+            changed="$(git diff --name-only "$BASE...$HEAD")"
+          elif [ "$EVENT" = push ] && [ -n "$BASE" ] && [ "$BASE" != "$zeros" ]; then
+            changed="$(git diff --name-only "$BASE" "$HEAD")"
+          else
+            alles=true # manueller Start oder erster Push auf main
+          fi
+
+          # grep mit <<< statt Pipe: bei -q und pipefail würde printf sonst mit SIGPIPE abbrechen
+          if grep -Eq '^\.github/workflows/tests\.yml$' <<< "$changed"; then
+            alles=true
+          fi
+
+          for bereich in server web android; do
+            case "$bereich" in
+              server)  muster='^(app/|web/|tests/|scripts/|pytest\.ini$|requirements-dev\.txt$)' ;;
+              web)     muster='^(app/|web/|tests_web/|tests/suggestion_cases\.json$|requirements-web\.txt$|requirements-dev\.txt$)' ;;
+              android) muster='^android/' ;;
+            esac
+            if [ "$alles" = true ] || grep -Eq "$muster" <<< "$changed"; then
+              echo "$bereich=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$bereich=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
   server:
     name: Server
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Repo auschecken
@@ -43,6 +100,8 @@ jobs:
 
   web:
     name: Weboberfläche (${{ matrix.browser }})
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -78,6 +137,8 @@ jobs:
 
   android:
     name: Android-App (Unit-Tests)
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Repo auschecken
@@ -98,3 +159,25 @@ jobs:
 
       - name: Unit-Tests ausführen
         run: gradle -p android testDebugUnitTest --stacktrace
+
+  ci:
+    name: CI
+    needs: [changes, server, web, android]
+    if: always() # läuft auch, wenn Jobs übersprungen oder fehlgeschlagen sind
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ergebnisse prüfen
+        env:
+          R_CHANGES: ${{ needs.changes.result }}
+          R_SERVER: ${{ needs.server.result }}
+          R_WEB: ${{ needs.web.result }}
+          R_ANDROID: ${{ needs.android.result }}
+        run: |
+          status=0
+          for r in "$R_CHANGES" "$R_SERVER" "$R_WEB" "$R_ANDROID"; do
+            case "$r" in
+              success|skipped) ;;
+              *) status=1 ;;
+            esac
+          done
+          exit "$status"
