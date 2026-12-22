@@ -327,13 +327,27 @@ def main():
     scroll_to("Zuletzt abgehakt")
     shot("12-liste-dunkel")
 
+    print("Unterkategorie macht die Zeile nicht höher")
+    key(4)
+    metro = call("POST", "/stores", {"name": "Metro", "color": "#2E7D5B", "sortOrder": 3})
+    meat = ("Schnitzel", "Rouladen", "Hähnchenschenkel")  # ohne Unterkategorie, Rind, Geflügel: so sortiert die App
+    for name in meat:
+        call("POST", "/items", {"storeId": metro["id"], "name": name})
+    tap("Metro")
+    see("Geflügel")
+    top, middle, bottom = (see(f"{name} abhaken")["y"] for name in meat)
+    shot("13-unterkategorie")
+    # Gleiche Abstände der Kästchen heißt: Die erste Zeile (ohne) ist so hoch wie die beiden anderen (mit)
+    if abs((middle - top) - (bottom - middle)) > 2:
+        sys.exit(f"✗ Zeilen verschieden hoch: Abstände {middle - top} und {bottom - middle} Pixel")
+
     print("Gerät von einem anderen Handy aus sperren")
     phone = next(d for d in call("GET", "/devices") if d["name"] == "Testhandy")
     call("DELETE", f"/devices/{phone['id']}")
     see("Dieses Gerät wurde abgemeldet")
     launch()
     see("Einkaufsliste einrichten")
-    shot("13-gesperrt")
+    shot("14-gesperrt")
 
     if f"Process: {APP}" in adb("logcat", "-d", "-b", "crash", check=False):
         sys.exit("✗ Die App ist zwischendurch abgestürzt")
