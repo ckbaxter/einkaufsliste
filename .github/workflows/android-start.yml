@@ -1,10 +1,19 @@
 name: Android-App starten
 
-# Baut die Release-Variante der App und startet sie in einem Emulator (scripts/android_start_test.sh). Läuft
-# vor jedem automatischen App-Release (dependency-release-android.yml) oder per Knopf (Actions -> Run workflow).
+# Baut die Release-Variante der App und prüft sie in einem Emulator: Sie muss starten (scripts/android_start_test.sh)
+# und wird danach gegen einen echten Server durchgespielt (scripts/android_e2e.py). Läuft bei Pull Requests, die App
+# oder Server berühren, vor jedem automatischen App-Release (dependency-release-android.yml) und per Knopf (Actions ->
+# Run workflow).
 # Signiert wird mit einem Wegwerf-Schlüssel, der echte Schlüssel wird hier nie gebraucht.
 
 on:
+  pull_request:
+    paths:
+      - "android/**"
+      - "app/**"
+      - "scripts/android_start_test.sh"
+      - "scripts/android_e2e.py"
+      - ".github/workflows/android-start.yml"
   workflow_dispatch:
   workflow_call:
 
@@ -13,7 +22,7 @@ permissions:
 
 jobs:
   start:
-    name: Starttest im Emulator
+    name: Durchlauf im Emulator
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -43,8 +52,17 @@ jobs:
           keytool -genkeypair -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" \
             -alias "$ANDROID_KEY_ALIAS" -keypass "$ANDROID_KEY_PASSWORD" -keyalg RSA -keysize 2048 -validity 2 \
             -dname "CN=Test"
-          gradle -p android testDebugUnitTest assembleRelease --stacktrace
+          # Höher als jede echte Version, sonst verdeckt der Hinweis auf ein Update die App im Durchlauf
+          gradle -p android testDebugUnitTest assembleRelease --stacktrace -PappVersion=999.0.0 -PappVersionCode=9990000
           cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" test.apk
+
+      - name: Python einrichten
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Server-Pakete installieren
+        run: pip install -r app/requirements.txt
 
       # Der Emulator braucht gut 7 GB. Auf den kleineren Runnern privater Repositories ist sonst zu wenig frei.
       - name: Platz schaffen
@@ -63,14 +81,21 @@ jobs:
           api-level: 36
           target: google_apis
           arch: x86_64
+          cores: 4
+          ram-size: 4096M
+          emulator-boot-timeout: 600
           disable-animations: true
-          script: scripts/android_start_test.sh test.apk
+          script: |
+            scripts/android_start_test.sh test.apk
+            python -u scripts/android_e2e.py test.apk
 
-      - name: Bildschirmfoto bereitstellen
+      - name: Bildschirmfotos bereitstellen
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: starttest
-          path: start.png
+          path: |
+            start.png
+            e2e/
           if-no-files-found: ignore
           retention-days: 14

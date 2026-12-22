@@ -14,12 +14,18 @@ fail() {
   exit 1
 }
 
+# Seitenverhältnis eines Handys (411 x 914 dp) mit wenigen Pixeln, weil der Emulator ohne Grafikkarte rechnet
+adb shell wm size 540x1200
+adb shell wm density 210
+# Direkt nach dem Start ist der Emulator überlastet. Meldungen über andere, hängende Programme würden die App verdecken.
+adb shell settings put global hide_error_dialogs 1
+
 adb install -r "$APK"
 adb logcat -b all -c || true
 adb shell am start -W -n "$APP/.MainActivity"
 
 shown=0
-for _ in $(seq 1 30); do
+for _ in $(seq 1 60); do
   if adb logcat -d -b crash | grep -q "Process: $APP"; then fail "Die App ist abgestürzt"; fi
   if adb shell uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1 \
     && adb shell cat /data/local/tmp/ui.xml | grep -q "$EXPECTED"; then
