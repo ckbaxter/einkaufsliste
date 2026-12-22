@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-22
+
 - Offene Artikel zeigen ihre Unterkategorie mit Symbol unter dem Namen, ohne dass die Zeile höher wird.
 
 ## [0.2.1] - 2026-12-22
