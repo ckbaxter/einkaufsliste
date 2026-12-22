@@ -20,7 +20,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -55,7 +54,8 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     val sections = data.sections(store.id, app.c.prefs.walkOrders[store.id] ?: store.categoryOrder)
     val recent = data.recentlyDone(store.id)
 
-    fun add(input: String) {
+    fun add(raw: String) {
+        val input = raw.take(100)
         // Ein bekannter Name bleibt ganz, auch wenn er wie eine Menge aussieht
         val entry = if (data.productByName(nameKey(input)) != null) Entry(cleanName(input), null) else parseEntry(input)
         if (entry.name.isEmpty()) return
@@ -63,7 +63,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         val name = known?.name ?: entry.name
         val (added, present) = data.place(entry.name, entry.quantity, listOf(store.id) + also)
         val several = added.size + present.size > 1
-        entryState.clearText()
+        entryState.setTextAndPlaceCursorAtEnd("")
         also = emptyList()
         val ops = added.map { Op.Add(UUID.randomUUID().toString(), it.id, entry.name, entry.quantity) }
         if (ops.isNotEmpty()) repo.change(*ops.toTypedArray())
@@ -159,7 +159,6 @@ private fun EntryField(state: TextFieldState, onAdd: (String) -> Unit) = Outline
     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp),
     placeholder = { Text("Artikel eintippen, z. B. Milch 2 l") },
     lineLimits = TextFieldLineLimits.SingleLine,
-    inputTransformation = InputTransformation.maxLengthInChars(100),
     // Bei 48 dp Höhe braucht der Text keinen Innenabstand oben und unten, sonst wird er abgeschnitten
     contentPadding = OutlinedTextFieldDefaults.contentPadding(start = 16.dp, top = 0.dp, end = 8.dp, bottom = 0.dp),
     shape = RoundedCornerShape(16.dp),
