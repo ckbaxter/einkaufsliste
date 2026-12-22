@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.ckbaxter.einkaufsliste.domain.*
@@ -186,26 +187,39 @@ private fun SectionHeader(category: Category) = Row(
 /**
  * 48 dp hoch: niedriger lässt sich das Kästchen im Laden nicht mehr sicher treffen.
  * Der Hintergrund kommt von der Hauptkategorie [section], damit ein Block auch mit Unterkategorien einfarbig bleibt.
+ * Die Unterkategorie steht unter dem Namen, ohne die Zeile höher zu machen: allein etwas kleiner und enger, sonst in
+ * der Zeile der Notiz oder neben „auch bei“.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OpenRow(data: Snapshot, row: Line, section: Category, onCheck: () -> Unit, onEdit: () -> Unit) = Panel(
     Modifier.padding(bottom = 4.dp), color = tintOf(section.color),
 ) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(false, { onCheck() }, Modifier.size(width = 56.dp, height = 48.dp).semantics { contentDescription = "${row.product.name} abhaken" })
+        val sub = row.category.takeIf { it.parentId != null }?.let { "${it.icon} ${it.name}" }
+        val note = row.item.note
+        val compact = sub != null && note == null && row.alsoIn.isEmpty()
         Column(
             Modifier.weight(1f).clickable(onClickLabel = "Bearbeiten", onClick = onEdit).padding(vertical = 6.dp).padding(end = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 2.dp),
         ) {
-            Text(row.product.name, fontSize = 17.sp)
-            row.item.note?.let { Hint(it) }
+            // 22 + 14 sp und die Ränder ergeben genau die 48 dp einer Zeile ohne Unterkategorie
+            Text(row.product.name, fontSize = 17.sp, lineHeight = if (compact) 22.sp else TextUnit.Unspecified)
+            if (compact) {
+                Text(sub!!, fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            note?.let { Hint(listOfNotNull(sub, it).joinToString(" · ")) }
             if (row.alsoIn.isNotEmpty()) {
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                ) {
-                    Text("auch bei ${data.storeNames(row.alsoIn)}", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 12.sp)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (sub != null && note == null) Hint(sub, Modifier.align(Alignment.CenterVertically))
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    ) {
+                        Text("auch bei ${data.storeNames(row.alsoIn)}", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 12.sp)
+                    }
                 }
             }
         }
