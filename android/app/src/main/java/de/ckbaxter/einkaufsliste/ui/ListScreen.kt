@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -21,6 +20,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -39,7 +42,8 @@ private const val RECENT_LIMIT = 12
 @Composable
 fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     val repo = app.c.repo
-    var text by rememberSaveable { mutableStateOf("") }
+    val entryState = rememberTextFieldState()
+    val text = entryState.text.toString()
     var also by rememberSaveable { mutableStateOf(listOf<String>()) } // weitere Läden, gilt nur für den nächsten Artikel
     var menu by remember { mutableStateOf(false) }
     var showAll by rememberSaveable { mutableStateOf(false) }
@@ -59,7 +63,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         val name = known?.name ?: entry.name
         val (added, present) = data.place(entry.name, entry.quantity, listOf(store.id) + also)
         val several = added.size + present.size > 1
-        text = ""
+        entryState.clearText()
         also = emptyList()
         val ops = added.map { Op.Add(UUID.randomUUID().toString(), it.id, entry.name, entry.quantity) }
         if (ops.isNotEmpty()) repo.change(*ops.toTypedArray())
@@ -102,7 +106,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
             }
         },
     ) {
-        EntryField(text, { text = it.take(100) }, ::add)
+        EntryField(entryState, ::add)
         if (text.isNotBlank()) {
             AlsoOn(data.storeList().filter { it.id != store.id }, also) { also = if (it in also) also - it else also + it }
             Suggestions(data, store, text, ::add)
@@ -150,14 +154,14 @@ fun Snapshot.storeNames(items: List<Item>): String = items.mapNotNull { stores[i
 private fun List<Store>.names(): String = joinToString(", ") { it.name }
 
 @Composable
-private fun EntryField(text: String, onText: (String) -> Unit, onAdd: (String) -> Unit) = OutlinedTextField(
-    text, onText,
+private fun EntryField(state: TextFieldState, onAdd: (String) -> Unit) = OutlinedTextField(
+    state,
     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp),
     placeholder = { Text("Artikel eintippen, z. B. Milch 2 l") },
-    singleLine = true,
+    lineLimits = TextFieldLineLimits.SingleLine,
+    inputTransformation = InputTransformation.maxLengthInChars(100),
     // Bei 48 dp Höhe braucht der Text keinen Innenabstand oben und unten, sonst wird er abgeschnitten
     contentPadding = OutlinedTextFieldDefaults.contentPadding(start = 16.dp, top = 0.dp, end = 8.dp, bottom = 0.dp),
-    textStyle = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
     shape = RoundedCornerShape(16.dp),
     colors = OutlinedTextFieldDefaults.colors(
         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -166,9 +170,9 @@ private fun EntryField(text: String, onText: (String) -> Unit, onAdd: (String) -
     ),
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
     // Die Tastatur bleibt offen, damit sich mehrere Artikel hintereinander eintippen lassen
-    keyboardActions = KeyboardActions(onDone = { onAdd(text) }),
+    onKeyboardAction = { onAdd(state.text.toString()) },
     trailingIcon = {
-        FilledIconButton({ onAdd(text) }, Modifier.size(36.dp), enabled = text.isNotBlank()) {
+        FilledIconButton({ onAdd(state.text.toString()) }, Modifier.size(36.dp), enabled = state.text.isNotBlank()) {
             Icon(Icons.Filled.Add, "Hinzufügen", Modifier.size(20.dp))
         }
     },
