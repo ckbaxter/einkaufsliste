@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-22
+
 - Offene Artikel haben die Farbe ihrer Kategorie als dezenten Hintergrund, im hellen und im dunklen Design.
 
 ## [0.1.1] - 2026-12-22
