@@ -10,7 +10,7 @@ Gemeinsame Einkaufslisten für einen Haushalt: mehrere Läden, mehrere Handys gl
 - Gangfolge: Reihenfolge der Kategorien je Laden, auf jedem Handy eigen, auf Wunsch für alle übernommen
 - Steht ein Artikel auf mehreren Listen, fragt die App beim Abhaken, ob er dort auch abgehakt werden soll. Einstellbar: immer fragen, immer überall, nie
 - „Zuletzt abgehakt“ mit + zum Wiederhinzufügen
-- Offline lesen, hinzufügen, ändern und abhaken. Änderungen warten und werden gesendet, sobald der Server erreichbar ist
+- Offline lesen, hinzufügen, ändern und abhaken. Änderungen warten und werden gesendet, sobald der Server erreichbar ist, auch wenn die App geschlossen ist
 - Sichtbar, wann zuletzt aktualisiert wurde. Ab 10 Minuten steht „evtl. veraltet“ dabei
 - Design hell, dunkel oder automatisch
 - Geräte von jedem Handy aus sperren, Token laufen nicht ab
@@ -55,7 +55,7 @@ Ein Handy mit entsperrtem Bildschirm zeigt die Listen. Eine zusätzliche App-Spe
 | 2 | Server mit Tests | umgesetzt |
 | 3 | Android-App, Weboberfläche für das iPad | umgesetzt |
 | 4 | Frostock-Anbindung (im Frostock-Repository) | umgesetzt |
-| 5 | Feinschliff nach den ersten Wochen, z. B. Senden der Warteschlange im Hintergrund | offen |
+| 5 | Senden der Warteschlange im Hintergrund umgesetzt, weiterer Feinschliff nach den ersten Wochen | offen |
 
 ## Datenschutz im Repository
 

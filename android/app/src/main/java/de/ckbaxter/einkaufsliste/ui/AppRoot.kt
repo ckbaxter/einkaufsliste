@@ -8,6 +8,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.flowWithLifecycle
 import de.ckbaxter.einkaufsliste.Container
 import de.ckbaxter.einkaufsliste.data.Api
 import kotlinx.coroutines.CancellationException
@@ -62,9 +64,10 @@ fun AppRoot(c: Container) = CompositionLocalProvider(LocalContainer provides c) 
 @Composable
 private fun Main(c: Container) {
     // Abgleich nur im Vordergrund: Beim Zurückkehren sofort, im Hintergrund bleibt keine Verbindung offen.
+    // Nur was beim Verlassen noch wartet, wird später gesendet.
     LifecycleStartEffect(Unit) {
         c.sync.start()
-        onStopOrDispose { c.sync.stop() }
+        onStopOrDispose { c.leave() }
     }
 
     val stack = rememberSaveable { mutableStateOf(listOfNotNull("stores", c.prefs.lastStore?.let { "list/$it" })) }
@@ -73,7 +76,8 @@ private fun Main(c: Container) {
     val app = remember { AppScope(c, snackbar, scope, stack) }
     val view by c.repo.view.collectAsState()
 
-    LaunchedEffect(Unit) { c.repo.messages.collect { app.notify(it) } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) { c.repo.messages.flowWithLifecycle(lifecycle).collect { app.notify(it) } }
     UpdateHost()
     BackHandler(enabled = stack.value.size > 1) { app.back() }
 

@@ -13,18 +13,17 @@ import de.ckbaxter.einkaufsliste.domain.withItemId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -37,9 +36,9 @@ import java.io.IOException
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
-/** Was auf dem Gerät gespeichert wird: Kopie des Servers und die Warteschlange. */
+/** Was auf dem Gerät gespeichert wird: Kopie des Servers, die Warteschlange und noch nicht gezeigte Hinweise. */
 @Serializable
-data class Saved(val snapshot: Snapshot = Snapshot(), val queue: List<Op> = emptyList())
+data class Saved(val snapshot: Snapshot = Snapshot(), val queue: List<Op> = emptyList(), val notes: List<String> = emptyList())
 
 /** Was die Oberfläche zeigt. */
 data class View(val data: Snapshot, val waiting: Int)
@@ -56,9 +55,18 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
     private val _connection = MutableStateFlow(Connection.CONNECTING)
     val connection: StateFlow<Connection> = _connection.asStateFlow()
 
-    /** Hinweise für den Nutzer, z. B. wenn der Server eine wartende Änderung abgelehnt hat. */
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    val messages: SharedFlow<String> = _messages.asSharedFlow()
+    /** Zahl der noch nicht gesendeten Änderungen. Anders als in [view] ohne Verzögerung. */
+    val waiting: Int get() = saved.value.queue.size
+
+    /**
+     * Hinweise für den Nutzer, wenn der Server eine wartende Änderung abgelehnt hat. Sie bleiben gespeichert, bis sie
+     * jemand abholt, denn gesendet wird auch, während die App nicht zu sehen ist.
+     */
+    val messages: Flow<String> = saved.map { it.notes }.distinctUntilChanged().transform { notes ->
+        if (notes.isEmpty()) return@transform
+        emit(notes.joinToString("\n"))
+        saved.update { it.copy(notes = it.notes.drop(notes.size)) }
+    }
 
     /** Wird aufgerufen, wenn der Server dieses Gerät nicht mehr kennt (gesperrt oder Datenbank ersetzt). */
     var onLockedOut: () -> Unit = {}
@@ -146,7 +154,10 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
                 send(op)
             } catch (e: ApiException) {
                 if (!isFinal(e)) throw e
-                if (!(e.status == 404 && op is Op.Remove)) _messages.tryEmit(rejected(op, e))
+                if (!(e.status == 404 && op is Op.Remove)) {
+                    val note = rejected(op, e)
+                    saved.update { it.copy(notes = it.notes + note) }
+                }
             }
             confirmed += op
         }
@@ -230,7 +241,7 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
         if (generation != started) return
         val done = confirmed.toList()
         saved.update { s ->
-            Saved(
+            s.copy(
                 snapshot = (if (fresh) Snapshot() else s.snapshot).merge(response, System.currentTimeMillis()),
                 queue = (s.queue - done.toSet()).map(::resolveAlias),
             )
