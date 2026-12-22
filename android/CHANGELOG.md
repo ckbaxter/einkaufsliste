@@ -4,6 +4,10 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
+- Liste kompakter: niedrigere Artikelzeilen und kleinere Abstände, damit mehr auf den Bildschirm passt.
+
 ## [0.1.0] - 2026-12-22
 
 - Erste Version: Listen je Laden, Schnelleingabe mit Vorschlägen, Kategorien mit Symbolen, eigene Gangfolge je Laden, Abfrage bei Artikeln auf mehreren Listen, „Zuletzt abgehakt“, Offline-Betrieb, Hell/Dunkel, Geräteverwaltung, Update-Hinweis.

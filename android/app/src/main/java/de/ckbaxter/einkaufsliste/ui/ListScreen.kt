@@ -174,7 +174,7 @@ private fun Suggestions(data: Snapshot, store: Store, text: String, onAdd: (Stri
 
 @Composable
 private fun SectionHeader(category: Category) = Row(
-    Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp).semantics(mergeDescendants = true) { heading() },
+    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
@@ -183,12 +183,13 @@ private fun SectionHeader(category: Category) = Row(
     Text(category.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
 }
 
+/** 48 dp hoch: niedriger lässt sich das Kästchen im Laden nicht mehr sicher treffen. */
 @Composable
-private fun OpenRow(data: Snapshot, row: Line, onCheck: () -> Unit, onEdit: () -> Unit) = Panel(Modifier.padding(bottom = 6.dp)) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(false, { onCheck() }, Modifier.size(60.dp).semantics { contentDescription = "${row.product.name} abhaken" })
+private fun OpenRow(data: Snapshot, row: Line, onCheck: () -> Unit, onEdit: () -> Unit) = Panel(Modifier.padding(bottom = 4.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(false, { onCheck() }, Modifier.size(width = 56.dp, height = 48.dp).semantics { contentDescription = "${row.product.name} abhaken" })
         Column(
-            Modifier.weight(1f).clickable(onClickLabel = "Bearbeiten", onClick = onEdit).padding(vertical = 10.dp).padding(end = 12.dp),
+            Modifier.weight(1f).clickable(onClickLabel = "Bearbeiten", onClick = onEdit).padding(vertical = 6.dp).padding(end = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(row.product.name, fontSize = 17.sp)
@@ -205,7 +206,7 @@ private fun OpenRow(data: Snapshot, row: Line, onCheck: () -> Unit, onEdit: () -
 
 @Composable
 private fun DoneRow(row: Line, onReopen: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 8.dp),
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
