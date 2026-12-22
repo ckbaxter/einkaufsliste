@@ -43,7 +43,7 @@ Der Server ist die Quelle der Wahrheit. Die App hält eine Kopie auf dem Gerät 
 | Server | Strikte Eingabeprüfung, 64-KB-Grenze, parametrisierte Abfragen, Sicherheits-Header, Fehlermeldungen ohne Details |
 | Container | Nicht-Root, nur lesbar außer `/data`, ohne Sonderrechte, mit Speichergrenze |
 | Lieferkette | Actions auf feste Commits gepinnt, minimale Rechte, Prüfung auf bekannte Lücken bei jedem Pull Request, Dependabot |
-| Tests | Jede Adresse wird ohne Token und mit dem Frostock-Zugang geprüft. Kommt eine neue Adresse dazu, schlägt der Test fehl, bis sie aufgenommen ist |
+| Tests | Jede Adresse wird ohne Token und mit dem Frostock-Zugang geprüft. Kommt eine neue Adresse dazu, schlägt der Test fehl, bis sie aufgenommen ist. Die fertige App wird im Emulator gegen einen echten Server durchgespielt |
 
 Ein Handy mit entsperrtem Bildschirm zeigt die Listen. Eine zusätzliche App-Sperre gibt es nicht.
 
@@ -55,7 +55,7 @@ Ein Handy mit entsperrtem Bildschirm zeigt die Listen. Eine zusätzliche App-Spe
 | 2 | Server mit Tests | umgesetzt |
 | 3 | Android-App, Weboberfläche für das iPad | umgesetzt |
 | 4 | Frostock-Anbindung (im Frostock-Repository) | umgesetzt |
-| 5 | Feinschliff: automatischer Durchlauf der App im Emulator (Branch `emulator-durchlauf`), Senden der Warteschlange im Hintergrund | offen |
+| 5 | Feinschliff nach den ersten Wochen, z. B. Senden der Warteschlange im Hintergrund | offen |
 
 ## Datenschutz im Repository
 
