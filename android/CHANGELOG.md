@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Offene Artikel sind gleich hoch, auch mit Notiz oder „auch bei“. Das Eingabefeld oben ist etwas kleiner.
+
 ## [0.4.0] - 2026-12-22
 
 - Beim Eintippen lässt sich ein Artikel in einem Schritt auf mehrere Listen setzen („Auch auf“), auch offline.

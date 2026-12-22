@@ -152,7 +152,7 @@ private fun List<Store>.names(): String = joinToString(", ") { it.name }
 @Composable
 private fun EntryField(text: String, onText: (String) -> Unit, onAdd: (String) -> Unit) = OutlinedTextField(
     text, onText,
-    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp),
     placeholder = { Text("Artikel eintippen, z. B. Milch 2 l") },
     singleLine = true,
     shape = RoundedCornerShape(16.dp),
@@ -227,6 +227,7 @@ private fun SectionHeader(category: Category) = Row(
 
 /**
  * 48 dp hoch: niedriger lässt sich das Kästchen im Laden nicht mehr sicher treffen.
+ * Zeilen mit Notiz oder „auch bei“ bleiben in dieser Höhe, weil der Text darin 42 dp bzw. 46 dp braucht.
  * Der Hintergrund kommt von der Hauptkategorie [section], damit ein Block auch mit Unterkategorien einfarbig bleibt.
  * Die Unterkategorie steht unter dem Namen, ohne die Zeile höher zu machen: allein etwas kleiner und enger, sonst in
  * der Zeile der Notiz oder neben „auch bei“.
@@ -242,10 +243,10 @@ private fun OpenRow(data: Snapshot, row: Line, section: Category, onCheck: () ->
         val note = row.item.note
         val compact = sub != null && note == null && row.alsoIn.isEmpty()
         Column(
-            Modifier.weight(1f).clickable(onClickLabel = "Bearbeiten", onClick = onEdit).padding(vertical = 6.dp).padding(end = 12.dp),
+            Modifier.weight(1f).fillMaxHeight().clickable(onClickLabel = "Bearbeiten", onClick = onEdit).padding(end = 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 2.dp),
         ) {
-            // 22 + 14 sp und die Ränder ergeben genau die 48 dp einer Zeile ohne Unterkategorie
+            // 22 + 14 sp ergeben genau die 36 dp einer Zeile mit Unterkategorie und passen in die 48 dp
             Text(row.product.name, fontSize = 17.sp, lineHeight = if (compact) 22.sp else TextUnit.Unspecified)
             if (compact) {
                 Text(sub!!, fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
