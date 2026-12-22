@@ -52,6 +52,17 @@ class ListsTest {
     }
 
     @Test
+    fun aufMehrereListenSetzen() {
+        val data = snapshot(Item("1", "rewe", "p-butter"), Item("2", "aldi", "p-butter", done = true))
+        fun place(name: String, quantity: String?, vararg stores: String) =
+            data.place(name, quantity, stores.toList()).let { p -> p.add.map { it.id } to p.present.map { it.id } }
+        assertEquals("Abgehaktes kommt wieder auf die Liste", listOf("aldi") to listOf("rewe"), place(" butter", null, "rewe", "aldi"))
+        assertEquals("Menge nachtragen", listOf("rewe", "aldi") to emptyList<String>(), place("Butter", "2×", "rewe", "aldi"))
+        assertEquals("neuer Artikel", listOf("rewe", "aldi") to emptyList<String>(), place("Brot", null, "rewe", "aldi"))
+        assertEquals("gelöschter Laden", listOf("aldi") to emptyList<String>(), place("Brot", null, "weg", "aldi", "aldi"))
+    }
+
+    @Test
     fun vorschlaegeBeimTippen() {
         val data = snapshot()
         assertEquals(listOf("Butter"), data.matchProducts("bu").map { it.name })

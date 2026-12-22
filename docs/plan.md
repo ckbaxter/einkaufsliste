@@ -5,7 +5,7 @@ Gemeinsame Einkaufslisten für einen Haushalt: mehrere Läden, mehrere Handys gl
 ## Umfang
 
 - Je Laden eine Liste, alle Handys sehen alle Listen, Zähler offener Artikel in der Übersicht
-- Schnelleingabe oben mit Vorschlägen bekannter Artikel, Menge gleich mit eingeben („Milch 2 l“)
+- Schnelleingabe oben mit Vorschlägen bekannter Artikel, Menge gleich mit eingeben („Milch 2 l“), auf Wunsch in einem Schritt auf mehrere Listen („Auch auf“)
 - Kategorien mit Symbol und Unterkategorien, 28 vorgegeben, frei änderbar. Die App schlägt für neue Artikel eine vor und merkt sich Korrekturen
 - Gangfolge: Reihenfolge der Kategorien je Laden, auf jedem Handy eigen, auf Wunsch für alle übernommen
 - Steht ein Artikel auf mehreren Listen, fragt die App beim Abhaken, ob er dort auch abgehakt werden soll. Einstellbar: immer fragen, immer überall, nie

@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Beim Eintippen lässt sich ein Artikel in einem Schritt auf mehrere Listen setzen („Auch auf“), auch offline.
+
 ## [0.2.2] - 2026-12-22
 
 - Offene Artikel zeigen ihre Unterkategorie mit Symbol unter dem Namen, ohne dass die Zeile höher wird.

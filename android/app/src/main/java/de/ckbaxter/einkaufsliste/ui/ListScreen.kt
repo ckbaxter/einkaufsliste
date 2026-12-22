@@ -2,15 +2,18 @@ package de.ckbaxter.einkaufsliste.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,6 +39,7 @@ private const val RECENT_LIMIT = 12
 fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     val repo = app.c.repo
     var text by rememberSaveable { mutableStateOf("") }
+    var also by rememberSaveable { mutableStateOf(listOf<String>()) } // weitere Läden, gilt nur für den nächsten Artikel
     var menu by remember { mutableStateOf(false) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -51,17 +55,27 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         val entry = if (data.productByName(nameKey(input)) != null) Entry(cleanName(input), null) else parseEntry(input)
         if (entry.name.isEmpty()) return
         val known = data.productByName(nameKey(entry.name))
-        val already = known != null && data.items.values.any { it.storeId == store.id && it.productId == known.id && !it.done }
-        val id = UUID.randomUUID().toString()
+        val name = known?.name ?: entry.name
+        val (added, present) = data.place(entry.name, entry.quantity, listOf(store.id) + also)
+        val several = added.size + present.size > 1
         text = ""
-        if (already && entry.quantity == null) {
-            app.notify("„${known!!.name}“ steht schon auf der Liste.")
-            return
-        }
-        repo.change(Op.Add(id, store.id, entry.name, entry.quantity))
+        also = emptyList()
+        val ops = added.map { Op.Add(UUID.randomUUID().toString(), it.id, entry.name, entry.quantity) }
+        if (ops.isNotEmpty()) repo.change(*ops.toTypedArray())
+
+        val where = listOfNotNull(
+            added.takeIf { it.isNotEmpty() }?.let { "Eingetragen: ${it.names()}." },
+            present.takeIf { it.isNotEmpty() }?.let { "Steht schon auf: ${it.names()}." },
+        ).joinToString(" ")
         if (known == null) {
-            val category = suggestCategory(entry.name, data.categories.values) ?: data.categories.values.firstOrNull { it.fallback }
-            app.notify("${entry.name}: ${category?.name.orEmpty()}", "Kategorie ändern") { editing = id }
+            val category = suggestCategory(name, data.categories.values) ?: data.categories.values.firstOrNull { it.fallback }
+            val message = "$name: ${category?.name.orEmpty()}" + if (several) ". $where" else ""
+            // Ein neuer Artikel steht noch nirgends, der erste Eintrag ist also der auf dieser Liste
+            app.notify(message, "Kategorie ändern") { editing = ops.first().itemId }
+        } else if (several) {
+            app.notify("$name: $where")
+        } else if (present.isNotEmpty()) {
+            app.notify("„$name“ steht schon auf der Liste.")
         }
     }
 
@@ -87,7 +101,10 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         },
     ) {
         EntryField(text, { text = it.take(100) }, ::add)
-        if (text.isNotBlank()) Suggestions(data, store, text, ::add)
+        if (text.isNotBlank()) {
+            AlsoOn(data.storeList().filter { it.id != store.id }, also) { also = if (it in also) also - it else also + it }
+            Suggestions(data, store, text, ::add)
+        }
         Refreshable(app) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
                 if (sections.isEmpty()) {
@@ -126,7 +143,9 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     }
 }
 
-fun Snapshot.storeNames(items: List<Item>): String = items.mapNotNull { stores[it.storeId]?.name }.joinToString(", ")
+fun Snapshot.storeNames(items: List<Item>): String = items.mapNotNull { stores[it.storeId] }.names()
+
+private fun List<Store>.names(): String = joinToString(", ") { it.name }
 
 @Composable
 private fun EntryField(text: String, onText: (String) -> Unit, onAdd: (String) -> Unit) = OutlinedTextField(
@@ -147,6 +166,26 @@ private fun EntryField(text: String, onText: (String) -> Unit, onAdd: (String) -
         FilledIconButton({ onAdd(text) }, Modifier.padding(end = 4.dp), enabled = text.isNotBlank()) { Icon(Icons.Filled.Add, "Hinzufügen") }
     },
 )
+
+/** Weitere Läden, auf deren Listen der eingetippte Artikel auch kommt. Eine Zeile, damit Platz für die Vorschläge bleibt. */
+@Composable
+private fun AlsoOn(stores: List<Store>, chosen: List<String>, onToggle: (String) -> Unit) {
+    if (stores.isEmpty()) return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Hint("Auch auf")
+        stores.forEach { store ->
+            val on = store.id in chosen
+            FilterChip(
+                on, { onToggle(store.id) }, { Text(store.name) },
+                leadingIcon = if (on) { { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) } } else null,
+            )
+        }
+    }
+}
 
 /** Bekannte Artikel zum eingetippten Text. Antippen setzt sie mit der eingetippten Menge auf die Liste. */
 @Composable
