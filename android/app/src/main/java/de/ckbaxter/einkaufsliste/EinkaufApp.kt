@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import de.ckbaxter.einkaufsliste.data.Api
 import de.ckbaxter.einkaufsliste.data.Prefs
 import de.ckbaxter.einkaufsliste.data.Repository
+import de.ckbaxter.einkaufsliste.data.SendJob
 import de.ckbaxter.einkaufsliste.data.SyncEngine
 import de.ckbaxter.einkaufsliste.data.Updater
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +28,7 @@ class EinkaufApp : Application() {
     }
 }
 
-class Container(app: Application) {
+class Container(private val app: Application) {
     /** Läuft so lange wie die App: Eine gerade abgehakte Änderung wird noch gesendet, wenn man die App verlässt. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -64,6 +65,12 @@ class Container(app: Application) {
         prefs.token = token
         setupNotice = null
         paired = true
+    }
+
+    /** Beim Verlassen der App: Was noch nicht gesendet ist, übernimmt Android. */
+    fun leave() {
+        sync.stop()
+        if (repo.waiting > 0) SendJob.schedule(app)
     }
 
     /** Meldet das Gerät ab: lokal sofort, am Server im Hintergrund. */

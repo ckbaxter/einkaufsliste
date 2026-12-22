@@ -5,6 +5,7 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 ## [Unreleased]
 
 - Beim Eintippen lässt sich ein Artikel in einem Schritt auf mehrere Listen setzen („Auch auf“), auch offline.
+- Wartende Änderungen werden auch gesendet, wenn die App geschlossen ist, sobald der Server erreichbar ist.
 
 ## [0.2.2] - 2026-12-22
 

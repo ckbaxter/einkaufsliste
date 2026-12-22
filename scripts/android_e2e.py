@@ -2,7 +2,7 @@
 """Spielt die App im laufenden Emulator gegen einen echten Server durch: scripts/android_e2e.py <apk>
 
 Geprüft wird, was Unit-Tests nicht sehen: Kopplung, Live-Aktualisierung, Abhaken auf mehreren Listen, Offline-Betrieb
-über einen Neustart hinweg, Gangfolge, Design und das Sperren des Geräts. Bildschirmfotos landen in e2e/.
+über einen Neustart hinweg, Senden im Hintergrund, Gangfolge, Design und das Sperren des Geräts. Bildschirmfotos landen in e2e/.
 
 Getestet wird die unveränderte Release-Variante. Sie spricht nur HTTPS und vertraut nur den Zertifikaten des Systems,
 deshalb bekommt der Emulator eine Wegwerf-Zertifizierungsstelle. Das geht nur mit Root, also mit einem Image ohne
@@ -302,6 +302,32 @@ def main():
     server.start()
     wait("Beides kommt am Server an", lambda: server_items(rewe)["Hähnchenbrust"]["done"] and "Eier" in server_items(rewe))
     see("synchron")
+
+    print("Senden im Hintergrund, nachdem Android die App beendet hat")
+    server.stop()
+    see("offline")
+    tap("Artikel eintippen")
+    type_text("Eier 10 stk")
+    key(66)
+    hide_keyboard()
+    see("1 Änderung wartet")
+    key(3)  # Startbildschirm
+
+    def killed():
+        adb("shell", "am", "kill", APP)
+        return not adb("shell", "pidof", APP, check=False).strip()
+
+    def sent():
+        # Sofort starten, statt auf den nächsten Versuch zu warten. Die 1 ist die JOB_ID aus SendJob.kt
+        adb("shell", "cmd", "jobscheduler", "run", "-f", APP, "1", check=False)
+        return server_items(rewe)["Eier"]["quantity"] == "10 stk"
+
+    wait("Die App ist beendet", killed)
+    server.start()
+    wait("Die Menge kommt ohne die App am Server an", sent)
+    launch()
+    see("synchron")
+    see("10 stk")
 
     print("Gangfolge")
     tap("Mehr", exact=True)
