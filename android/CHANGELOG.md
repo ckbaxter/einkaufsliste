@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 - Beim Eintippen lässt sich ein Artikel in einem Schritt auf mehrere Listen setzen („Auch auf“), auch offline.
 - Wartende Änderungen werden auch gesendet, wenn die App geschlossen ist, sobald der Server erreichbar ist.
 - Die Notiz eines Artikels wird gespeichert, sobald das Feld verlassen wird, auch über „Fertig“ der Tastatur. Die Schaltflächen im Bearbeiten-Dialog bleiben beim Tippen sichtbar.
