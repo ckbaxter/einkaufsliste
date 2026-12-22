@@ -165,6 +165,9 @@ def main():
 
     print("Kopplung")
     adb("logcat", "-b", "all", "-c", check=False)
+    # Seitenverhältnis eines Handys (411 x 914 dp) mit wenigen Pixeln, weil der Emulator ohne Grafikkarte rechnet
+    adb("shell", "wm", "size", "540x1200")
+    adb("shell", "wm", "density", "210")
     adb("install", "-r", sys.argv[1])
     launch()
     see("Einkaufsliste einrichten")
@@ -254,7 +257,7 @@ def main():
     for _ in range(4):
         if find("Geräte", exact=True):
             break
-        adb("shell", "input", "swipe", "500", "1500", "500", "600", "400")
+        adb("shell", "input", "swipe", "270", "850", "270", "350", "400")
         time.sleep(0.8)
     tap("Geräte", exact=True)
     see("Zweites Handy")
