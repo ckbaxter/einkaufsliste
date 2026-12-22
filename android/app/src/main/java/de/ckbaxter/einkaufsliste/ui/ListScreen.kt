@@ -155,6 +155,9 @@ private fun EntryField(text: String, onText: (String) -> Unit, onAdd: (String) -
     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp),
     placeholder = { Text("Artikel eintippen, z. B. Milch 2 l") },
     singleLine = true,
+    // Bei 48 dp Höhe braucht der Text keinen Innenabstand oben und unten, sonst wird er abgeschnitten
+    contentPadding = OutlinedTextFieldDefaults.contentPadding(start = 16.dp, top = 0.dp, end = 8.dp, bottom = 0.dp),
+    textStyle = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
     shape = RoundedCornerShape(16.dp),
     colors = OutlinedTextFieldDefaults.colors(
         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -165,7 +168,9 @@ private fun EntryField(text: String, onText: (String) -> Unit, onAdd: (String) -
     // Die Tastatur bleibt offen, damit sich mehrere Artikel hintereinander eintippen lassen
     keyboardActions = KeyboardActions(onDone = { onAdd(text) }),
     trailingIcon = {
-        FilledIconButton({ onAdd(text) }, Modifier.padding(end = 4.dp), enabled = text.isNotBlank()) { Icon(Icons.Filled.Add, "Hinzufügen") }
+        FilledIconButton({ onAdd(text) }, Modifier.size(36.dp), enabled = text.isNotBlank()) {
+            Icon(Icons.Filled.Add, "Hinzufügen", Modifier.size(20.dp))
+        }
     },
 )
 
