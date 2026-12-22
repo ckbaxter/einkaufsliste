@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
@@ -42,6 +43,13 @@ import de.ckbaxter.einkaufsliste.domain.whiteTextOn
 import kotlinx.coroutines.delay
 
 fun colorOf(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color.Gray)
+
+/** Kategoriefarbe als Hintergrund: so weit abgeschwächt, dass Text in beiden Designs lesbar bleibt. */
+@Composable
+fun tintOf(hex: String): Color {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    return colorOf(hex).copy(alpha = if (dark) 0.26f else 0.18f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+}
 
 fun Throwable.userMessage(): String = when {
     this is ApiException && code == "version_conflict" -> "Das wurde inzwischen geändert und neu geladen. Bitte noch einmal versuchen."
@@ -126,10 +134,15 @@ fun Hint(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Surface(
+fun Panel(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    content: @Composable ColumnScope.() -> Unit,
+) = Surface(
     modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
-    color = MaterialTheme.colorScheme.surfaceContainerLow,
+    color = color,
+    contentColor = MaterialTheme.colorScheme.onSurface,
 ) { Column(content = content) }
 
 /** Zeile, die zu einem weiteren Bildschirm führt oder eine Aktion auslöst. */

@@ -95,7 +95,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
                 sections.forEach { section ->
                     item(key = "k-${section.category.id}") { SectionHeader(section.category) }
                     items(section.rows, key = { it.item.id }) { row ->
-                        OpenRow(data, row, onCheck = { check(row) }, onEdit = { editing = row.item.id })
+                        OpenRow(data, row, section.category, onCheck = { check(row) }, onEdit = { editing = row.item.id })
                     }
                 }
                 if (recent.isNotEmpty()) {
@@ -183,9 +183,14 @@ private fun SectionHeader(category: Category) = Row(
     Text(category.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
 }
 
-/** 48 dp hoch: niedriger lässt sich das Kästchen im Laden nicht mehr sicher treffen. */
+/**
+ * 48 dp hoch: niedriger lässt sich das Kästchen im Laden nicht mehr sicher treffen.
+ * Der Hintergrund kommt von der Hauptkategorie [section], damit ein Block auch mit Unterkategorien einfarbig bleibt.
+ */
 @Composable
-private fun OpenRow(data: Snapshot, row: Line, onCheck: () -> Unit, onEdit: () -> Unit) = Panel(Modifier.padding(bottom = 4.dp)) {
+private fun OpenRow(data: Snapshot, row: Line, section: Category, onCheck: () -> Unit, onEdit: () -> Unit) = Panel(
+    Modifier.padding(bottom = 4.dp), color = tintOf(section.color),
+) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(false, { onCheck() }, Modifier.size(width = 56.dp, height = 48.dp).semantics { contentDescription = "${row.product.name} abhaken" })
         Column(
@@ -195,7 +200,11 @@ private fun OpenRow(data: Snapshot, row: Line, onCheck: () -> Unit, onEdit: () -
             Text(row.product.name, fontSize = 17.sp)
             row.item.note?.let { Hint(it) }
             if (row.alsoIn.isNotEmpty()) {
-                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.tertiaryContainer) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                ) {
                     Text("auch bei ${data.storeNames(row.alsoIn)}", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 12.sp)
                 }
             }

@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Offene Artikel haben die Farbe ihrer Kategorie als dezenten Hintergrund, im hellen und im dunklen Design.
+
 ## [0.1.1] - 2026-12-22
 
 - Liste kompakter: niedrigere Artikelzeilen und kleinere Abstände, damit mehr auf den Bildschirm passt.
