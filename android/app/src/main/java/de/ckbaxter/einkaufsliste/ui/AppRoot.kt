@@ -1,0 +1,96 @@
+package de.ckbaxter.einkaufsliste.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.lifecycle.compose.LifecycleStartEffect
+import de.ckbaxter.einkaufsliste.Container
+import de.ckbaxter.einkaufsliste.data.Api
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+val LocalContainer = staticCompositionLocalOf<Container> { error("Container fehlt") }
+
+/** Alles, was die Bildschirme gemeinsam brauchen: Container, Navigation und Meldungen. */
+class AppScope(
+    val c: Container,
+    val snackbar: SnackbarHostState,
+    private val scope: CoroutineScope,
+    private val stack: MutableState<List<String>>,
+) {
+    fun open(route: String) {
+        stack.value += route
+    }
+
+    fun back() {
+        if (stack.value.size > 1) stack.value = stack.value.dropLast(1)
+    }
+
+    fun notify(text: String, action: String? = null, onAction: () -> Unit = {}) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(text, action, duration = if (action == null) SnackbarDuration.Short else SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) onAction()
+        }
+    }
+
+    /** Änderung, die eine Verbindung braucht. Fehler erscheinen als Meldung, [then] läuft nur nach Erfolg. */
+    fun online(then: () -> Unit = {}, block: suspend Api.() -> Unit): Job = scope.launch {
+        try {
+            c.repo.online(block)
+            then()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            notify(e.userMessage())
+        }
+    }
+}
+
+/** Wurzel der Oberfläche: Kopplung oder die Listen. */
+@Composable
+fun AppRoot(c: Container) = CompositionLocalProvider(LocalContainer provides c) {
+    if (c.paired) Main(c) else SetupScreen(c)
+}
+
+@Composable
+private fun Main(c: Container) {
+    // Abgleich nur im Vordergrund: Beim Zurückkehren sofort, im Hintergrund bleibt keine Verbindung offen.
+    LifecycleStartEffect(Unit) {
+        c.sync.start()
+        onStopOrDispose { c.sync.stop() }
+    }
+
+    val stack = rememberSaveable { mutableStateOf(listOfNotNull("stores", c.prefs.lastStore?.let { "list/$it" })) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val app = remember { AppScope(c, snackbar, scope, stack) }
+    val view by c.repo.view.collectAsState()
+
+    LaunchedEffect(Unit) { c.repo.messages.collect { app.notify(it) } }
+    UpdateHost()
+    BackHandler(enabled = stack.value.size > 1) { app.back() }
+
+    val route = stack.value.last()
+    val holder = rememberSaveableStateHolder()
+    holder.SaveableStateProvider(route) {
+        val data = view.data
+        val id = route.substringAfter('/', "")
+        when (route.substringBefore('/')) {
+            "list" -> StoreGuard(app, data, id) { ListScreen(app, data, it) }
+            "order" -> StoreGuard(app, data, id) { WalkOrderScreen(app, data, it) }
+            "settings" -> SettingsScreen(app, data)
+            "manage" -> ManageStoresScreen(app, data)
+            "categories" -> CategoriesScreen(app, data)
+            "products" -> ProductsScreen(app, data)
+            "devices" -> DevicesScreen(app)
+            else -> StoresScreen(app, data)
+        }
+    }
+}

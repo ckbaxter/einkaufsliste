@@ -1,0 +1,219 @@
+package de.ckbaxter.einkaufsliste.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.ckbaxter.einkaufsliste.domain.*
+import java.util.UUID
+
+private const val RECENT_LIMIT = 12
+
+/** Die Liste eines Ladens: Eingabe oben, offene Artikel in Gangfolge, darunter „Zuletzt abgehakt“. */
+@Composable
+fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
+    val repo = app.c.repo
+    var text by rememberSaveable { mutableStateOf("") }
+    var menu by remember { mutableStateOf(false) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var asking by remember { mutableStateOf<Line?>(null) }
+    var confirmClear by remember { mutableStateOf(false) }
+    LaunchedEffect(store.id) { app.c.prefs.lastStore = store.id }
+
+    val sections = data.sections(store.id, app.c.prefs.walkOrders[store.id] ?: store.categoryOrder)
+    val recent = data.recentlyDone(store.id)
+
+    fun add(input: String) {
+        // Ein bekannter Name bleibt ganz, auch wenn er wie eine Menge aussieht
+        val entry = if (data.productByName(nameKey(input)) != null) Entry(cleanName(input), null) else parseEntry(input)
+        if (entry.name.isEmpty()) return
+        val known = data.productByName(nameKey(entry.name))
+        val already = known != null && data.items.values.any { it.storeId == store.id && it.productId == known.id && !it.done }
+        val id = UUID.randomUUID().toString()
+        text = ""
+        if (already && entry.quantity == null) {
+            app.notify("„${known!!.name}“ steht schon auf der Liste.")
+            return
+        }
+        repo.change(Op.Add(id, store.id, entry.name, entry.quantity))
+        if (known == null) {
+            val category = suggestCategory(entry.name, data.categories.values) ?: data.categories.values.firstOrNull { it.fallback }
+            app.notify("${entry.name}: ${category?.name.orEmpty()}", "Kategorie ändern") { editing = id }
+        }
+    }
+
+    fun check(row: Line) {
+        val others = row.alsoIn
+        val everywhere = app.c.prefs.duplicates == "all"
+        repo.change(*(listOf(row.item) + if (everywhere) others else emptyList()).map { repo.setDone(it, true) }.toTypedArray())
+        if (others.isEmpty()) return
+        when (app.c.prefs.duplicates) {
+            "ask" -> asking = row
+            "all" -> app.notify("${row.product.name} auch abgehakt bei ${data.storeNames(others)}.")
+        }
+    }
+
+    Screen(
+        app, store.name, status = true,
+        actions = {
+            IconButton({ menu = true }) { Icon(Icons.Filled.MoreVert, "Mehr") }
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem({ Text("Gangfolge sortieren") }, { menu = false; app.open("order/${store.id}") })
+                DropdownMenuItem({ Text("Abgehakte entfernen") }, { menu = false; confirmClear = true }, enabled = recent.isNotEmpty())
+            }
+        },
+    ) {
+        EntryField(text, { text = it.take(100) }, ::add)
+        if (text.isNotBlank()) Suggestions(data, store, text, ::add)
+        Refreshable(app) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
+                if (sections.isEmpty()) {
+                    item(key = "leer") { Text("Alles erledigt.", Modifier.padding(vertical = 24.dp)) }
+                }
+                sections.forEach { section ->
+                    item(key = "k-${section.category.id}") { SectionHeader(section.category) }
+                    items(section.rows, key = { it.item.id }) { row ->
+                        OpenRow(data, row, onCheck = { check(row) }, onEdit = { editing = row.item.id })
+                    }
+                }
+                if (recent.isNotEmpty()) {
+                    item(key = "abgehakt") { Heading("Zuletzt abgehakt", Modifier.padding(top = 16.dp, bottom = 4.dp)) }
+                    items(if (showAll) recent else recent.take(RECENT_LIMIT), key = { it.item.id }) { row ->
+                        DoneRow(row) { repo.change(repo.setDone(row.item, false)) }
+                    }
+                    if (!showAll && recent.size > RECENT_LIMIT) {
+                        item(key = "alle") { TextButton({ showAll = true }) { Text("Alle ${recent.size} anzeigen") } }
+                    }
+                }
+            }
+        }
+    }
+
+    editing?.let { id ->
+        // Bekommt ein neuer Eintrag beim Senden eine andere ID, schließt sich das Blatt
+        val row = data.items[id]?.let(data::row)
+        if (row != null) ItemSheet(app, data, row) { editing = null } else LaunchedEffect(id) { editing = null }
+    }
+    asking?.let { row -> DuplicateSheet(app, data, row) { asking = null } }
+    if (confirmClear) {
+        ConfirmDialog(
+            "Abgehakte entfernen?", "Der Bereich „Zuletzt abgehakt“ wird für alle Handys geleert. Die Artikel bleiben als Vorschläge erhalten.",
+            "Entfernen", { confirmClear = false },
+        ) { app.online { post("/stores/${store.id}/clear-done") } }
+    }
+}
+
+fun Snapshot.storeNames(items: List<Item>): String = items.mapNotNull { stores[it.storeId]?.name }.joinToString(", ")
+
+@Composable
+private fun EntryField(text: String, onText: (String) -> Unit, onAdd: (String) -> Unit) = OutlinedTextField(
+    text, onText,
+    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    placeholder = { Text("Artikel eintippen, z. B. Milch 2 l") },
+    singleLine = true,
+    shape = RoundedCornerShape(16.dp),
+    colors = OutlinedTextFieldDefaults.colors(
+        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    ),
+    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+    // Die Tastatur bleibt offen, damit sich mehrere Artikel hintereinander eintippen lassen
+    keyboardActions = KeyboardActions(onDone = { onAdd(text) }),
+    trailingIcon = {
+        FilledIconButton({ onAdd(text) }, Modifier.padding(end = 4.dp), enabled = text.isNotBlank()) { Icon(Icons.Filled.Add, "Hinzufügen") }
+    },
+)
+
+/** Bekannte Artikel zum eingetippten Text. Antippen setzt sie mit der eingetippten Menge auf die Liste. */
+@Composable
+private fun Suggestions(data: Snapshot, store: Store, text: String, onAdd: (String) -> Unit) {
+    val entry = parseEntry(text)
+    val found = data.matchProducts(text).ifEmpty { data.matchProducts(entry.name) }
+    if (found.isEmpty()) return
+    Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+        found.forEach { product ->
+            val item = data.items.values.firstOrNull { it.storeId == store.id && it.productId == product.id && !it.done }
+            val quantity = entry.quantity?.takeIf { nameKey(entry.name) != nameKey(text) }
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable { onAdd(if (quantity == null) product.name else "${quantity.removeSuffix("×")} ${product.name}") }
+                    .heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(data.categories[product.categoryId]?.icon.orEmpty(), fontSize = 18.sp)
+                Text(product.name, Modifier.weight(1f))
+                if (item != null) Hint("steht drauf") else quantity?.let { Hint(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(category: Category) = Row(
+    Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp).semantics(mergeDescendants = true) { heading() },
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    Box(Modifier.size(width = 4.dp, height = 18.dp).background(colorOf(category.color), CircleShape))
+    Text(category.icon, fontSize = 16.sp)
+    Text(category.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+}
+
+@Composable
+private fun OpenRow(data: Snapshot, row: Line, onCheck: () -> Unit, onEdit: () -> Unit) = Panel(Modifier.padding(bottom = 6.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(false, { onCheck() }, Modifier.size(60.dp).semantics { contentDescription = "${row.product.name} abhaken" })
+        Column(
+            Modifier.weight(1f).clickable(onClickLabel = "Bearbeiten", onClick = onEdit).padding(vertical = 10.dp).padding(end = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(row.product.name, fontSize = 17.sp)
+            row.item.note?.let { Hint(it) }
+            if (row.alsoIn.isNotEmpty()) {
+                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.tertiaryContainer) {
+                    Text("auch bei ${data.storeNames(row.alsoIn)}", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 12.sp)
+                }
+            }
+        }
+        row.item.quantity?.let { Text(it, Modifier.padding(end = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+private fun DoneRow(row: Line, onReopen: () -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    Text(row.category.icon, fontSize = 18.sp)
+    Column(Modifier.weight(1f)) {
+        Text(row.product.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val time = shortTime(row.item.doneAt, System.currentTimeMillis())
+        Hint(listOfNotNull(row.item.quantity, time).joinToString(" · "))
+    }
+    IconButton(onReopen) { Icon(Icons.Filled.Add, "${row.product.name} wieder auf die Liste", tint = MaterialTheme.colorScheme.primary) }
+}

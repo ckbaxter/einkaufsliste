@@ -1,0 +1,71 @@
+package de.ckbaxter.einkaufsliste.domain
+
+import java.text.Normalizer
+
+// Rechnet wie app/einkaufsliste/names.py auf dem Server, damit Vorschläge auch offline stimmen.
+// Beide Seiten prüfen dieselben Beispiele aus tests/suggestion_cases.json.
+
+private const val MIN_PART_LENGTH = 4
+private val SPACES = Regex("\\s+")
+private val WORD = Regex("\\p{L}+")
+
+fun cleanName(name: String): String = Normalizer.normalize(name, Normalizer.Form.NFC).trim().replace(SPACES, " ")
+
+/** Schlüssel für „derselbe Artikel“: ohne Groß-/Kleinschreibung und doppelte Leerzeichen. */
+fun nameKey(name: String): String = cleanName(name).lowercase()
+
+/** Ganzes Wort vor Wortende vor Wortanfang, danach das längere Stichwort: Apfelsaft ist ein Saft, kein Apfel. */
+private fun score(key: String, words: List<String>, keyword: String): Int {
+    val kind = when {
+        key == keyword || keyword in words -> 3
+        keyword.length < MIN_PART_LENGTH -> 0
+        words.any { it.endsWith(keyword) } -> 2
+        words.any { it.startsWith(keyword) } -> 1
+        else -> 0
+    }
+    return if (kind == 0) 0 else kind * 1000 + keyword.length
+}
+
+/** Kategorie mit dem am besten passenden Stichwort oder null. */
+fun suggestCategory(name: String, categories: Collection<Category>): Category? {
+    val key = nameKey(name)
+    val words = WORD.findAll(key).map { it.value }.toList()
+    return categories
+        .sortedWith(compareBy({ it.parentId != null }, { it.sortOrder }, { it.id }))
+        .map { c -> c to (c.keywords.maxOfOrNull { score(key, words, it) } ?: 0) }
+        .filter { it.second > 0 }
+        .maxByOrNull { it.second }
+        ?.first
+}
+
+data class Entry(val name: String, val quantity: String?)
+
+private const val UNITS =
+    "g|kg|mg|ml|cl|l|liter|stk|stück|st|pck|pkg|packung|packungen|päckchen|dose|dosen|flasche|flaschen|" +
+        "glas|gläser|kiste|kisten|kasten|kästen|bund|becher|beutel|tüte|tüten|rolle|rollen|x|mal"
+private const val NUMBER = "\\d{1,4}(?:[.,]\\d{1,2})?"
+private val LEADING = Regex("^($NUMBER)\\s*(?:($UNITS)\\s)?\\s*(\\D.*)$", RegexOption.IGNORE_CASE)
+private val TRAILING = Regex("^(.*\\D)\\s($NUMBER)\\s*($UNITS)$", RegexOption.IGNORE_CASE)
+
+/**
+ * Trennt eine eingetippte Menge vom Namen: „2 Paprika“, „500 g Hack“, „Milch 1,5 l“.
+ * „Milch 3,5%“ und „7up“ bleiben ganz, weil dort keine Menge gemeint ist.
+ */
+fun parseEntry(text: String): Entry {
+    val clean = cleanName(text)
+    TRAILING.matchEntire(clean)?.let { m ->
+        val (name, number, unit) = m.destructured
+        return Entry(name.trim(), quantityOf(number, unit))
+    }
+    LEADING.matchEntire(clean)?.let { m ->
+        val (number, unit, name) = m.destructured
+        val separated = unit.isNotEmpty() || clean.getOrNull(number.length) == ' '
+        if (separated && name.first().isLetter()) return Entry(name.trim(), quantityOf(number, unit))
+    }
+    return Entry(clean, null)
+}
+
+private fun quantityOf(number: String, unit: String): String = when (unit.lowercase()) {
+    "", "x", "mal" -> "$number×"
+    else -> "$number $unit"
+}

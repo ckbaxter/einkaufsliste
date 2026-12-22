@@ -1,0 +1,91 @@
+package de.ckbaxter.einkaufsliste
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import de.ckbaxter.einkaufsliste.data.Api
+import de.ckbaxter.einkaufsliste.data.Prefs
+import de.ckbaxter.einkaufsliste.data.Repository
+import de.ckbaxter.einkaufsliste.data.SyncEngine
+import de.ckbaxter.einkaufsliste.data.Updater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+/** Hält die gemeinsamen Objekte der App. Eine Instanz pro Prozess. */
+class EinkaufApp : Application() {
+    lateinit var container: Container
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = Container(this)
+    }
+}
+
+class Container(app: Application) {
+    /** Läuft so lange wie die App: Eine gerade abgehakte Änderung wird noch gesendet, wenn man die App verlässt. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    val prefs = Prefs(app)
+
+    // Weiterleitungen folgt der Client nicht: Der Token geht nur an die eingerichtete Adresse.
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .build()
+
+    // Der Server schickt etwa alle 25 Sekunden einen Ping. Bleibt er aus, ist die Verbindung tot.
+    private val streamClient = client.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
+
+    val api = Api(prefs, client, streamClient)
+    val repo = Repository(api, app.filesDir.resolve("listen.json"), scope)
+    val sync = SyncEngine(api, repo, scope)
+    val updater = Updater(app, prefs, client.newBuilder().followRedirects(true).build())
+
+    var paired by mutableStateOf(prefs.token != null && prefs.serverUrl != null)
+        private set
+
+    /** Hinweis auf der Kopplungsseite, z. B. nachdem das Gerät gesperrt wurde. */
+    var setupNotice by mutableStateOf<String?>(null)
+        private set
+
+    init {
+        repo.onLockedOut = { forget("Dieses Gerät wurde abgemeldet. Die Listen wurden vom Gerät gelöscht.") }
+    }
+
+    fun onPaired(server: String, token: String) {
+        prefs.serverUrl = server
+        prefs.token = token
+        setupNotice = null
+        paired = true
+    }
+
+    /** Meldet das Gerät ab: lokal sofort, am Server im Hintergrund. */
+    fun logout() {
+        val server = prefs.serverUrl
+        val token = prefs.token
+        forget(null)
+        if (server == null || token == null) return
+        scope.launch {
+            if (!api.revokeSelf(server, token)) {
+                setupNotice = "Der Server war nicht erreichbar. Bitte dieses Gerät auf einem anderen Handy unter " +
+                    "Einstellungen, Geräte sperren."
+            }
+        }
+    }
+
+    private fun forget(notice: String?) {
+        sync.stop()
+        prefs.token = null
+        prefs.lastStore = null
+        repo.wipe()
+        setupNotice = notice
+        paired = false
+    }
+}

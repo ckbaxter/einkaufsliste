@@ -1,0 +1,89 @@
+package de.ckbaxter.einkaufsliste.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.ZoneOffset
+
+internal val OBST = Category("obst", "Obst", "🍎", "#D9480F", sortOrder = 0, keywords = listOf("apfel"))
+internal val MILCH = Category("milch", "Milchprodukte", "🥛", "#1565C0", sortOrder = 1, keywords = listOf("milch", "butter"))
+internal val DRINKS = Category("drinks", "Getränke", "🥤", "#7048E8", sortOrder = 2)
+internal val BIER = Category("bier", "Bier", "🍺", "#E8A200", parentId = "drinks", keywords = listOf("bier"))
+internal val REST = Category("rest", "Sonstiges", "📦", "#6B7280", sortOrder = 3, fallback = true)
+
+internal fun snapshot(vararg items: Item) = Snapshot(
+    cursor = 5,
+    epoch = "e",
+    stores = listOf(Store("rewe", "Rewe", "#C62828"), Store("aldi", "Aldi", "#1565C0", sortOrder = 1)).associateBy { it.id },
+    categories = listOf(REST, BIER, DRINKS, MILCH, OBST).associateBy { it.id },
+    products = listOf(Product("p-butter", "Butter", "milch"), Product("p-bier", "Bier", "bier"), Product("p-apfel", "Apfel", "obst")).associateBy { it.id },
+    items = items.associateBy { it.id },
+)
+
+class ListsTest {
+    private val names = { list: List<Category> -> list.map { it.id } }
+
+    @Test
+    fun gangfolge() {
+        val all = listOf(REST, BIER, DRINKS, MILCH, OBST)
+        assertEquals(listOf("obst", "milch", "drinks", "rest"), names(walkOrder(all, emptyList())))
+        // Neue Kategorien folgen den sortierten, „Sonstiges“ bleibt unten, auch wenn es sortiert wurde
+        assertEquals(listOf("drinks", "obst", "milch", "rest"), names(walkOrder(all, listOf("rest", "geloescht", "drinks"))))
+    }
+
+    @Test
+    fun abschnitteInGangfolgeOhneAbgehakte() {
+        val data = snapshot(
+            Item("1", "rewe", "p-apfel"), Item("2", "rewe", "p-bier"), Item("3", "rewe", "p-butter", done = true), Item("4", "aldi", "p-butter"),
+        )
+        val sections = data.sections("rewe", listOf("drinks"))
+        assertEquals(listOf("drinks", "obst"), sections.map { it.category.id })
+        assertEquals("Unterkategorien stehen bei ihrer Hauptkategorie", "bier", sections[0].rows.single().category.id)
+        assertEquals(listOf("3"), data.recentlyDone("rewe").map { it.item.id })
+        assertEquals(2, data.openCount("rewe"))
+    }
+
+    @Test
+    fun andereListenNurMitOffenenEintraegen() {
+        val here = Item("1", "rewe", "p-butter")
+        assertEquals(listOf("2"), snapshot(here, Item("2", "aldi", "p-butter")).openElsewhere(here).map { it.id })
+        assertTrue(snapshot(here, Item("2", "aldi", "p-butter", done = true)).openElsewhere(here).isEmpty())
+    }
+
+    @Test
+    fun vorschlaegeBeimTippen() {
+        val data = snapshot()
+        assertEquals(listOf("Butter"), data.matchProducts("bu").map { it.name })
+        assertEquals("Wortanfang zuerst", listOf("Bier", "Butter"), data.matchProducts("b").map { it.name })
+        assertTrue(data.matchProducts(" ").isEmpty())
+    }
+
+    @Test
+    fun abgleichUebernimmtUndEntfernt() {
+        val before = snapshot(Item("1", "rewe", "p-butter"), Item("2", "rewe", "p-bier"))
+        val after = before.merge(
+            SyncResponse(9, "e", items = listOf(Item("1", "rewe", "p-butter", deletedAt = "x"), Item("3", "rewe", "p-apfel"))), now = 7,
+        )
+        assertEquals(setOf("2", "3"), after.items.keys)
+        assertEquals(9L to 7L, after.cursor to after.syncedAt)
+        assertEquals(before.products, after.products)
+    }
+
+    @Test
+    fun aktualitaet() {
+        val now = 1_766_419_920_000L // 22.12.2025 16:12 UTC
+        fun line(c: Connection, minutes: Int, waiting: Int = 0) = freshness(c, now - minutes * 60_000L, waiting, now, ZoneOffset.UTC)
+        assertEquals("synchron · Stand 16:12", line(Connection.ONLINE, 0).text)
+        assertFalse(line(Connection.ONLINE, 10).stale)
+        assertEquals("offline · Stand 16:01 · 2 Änderungen warten · evtl. veraltet", line(Connection.OFFLINE, 11, 2).text)
+        assertEquals("offline · Stand gestern 16:12 · evtl. veraltet", line(Connection.OFFLINE, 24 * 60).text)
+        assertEquals("verbindet …", freshness(Connection.CONNECTING, null, 0, now).text)
+    }
+
+    @Test
+    fun schriftfarbe() {
+        assertTrue(whiteTextOn("#2E7D5B"))
+        assertFalse(whiteTextOn("#FF9F30"))
+    }
+}
