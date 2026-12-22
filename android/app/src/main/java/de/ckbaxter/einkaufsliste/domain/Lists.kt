@@ -33,6 +33,18 @@ fun Snapshot.openElsewhere(item: Item): List<Item> = items.values
 
 fun Snapshot.openCount(storeId: String): Int = items.values.count { it.storeId == storeId && !it.done }
 
+/** Wohin ein eingetippter Artikel kommt: neu auf die Listen von [add], auf denen von [present] steht er schon. */
+data class Placement(val add: List<Store>, val present: List<Store>)
+
+/** Mit einer Menge wird auch gesetzt, was schon auf der Liste steht: So lässt sie sich nachtragen. */
+fun Snapshot.place(name: String, quantity: String?, storeIds: List<String>): Placement {
+    val product = productByName(nameKey(name))
+    val (present, add) = storeIds.distinct().mapNotNull { stores[it] }.partition { store ->
+        quantity == null && product != null && items.values.any { it.storeId == store.id && it.productId == product.id && !it.done }
+    }
+    return Placement(add, present)
+}
+
 /** Offene Einträge eines Ladens, nach Hauptkategorie gruppiert und in Gangfolge. */
 fun Snapshot.sections(storeId: String, order: List<String>): List<Section> {
     val rows = items.values.filter { it.storeId == storeId && !it.done }.mapNotNull(::row)
