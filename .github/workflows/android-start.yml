@@ -1,0 +1,76 @@
+name: Android-App starten
+
+# Baut die Release-Variante der App und startet sie in einem Emulator (scripts/android_start_test.sh). Läuft
+# vor jedem automatischen App-Release (dependency-release-android.yml) oder per Knopf (Actions -> Run workflow).
+# Signiert wird mit einem Wegwerf-Schlüssel, der echte Schlüssel wird hier nie gebraucht.
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    name: Starttest im Emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Java einrichten
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Release-Variante mit Wegwerf-Schlüssel bauen
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/test.jks
+          ANDROID_KEYSTORE_PASSWORD: nur-fuer-den-test
+          ANDROID_KEY_ALIAS: test
+          ANDROID_KEY_PASSWORD: nur-fuer-den-test
+        run: |
+          keytool -genkeypair -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -alias "$ANDROID_KEY_ALIAS" -keypass "$ANDROID_KEY_PASSWORD" -keyalg RSA -keysize 2048 -validity 2 \
+            -dname "CN=Test"
+          gradle -p android testDebugUnitTest assembleRelease --stacktrace
+          cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" test.apk
+
+      # Der Emulator braucht gut 7 GB. Auf den kleineren Runnern privater Repositories ist sonst zu wenig frei.
+      - name: Platz schaffen
+        run: sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
+      - name: KVM für den Emulator freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Android 16 (API 36) ist die Mindestversion der App
+      - name: App im Emulator starten
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: scripts/android_start_test.sh test.apk
+
+      - name: Bildschirmfoto bereitstellen
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: starttest
+          path: start.png
+          if-no-files-found: ignore
+          retention-days: 14

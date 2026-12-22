@@ -1,0 +1,142 @@
+package de.ckbaxter.einkaufsliste.data
+
+import android.app.Application
+import de.ckbaxter.einkaufsliste.domain.GhRelease
+import de.ckbaxter.einkaufsliste.domain.UPDATE_REPO
+import de.ckbaxter.einkaufsliste.domain.UpdateInfo
+import de.ckbaxter.einkaufsliste.domain.compareVersions
+import de.ckbaxter.einkaufsliste.domain.pickUpdate
+import de.ckbaxter.einkaufsliste.domain.updateCheckDue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
+
+/** Zustand der Update-Prüfung, beobachtbar für die Oberfläche. */
+sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object Checking : UpdateState
+    data class UpToDate(val version: String) : UpdateState
+    data class CheckFailed(val message: String) : UpdateState
+    data class Available(val info: UpdateInfo) : UpdateState
+}
+
+/**
+ * Prüft die GitHub-Releases auf eine neuere App-Version. Herunterladen und Installieren übernimmt der
+ * Browser bzw. der Paket-Installer von Android. Die App selbst braucht deshalb kein Installationsrecht
+ * (`REQUEST_INSTALL_PACKAGES`), das Play Protect als Risiko einstuft.
+ */
+class Updater(
+    private val app: Application,
+    private val prefs: Prefs,
+    private val http: OkHttpClient,
+) {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var startChecked = false
+
+    private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    val state: StateFlow<UpdateState> = _state.asStateFlow()
+
+    /** Update, das beim Start als Hinweis gezeigt werden soll (null = kein Hinweis). */
+    private val _prompt = MutableStateFlow<UpdateInfo?>(null)
+    val prompt: StateFlow<UpdateInfo?> = _prompt.asStateFlow()
+
+    val installedVersion: String
+        get() = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }
+            .getOrNull() ?: "0.0.0"
+
+    val busy: Boolean
+        get() = _state.value is UpdateState.Checking
+
+    /**
+     * Automatische Prüfung beim Start, höchstens einmal pro Prozess. Geprüft wird einmal am Tag,
+     * oder früher, wenn bei der letzten Prüfung schon ein Update gefunden wurde.
+     */
+    fun checkOnStart() {
+        if (startChecked || !prefs.autoUpdateCheck) return
+        startChecked = true
+        val knownUpdate = prefs.lastFoundVersion?.let { compareVersions(it, installedVersion) > 0 } == true
+        if (!knownUpdate && !updateCheckDue(prefs.lastUpdateCheck, System.currentTimeMillis())) return
+        check(automatic = true)
+    }
+
+    /** Prüfung von Hand („Nach Updates suchen“). */
+    fun checkNow() = check(automatic = false)
+
+    private fun check(automatic: Boolean) {
+        if (busy) return
+        scope.launch {
+            _state.value = UpdateState.Checking
+            try {
+                val info = fetchUpdate()
+                prefs.lastUpdateCheck = System.currentTimeMillis()
+                prefs.lastFoundVersion = info?.version
+                _state.value = if (info == null) UpdateState.UpToDate(installedVersion) else UpdateState.Available(info)
+                if (automatic && info != null && shouldPrompt(info)) _prompt.value = info
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = UpdateState.CheckFailed(
+                    when (e) {
+                        is UpdateException -> e.message.orEmpty()
+                        is IOException -> "Keine Verbindung zu GitHub."
+                        else -> "Fehler: ${e.message ?: e.javaClass.simpleName}"
+                    },
+                )
+            }
+        }
+    }
+
+    private fun shouldPrompt(info: UpdateInfo): Boolean {
+        if (prefs.skippedUpdateVersion == info.version) return false
+        return updateCheckDue(prefs.lastUpdatePrompt, System.currentTimeMillis())
+    }
+
+    /** Hinweis schließen, nachdem der Download im Browser gestartet wurde. */
+    fun dismissPrompt() {
+        _prompt.value = null
+    }
+
+    /** Hinweis „Später“: frühestens morgen wieder fragen. */
+    fun snooze() {
+        prefs.lastUpdatePrompt = System.currentTimeMillis()
+        _prompt.value = null
+    }
+
+    /** Hinweis „Überspringen“: für diese Version nicht mehr von selbst fragen (unter Einstellungen bleibt sie sichtbar). */
+    fun skip(info: UpdateInfo) {
+        prefs.skippedUpdateVersion = info.version
+        _prompt.value = null
+    }
+
+    private suspend fun fetchUpdate(): UpdateInfo? = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("https://api.github.com/repos/$UPDATE_REPO/releases?per_page=100")
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .header("User-Agent", "Einkaufsliste-Android/$installedVersion")
+            .build()
+        http.newCall(req).execute().use { resp ->
+            when {
+                resp.code == 404 -> throw UpdateException("Keine Releases gefunden. Ist das Repository öffentlich?")
+                resp.code == 403 || resp.code == 429 ->
+                    throw UpdateException("GitHub begrenzt gerade die Anfragen. Bitte später erneut versuchen.")
+                !resp.isSuccessful -> throw UpdateException("GitHub antwortet mit Fehler ${resp.code}.")
+            }
+            val releases = json.decodeFromString<List<GhRelease>>(resp.body!!.string())
+            pickUpdate(releases, installedVersion)
+        }
+    }
+}
+
+class UpdateException(message: String) : Exception(message)

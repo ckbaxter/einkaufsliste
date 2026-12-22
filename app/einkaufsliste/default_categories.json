@@ -1,0 +1,38 @@
+[
+  {"name": "Obst", "icon": "🍎", "color": "#D9480F", "keywords": ["obst", "apfel", "äpfel", "banane", "bananen", "birne", "birnen", "orange", "orangen", "mandarine", "mandarinen", "clementinen", "zitrone", "zitronen", "limette", "limetten", "traube", "trauben", "weintrauben", "erdbeere", "erdbeeren", "beere", "beeren", "himbeeren", "heidelbeeren", "blaubeeren", "kirsche", "kirschen", "pfirsich", "pfirsiche", "nektarine", "nektarinen", "pflaume", "pflaumen", "zwetschgen", "kiwi", "kiwis", "mango", "mangos", "ananas", "melone", "melonen", "grapefruit", "granatapfel", "feige", "feigen"]},
+  {"name": "Gemüse", "icon": "🥦", "color": "#3D8B40", "keywords": ["gemüse", "tomate", "tomaten", "gurke", "gurken", "paprika", "salat", "zwiebel", "zwiebeln", "knoblauch", "kartoffel", "kartoffeln", "süßkartoffel", "süßkartoffeln", "karotte", "karotten", "möhre", "möhren", "brokkoli", "blumenkohl", "kohl", "kohlrabi", "zucchini", "aubergine", "auberginen", "spinat", "lauch", "porree", "sellerie", "pilze", "champignon", "champignons", "spargel", "radieschen", "rucola", "feldsalat", "ingwer", "avocado", "avocados", "kürbis", "fenchel", "bohnen", "erbsen", "edamame", "chili"],
+   "children": [
+     {"name": "Kräuter", "icon": "🌿", "color": "#1B5E20", "keywords": ["kräuter", "petersilie", "schnittlauch", "basilikum", "dill", "koriander", "minze", "rosmarin", "thymian"]}
+   ]},
+  {"name": "Brot & Backwaren", "icon": "🍞", "color": "#8B4513", "keywords": ["brot", "brötchen", "semmeln", "toast", "toastbrot", "baguette", "ciabatta", "brezel", "brezeln", "croissant", "croissants", "kuchen", "wraps", "tortillas", "pita", "fladenbrot", "burgerbrötchen", "buns", "hefezopf"]},
+  {"name": "Milchprodukte & Eier", "icon": "🥛", "color": "#1565C0", "keywords": ["milch", "hafermilch", "butter", "margarine", "käse", "joghurt", "jogurt", "quark", "skyr", "sahne", "schmand", "saure sahne", "creme fraiche", "crème fraîche", "frischkäse", "mozzarella", "feta", "parmesan", "gouda", "eier", "ei", "buttermilch", "kefir", "mascarpone", "ricotta", "pudding"]},
+  {"name": "Wurst & Aufschnitt", "icon": "🥓", "color": "#C2255C", "keywords": ["wurst", "aufschnitt", "salami", "schinken", "speck", "bacon", "mortadella", "leberwurst", "würstchen", "wiener"]},
+  {"name": "Fleisch", "icon": "🥩", "color": "#B91C1C", "keywords": ["fleisch", "steak", "steaks", "braten", "schnitzel", "gulasch"],
+   "children": [
+     {"name": "Schwein", "icon": "🐖", "color": "#F7B98B", "keywords": ["schwein", "schweinefleisch", "schweinefilet", "kasseler", "nackensteak", "nackensteaks", "schweinebraten"]},
+     {"name": "Rind", "icon": "🐄", "color": "#F9A95A", "keywords": ["rind", "rindfleisch", "rinderfilet", "rouladen", "rinderhack", "tafelspitz"]},
+     {"name": "Geflügel", "icon": "🍗", "color": "#FF9F30", "keywords": ["geflügel", "hähnchen", "hähnchenbrust", "hähnchenschenkel", "hühnchen", "huhn", "pute", "putenbrust", "putenschnitzel", "ente", "gans"]},
+     {"name": "Grill & Hack", "icon": "🍖", "color": "#FF8000", "keywords": ["hackfleisch", "hack", "gehacktes", "bratwurst", "bratwürste", "grillfleisch", "spareribs", "burgerpatties"]}
+   ]},
+  {"name": "Fisch", "icon": "🐟", "color": "#0C8599", "keywords": ["fisch", "lachs", "forelle", "thunfisch", "garnelen", "shrimps", "kabeljau", "hering", "matjes", "seelachs", "räucherlachs"]},
+  {"name": "Tiefkühl", "icon": "🧊", "color": "#4DABF7", "keywords": ["tiefkühl", "tk", "eis", "pizza", "tiefkühlpizza", "pommes", "fischstäbchen", "eiswürfel", "speiseeis"]},
+  {"name": "Vorrat", "icon": "🍝", "color": "#B08900", "keywords": ["vorrat", "müsli", "haferflocken", "cornflakes", "honig", "marmelade", "nutella", "erdnussbutter", "aufstrich"],
+   "children": [
+     {"name": "Nudeln & Reis", "icon": "🍚", "color": "#D6A800", "keywords": ["nudel", "nudeln", "spaghetti", "penne", "pasta", "lasagneplatten", "reis", "couscous", "bulgur", "quinoa", "linsen", "gnocchi", "spätzle"]},
+     {"name": "Konserven", "icon": "🥫", "color": "#A65F00", "keywords": ["konserve", "konserven", "dose", "dosentomaten", "passierte", "tomatenmark", "mais", "kidneybohnen", "kichererbsen", "kokosmilch", "suppe", "sauerkraut", "oliven", "gewürzgurken"]},
+     {"name": "Backzutaten", "icon": "🧁", "color": "#C08457", "keywords": ["mehl", "zucker", "puderzucker", "vanillezucker", "backpulver", "hefe", "natron", "stärke", "speisestärke", "kartoffelstärke", "kakao", "backpapier", "mandeln", "rosinen", "streusel"]}
+   ]},
+  {"name": "Gewürze & Soßen", "icon": "🧂", "color": "#9C6644", "keywords": ["gewürz", "gewürze", "salz", "pfeffer", "paprikapulver", "currypulver", "zimt", "brühe", "gemüsebrühe", "fond", "öl", "olivenöl", "rapsöl", "sonnenblumenöl", "essig", "senf", "ketchup", "mayo", "mayonnaise", "sojasoße", "sojasauce", "soße", "sauce", "pesto", "dressing"]},
+  {"name": "Getränke", "icon": "🥤", "color": "#7048E8", "keywords": ["getränk", "getränke", "kaffee", "kaffeebohnen", "espresso", "tee", "kapseln", "eistee"],
+   "children": [
+     {"name": "Wasser", "icon": "💧", "color": "#228BE6", "keywords": ["wasser", "mineralwasser", "sprudel"]},
+     {"name": "Saft & Limo", "icon": "🧃", "color": "#F76707", "keywords": ["saft", "apfelsaft", "orangensaft", "schorle", "limo", "limonade", "cola", "fanta", "sprite", "sirup", "energydrink", "tonic"]},
+     {"name": "Bier", "icon": "🍺", "color": "#E8A200", "keywords": ["bier", "pils", "weizen", "weißbier", "radler"]},
+     {"name": "Wein", "icon": "🍷", "color": "#862E9C", "keywords": ["wein", "rotwein", "weißwein", "sekt", "prosecco", "aperol", "gin", "rum", "wodka", "whisky", "likör"]}
+   ]},
+  {"name": "Süßes & Snacks", "icon": "🍫", "color": "#E64980", "keywords": ["schokolade", "kekse", "chips", "gummibärchen", "bonbons", "nüsse", "erdnüsse", "cashews", "salzstangen", "cracker", "popcorn", "riegel", "proteinriegel", "waffeln", "kaugummi", "lakritz"]},
+  {"name": "Haushalt", "icon": "🧻", "color": "#607D8B", "keywords": ["toilettenpapier", "klopapier", "küchenrolle", "küchentücher", "müllbeutel", "müllsäcke", "spülmittel", "spülmaschinentabs", "spültabs", "klarspüler", "waschmittel", "weichspüler", "schwämme", "schwamm", "alufolie", "frischhaltefolie", "gefrierbeutel", "putzmittel", "allzweckreiniger", "reiniger", "batterien", "glühbirne", "kerzen", "servietten"]},
+  {"name": "Drogerie & Hygiene", "icon": "🧴", "color": "#12B886", "keywords": ["shampoo", "duschgel", "seife", "zahnpasta", "zahnbürste", "zahnbürsten", "zahnseide", "deo", "creme", "sonnencreme", "wattestäbchen", "wattepads", "taschentücher", "rasierer", "rasierklingen", "tampons", "binden", "windeln", "feuchttücher", "pflaster", "mundspülung", "haarspray"]},
+  {"name": "Tierbedarf", "icon": "🐾", "color": "#795548", "keywords": ["katzenstreu", "streu", "katzenfutter", "hundefutter", "futter", "leckerli", "tierfutter"]},
+  {"name": "Sonstiges", "icon": "📦", "color": "#6B7280", "keywords": [], "fallback": true}
+]

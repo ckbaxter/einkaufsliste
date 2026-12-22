@@ -1,0 +1,64 @@
+name: Tests
+
+# Prüft bei jedem Pull Request und Push auf main: Server (pytest, bekannte Lücken in den Paketen) und Android-App (Unit-Tests).
+# Die Android-Tests laufen bei jedem Lauf (ein Filter nach geänderten Dateien wäre hier zu aufwendig).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Server
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Python einrichten
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Abhängigkeiten installieren
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Tests ausführen
+        run: python -m pytest
+
+      # Prüft die Pakete, die ins Image wandern, gegen die Datenbank bekannter Sicherheitslücken
+      - name: Pakete auf bekannte Lücken prüfen
+        run: pip-audit -r app/requirements.txt
+
+  android:
+    name: Android-App (Unit-Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Java einrichten
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Unit-Tests ausführen
+        run: gradle -p android testDebugUnitTest --stacktrace

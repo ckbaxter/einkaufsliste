@@ -1,0 +1,91 @@
+package de.ckbaxter.einkaufsliste.domain
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Reine Logik der Update-Prüfung, ohne Android-Abhängigkeiten (damit sie sich als Unit-Test prüfen lässt).
+ *
+ * Quelle sind die GitHub-Releases des öffentlichen Repositorys. Dort liegen Server-Releases (`vX.Y.Z`) und
+ * App-Releases (`android-vX.Y.Z`) nebeneinander, deshalb zählen nur Tags mit [ANDROID_TAG_PREFIX].
+ */
+const val UPDATE_REPO = "ckbaxter/einkaufsliste"
+const val ANDROID_TAG_PREFIX = "android-v"
+
+@Serializable
+data class GhRelease(
+    @SerialName("tag_name") val tagName: String,
+    val name: String? = null,
+    val body: String? = null,
+    val draft: Boolean = false,
+    val prerelease: Boolean = false,
+    @SerialName("html_url") val htmlUrl: String? = null,
+    val assets: List<GhAsset> = emptyList(),
+)
+
+@Serializable
+data class GhAsset(
+    val name: String,
+    @SerialName("browser_download_url") val downloadUrl: String,
+    val size: Long = 0,
+)
+
+/** Ein gefundenes App-Update. [apkUrl] öffnet die App im Browser, der die APK herunterlädt. */
+data class UpdateInfo(
+    val version: String,
+    val tag: String,
+    val notes: String,
+    val apkName: String,
+    val apkUrl: String,
+    val apkSize: Long,
+    val pageUrl: String?,
+)
+
+/** Zerlegt "1.2.3" (auch "android-v1.2.3" oder "1.2.3-dev") in Zahlen. Null, wenn es keine Version ist. */
+fun parseVersion(text: String): List<Int>? {
+    val core = text.removePrefix(ANDROID_TAG_PREFIX).removePrefix("v").substringBefore('-').substringBefore('+')
+    val parts = core.split('.')
+    if (parts.size != 3) return null
+    return parts.map { it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: return null }
+}
+
+/** Vergleicht zwei Versionen nach Zahlen. Nicht lesbare Versionen gelten als älteste. */
+fun compareVersions(a: String, b: String): Int {
+    val va = parseVersion(a)
+    val vb = parseVersion(b)
+    if (va == null || vb == null) return compareValues(va != null, vb != null)
+    for (i in 0 until 3) {
+        val c = va[i].compareTo(vb[i])
+        if (c != 0) return c
+    }
+    return 0
+}
+
+/**
+ * Sucht unter den Releases die neueste App-Version, die neuer als [installed] ist.
+ * Entwürfe, Vorabversionen und Releases ohne APK werden übergangen.
+ */
+fun pickUpdate(releases: List<GhRelease>, installed: String): UpdateInfo? {
+    val best = releases
+        .asSequence()
+        .filter { !it.draft && !it.prerelease && it.tagName.startsWith(ANDROID_TAG_PREFIX) }
+        .filter { parseVersion(it.tagName) != null }
+        .filter { r -> r.assets.any { it.name.endsWith(".apk") } }
+        .maxWithOrNull { x, y -> compareVersions(x.tagName, y.tagName) }
+        ?: return null
+    if (compareVersions(best.tagName, installed) <= 0) return null
+    val apk = best.assets.first { it.name.endsWith(".apk") }
+    return UpdateInfo(
+        version = best.tagName.removePrefix(ANDROID_TAG_PREFIX),
+        tag = best.tagName,
+        notes = best.body.orEmpty().trim(),
+        apkName = apk.name,
+        apkUrl = apk.downloadUrl,
+        apkSize = apk.size,
+        pageUrl = best.htmlUrl,
+    )
+}
+
+/** Ob die tägliche automatische Prüfung wieder fällig ist. */
+fun updateCheckDue(lastCheckMillis: Long, nowMillis: Long, intervalMillis: Long = 24L * 60 * 60 * 1000): Boolean =
+    lastCheckMillis <= 0 || nowMillis - lastCheckMillis >= intervalMillis || nowMillis < lastCheckMillis

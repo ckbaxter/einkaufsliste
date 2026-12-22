@@ -1,0 +1,24 @@
+services:
+  einkaufsliste:
+    container_name: einkaufsliste
+    image: ${EINKAUFSLISTE_IMAGE:-ghcr.io/ckbaxter/einkaufsliste}:${EINKAUFSLISTE_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      # HOST_BIND (z. B. 127.0.0.1) beschränkt den Port auf eine Adresse, ohne Eintrag auf alle.
+      - "${HOST_BIND:+${HOST_BIND}:}${EINKAUFSLISTE_PORT:-8081}:8080"
+    volumes:
+      # Alle Daten (Datenbank) liegen hier und nur hier
+      - ./data:/data
+    environment:
+      - EINKAUFSLISTE_DATA_DIR=/data
+      - TZ=${TZ:-Europe/Berlin}
+    # Härtung: Der Container schreibt nur nach /data.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 100

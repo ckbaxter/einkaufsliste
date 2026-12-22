@@ -1,0 +1,33 @@
+# Geheimnisse und lokale Konfiguration (nie committen)
+.env
+*.key
+*.jks
+*.keystore
+keystore.properties
+
+# Laufzeitdaten des Servers (Datenbank) – enthalten private Einkaufslisten
+data/*
+!data/.gitkeep
+*.db
+*.db-journal
+*.db-wal
+
+# Python / Editor
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.idea/
+.vscode/
+.DS_Store
+
+# Android-App (android/)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.kotlin/
+
+# Ergebnisse von scripts/android_*
+/start.png
