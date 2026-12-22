@@ -1,0 +1,3 @@
+# Zusätzlich für den Durchlauf der Weboberfläche im Browser (tests_web/)
+-r requirements-dev.txt
+playwright==1.63.0

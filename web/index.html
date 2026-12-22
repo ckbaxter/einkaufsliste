@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Einkaufsliste">
+  <title>Einkaufsliste</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/theme.js"></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+
+<div id="start" class="start"><p id="start-text">Wird geladen …</p></div>
+
+<main id="pairing" class="start" hidden>
+  <form id="pair-form" class="card pair" novalidate>
+    <h1>Einkaufsliste</h1>
+    <p>Dieses Gerät ist noch nicht gekoppelt. Den Code zeigt die App auf einem gekoppelten Handy unter Einstellungen, Geräte.</p>
+    <p id="pair-install" class="hint">Auf dem iPad zuerst über „Teilen“ zum Home-Bildschirm hinzufügen und dort koppeln. Safari und das Symbol merken sich die Kopplung getrennt.</p>
+    <label>Code<input id="pair-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+    <label>Name dieses Geräts<input id="pair-name" maxlength="40" value="iPad" autocomplete="off"></label>
+    <p id="pair-error" class="error" role="alert"></p>
+    <button class="primary">Koppeln</button>
+  </form>
+</main>
+
+<div id="app" class="app" hidden>
+  <nav aria-label="Läden">
+    <div class="brand">Einkaufsliste</div>
+    <div id="stores"></div>
+    <button id="new-store" class="plain accent" type="button">+ Neuer Laden</button>
+    <button id="open-settings" class="plain bottom" type="button">Geräte und Design</button>
+  </nav>
+  <main>
+    <header>
+      <h1 id="store-name"></h1>
+      <button id="edit-store" class="plain accent" type="button">Ändern</button>
+      <p id="state" class="state"></p>
+    </header>
+
+    <form id="entry" class="card entry" autocomplete="off" novalidate>
+      <div class="fields">
+        <label class="wide">Artikel<input id="name" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+        <label class="small">Menge<input id="quantity" maxlength="20" autocomplete="off" enterkeyhint="done"></label>
+        <label class="medium"><span id="category-label">Kategorie</span><select id="category"></select></label>
+        <button class="primary">Hinzufügen</button>
+      </div>
+      <div class="chips" id="also-row"><span>Auch auf</span><div id="also"></div></div>
+      <div class="chips" id="quick-row"><span id="quick-label"></span><div id="quick"></div></div>
+      <div class="message"><span id="message" role="status"></span><button id="undo" class="plain accent" type="button" hidden>Rückgängig</button></div>
+    </form>
+
+    <div id="list" class="list"></div>
+  </main>
+</div>
+
+<dialog id="item-dialog" aria-labelledby="item-title">
+  <form novalidate>
+    <h2 id="item-title">Artikel ändern</h2>
+    <label>Artikel<input id="item-name" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+    <label>Menge<input id="item-quantity" maxlength="20" autocomplete="off"></label>
+    <label>Notiz<input id="item-note" maxlength="200" autocomplete="off"></label>
+    <label>Kategorie, gilt in allen Läden<select id="item-category"></select></label>
+    <p class="error" role="alert"></p>
+    <div class="actions"><button type="button" class="secondary" data-close>Abbrechen</button><button class="primary">Speichern</button></div>
+  </form>
+</dialog>
+
+<dialog id="store-dialog" aria-labelledby="store-title">
+  <form novalidate>
+    <h2 id="store-title"></h2>
+    <label>Name<input id="store-input" maxlength="40" autocomplete="off"></label>
+    <fieldset><legend>Farbe</legend><div id="colors" class="colors"></div></fieldset>
+    <p class="error" role="alert"></p>
+    <div class="actions"><button type="button" class="secondary" data-close>Abbrechen</button><button class="primary">Speichern</button></div>
+  </form>
+</dialog>
+
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <form novalidate>
+    <h2 id="settings-title">Geräte und Design</h2>
+    <fieldset><legend>Design</legend>
+      <div class="segments">
+        <label><input type="radio" name="theme" value="auto"><span>Automatisch</span></label>
+        <label><input type="radio" name="theme" value="light"><span>Hell</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Dunkel</span></label>
+      </div>
+    </fieldset>
+    <h3>Gekoppelte Geräte</h3>
+    <div id="devices"></div>
+    <div class="code-row"><button id="new-code" type="button" class="secondary">Weiteres Gerät koppeln</button><p id="code" role="status"></p></div>
+    <p class="error" role="alert"></p>
+    <div class="actions"><button type="button" class="primary" data-close>Fertig</button></div>
+  </form>
+</dialog>
+
+</body>
+</html>

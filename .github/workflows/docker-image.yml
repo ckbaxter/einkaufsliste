@@ -4,9 +4,9 @@ name: Docker-Image bauen
 # (ghcr.io/<owner>/einkaufsliste). Ein Git-Tag vX.Y.Z legt danach das GitHub-Release an. Das Image entsteht nur, wenn
 # Tests und Starttest grün sind. Gemergte Dependabot-Updates veröffentlicht dependency-release.yml.
 #
-#   Push auf main (app/, Dockerfile, VERSION)  ->  Tags: latest, sha-<kurz>
+#   Push auf main (app/, web/, Dockerfile, VERSION)  ->  Tags: latest, sha-<kurz>
 #   Git-Tag vX.Y.Z                                   ->  Tags: X.Y.Z, X.Y, latest; danach ein GitHub-Release
-#   Pull Request (app/, Dockerfile, VERSION)   ->  nur bauen, nichts veröffentlichen
+#   Pull Request (app/, web/, Dockerfile, VERSION)   ->  nur bauen, nichts veröffentlichen
 #   Manuell (Actions -> Run workflow)                ->  wie Push auf main
 
 on:
@@ -15,6 +15,7 @@ on:
     tags: ["v*.*.*"]
     paths:
       - "app/**"
+      - "web/**"
       - "Dockerfile"
       - "VERSION"
       - "scripts/smoke_test.sh"
@@ -22,6 +23,7 @@ on:
   pull_request:
     paths:
       - "app/**"
+      - "web/**"
       - "Dockerfile"
       - "VERSION"
       - "scripts/smoke_test.sh"

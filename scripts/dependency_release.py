@@ -9,7 +9,7 @@ Geprüft wird seit dem Tag der aktuellen Version (Datei VERSION), was ins Image 
 Passt etwas davon, werden die Patch-Version in VERSION erhöht und ein Abschnitt in CHANGELOG.md ergänzt.
 Committen, taggen und bauen übernimmt der Workflow „Abhängigkeits-Release“.
 
-Übersprungen wird (mit Warnung), wenn die aktuelle Version noch keinen Tag hat, sich in app/ auch etwas
+Übersprungen wird (mit Warnung), wenn die aktuelle Version noch keinen Tag hat, sich in app/ oder web/ auch etwas
 anderes als Abhängigkeitsversionen geändert hat oder unter [Unreleased] schon etwas steht: Das wird von Hand mit
 "make release" veröffentlicht.
 
@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REQUIREMENTS = "app/requirements.txt"
 DOCKERFILE = "Dockerfile"
-IMAGE_PATHS = ("app", DOCKERFILE)  # was ins Image wandert (VERSION ändert sich nur mit einem Release)
+IMAGE_PATHS = ("app", "web", DOCKERFILE)  # was ins Image wandert (VERSION ändert sich nur mit einem Release)
 
 
 class Skip(Exception):

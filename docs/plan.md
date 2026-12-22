@@ -15,6 +15,7 @@ Gemeinsame Einkaufslisten für einen Haushalt: mehrere Läden, mehrere Handys gl
 - Design hell, dunkel oder automatisch
 - Geräte von jedem Handy aus sperren, Token laufen nicht ab
 - Export als JSON
+- Weboberfläche für das iPad, nur zum Eintragen: hinzufügen (auch für mehrere Läden auf einmal), ändern, löschen, Läden anlegen, Geräte koppeln und abmelden. Abhaken, Gangfolge, Kategorien, Export und Offline-Betrieb gibt es nur in der Android-App
 
 Bewusst nicht dabei: Rezepte, Angebote, Preise, Fotos, Benutzerkonten, Namen an Einträgen, Import.
 
@@ -22,6 +23,7 @@ Bewusst nicht dabei: Rezepte, Angebote, Preise, Fotos, Benutzerkonten, Namen an 
 
 ```
 app/        Server: API, Datenhaltung, Zugänge (Python, FastAPI, SQLite)
+web/        Weboberfläche für das iPad (HTML, CSS, JavaScript ohne Framework), liefert der Server aus
 android/    App (Kotlin, Jetpack Compose, Material 3, ab Android 16)
 docs/       Plan, API, Release und Betrieb
 scripts/    Starttests und Abhängigkeits-Releases
@@ -37,6 +39,7 @@ Der Server ist die Quelle der Wahrheit. Die App hält eine Kopie auf dem Gerät 
 | Zugänge | 256-Bit-Token, auf dem Server nur als Hash. Kopplungscode 5 Minuten, einmalig, 5 Versuche. Limits gegen Durchprobieren |
 | Frostock | Eigener Zugang, der nur Listen lesen und Artikel anlegen darf |
 | Handy | Token mit einem Schlüssel aus dem Android Keystore verschlüsselt, keine Cloud-Sicherung, keine Übertragung beim Gerätewechsel, keine Logs, kein Installationsrecht |
+| Weboberfläche | Token nur im `HttpOnly`-Cookie, Schreiben nur von der eigenen Seite, Content-Security-Policy ohne Ausnahmen, Texte nie als HTML, keine Listen im Browser-Speicher |
 | Server | Strikte Eingabeprüfung, 64-KB-Grenze, parametrisierte Abfragen, Sicherheits-Header, Fehlermeldungen ohne Details |
 | Container | Nicht-Root, nur lesbar außer `/data`, ohne Sonderrechte, mit Speichergrenze |
 | Lieferkette | Actions auf feste Commits gepinnt, minimale Rechte, Prüfung auf bekannte Lücken bei jedem Pull Request, Dependabot |
@@ -50,7 +53,7 @@ Ein Handy mit entsperrtem Bildschirm zeigt die Listen. Eine zusätzliche App-Spe
 |---|---|---|
 | 1 | Repository, Icon, Release-Gerüst, API-Beschreibung | umgesetzt |
 | 2 | Server mit Tests | umgesetzt |
-| 3 | Android-App | umgesetzt |
+| 3 | Android-App, Weboberfläche für das iPad | umgesetzt |
 | 4 | Frostock-Anbindung (im Frostock-Repository) | umgesetzt |
 | 5 | Feinschliff: automatischer Durchlauf der App im Emulator (Branch `emulator-durchlauf`), Senden der Warteschlange im Hintergrund | offen |
 

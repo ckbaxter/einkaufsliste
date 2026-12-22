@@ -15,7 +15,7 @@ IMAGE   ?= einkaufsliste
 COMPOSE ?= docker compose
 PYTHON  ?= python3
 
-.PHONY: help version pull deploy build deploy-local new-code frostock-token test run release android-release icon
+.PHONY: help version pull deploy build deploy-local new-code frostock-token test test-web run release android-release icon
 
 # Hilfe: jedes Ziel mit einem "## Text" hinter dem Namen erscheint automatisch in "make help".
 help: ## Diese Übersicht anzeigen
@@ -36,6 +36,10 @@ version: ## Server-Version aus der Datei VERSION ausgeben
 # Tests des Servers (pytest)
 test: ## Tests des Servers ausführen (pytest)
 	$(PYTHON) -m pytest
+
+# Durchlauf der Weboberfläche. Vorher einmal: pip install -r requirements-web.txt && playwright install --with-deps webkit
+test-web: ## Weboberfläche im Browser durchspielen (WebKit)
+	$(PYTHON) -m pytest tests_web
 
 # Server lokal starten (ohne Docker). Daten landen in ./data, Port 8080, nur auf diesem Rechner erreichbar.
 run: ## Server lokal starten (ohne Docker, Daten in ./data)
@@ -163,5 +167,7 @@ android-release: ## App-Release: make android-release V=X.Y.Z (Tag android-vX.Y.
 icon: ## Icon-PNGs aus assets/icon/*.svg erzeugen
 	@command -v rsvg-convert >/dev/null 2>&1 || { echo "✗ rsvg-convert fehlt (Paket librsvg2-bin)"; exit 1; }
 	@for s in 1024 512 192 48; do rsvg-convert -w $$s -h $$s assets/icon/icon.svg -o assets/icon/icon-$$s.png; done
+	@for s in 512 192; do cp assets/icon/icon-$$s.png web/icons/icon-$$s.png; done
+	@sed 's/ rx="16"//' assets/icon/icon.svg | rsvg-convert -w 180 -h 180 -o web/icons/apple-touch-icon.png
 	@rsvg-convert -w 1024 -h 1024 assets/icon/icon-foreground.svg -o assets/icon/icon-foreground-1024.png
 	@echo "✓ Icons erzeugt"

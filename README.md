@@ -1,6 +1,6 @@
 # Einkaufsliste
 
-Gemeinsame Einkaufslisten für einen Haushalt: je Laden eine Liste, mehrere Handys gleichzeitig, auch ohne Empfang im Laden. Der Server läuft als Docker-Container im Heimnetz, die App ist für Android ab Version 16. [Frostock](https://github.com/ckbaxter/frostock) kann entnommene Artikel direkt auf eine Liste setzen.
+Gemeinsame Einkaufslisten für einen Haushalt: je Laden eine Liste, mehrere Handys gleichzeitig, auch ohne Empfang im Laden. Der Server läuft als Docker-Container im Heimnetz, die App ist für Android ab Version 16. Zum Eintragen am iPad gibt es eine einfache Weboberfläche. [Frostock](https://github.com/ckbaxter/frostock) kann entnommene Artikel direkt auf eine Liste setzen.
 
 | Dokument | Inhalt |
 |---|---|
@@ -23,6 +23,7 @@ make android-release V=X.Y.Z   App-Release: signierte APK entsteht in GitHub Act
 
 - `pip install -r requirements-dev.txt`, dann `make test`: Server-Tests
 - `make run`: Server lokal ohne Docker starten (Port 8080, Daten in `./data`)
+- `make test-web`: Weboberfläche (`web/`) in WebKit gegen einen echten Server durchspielen
 - App: `gradle -p android testDebugUnitTest` (braucht das Android-SDK).
 
 ## Lizenz
