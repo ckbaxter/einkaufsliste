@@ -63,7 +63,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         val name = known?.name ?: entry.name
         val (added, present) = data.place(entry.name, entry.quantity, listOf(store.id) + also)
         val several = added.size + present.size > 1
-        entryState.setTextAndPlaceCursorAtEnd("")
+        entryState.edit { replace(0, length, "") }
         also = emptyList()
         val ops = added.map { Op.Add(UUID.randomUUID().toString(), it.id, entry.name, entry.quantity) }
         if (ops.isNotEmpty()) repo.change(*ops.toTypedArray())
