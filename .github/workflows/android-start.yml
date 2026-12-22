@@ -61,6 +61,12 @@ jobs:
       - name: Server-Pakete installieren
         run: pip install -r app/requirements.txt
 
+      # Der Emulator braucht gut 7 GB. Auf den kleineren Runnern privater Repositories ist sonst zu wenig frei.
+      - name: Platz schaffen
+        run: |
+          sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - name: KVM für den Emulator freigeben
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -74,7 +80,6 @@ jobs:
           api-level: 36
           target: google_apis
           arch: x86_64
-          disk-size: 4096M # der Standard passt nicht auf die kleineren Runner privater Repositories
           emulator-boot-timeout: 300
           disable-animations: true
           script: |
