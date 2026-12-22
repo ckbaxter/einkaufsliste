@@ -8,8 +8,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import de.ckbaxter.einkaufsliste.domain.*
 
@@ -26,6 +31,30 @@ private fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> 
     )
 }
 
+/** Wie [Sheet], aber die Schaltflächen bleiben unten stehen, auch wenn die Tastatur den Inhalt verdrängt. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SheetWithFooter(
+    onDismiss: () -> Unit,
+    footer: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) = ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+) {
+    Column(
+        Modifier.fillMaxWidth().imePadding().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+        footer()
+    }
+}
+
 /** Eintrag bearbeiten: Name, Menge, Notiz und Kategorie. Geht auch offline. */
 @Composable
 fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
@@ -33,24 +62,24 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(row.product.name) }
     var quantity by remember { mutableStateOf(item.quantity.orEmpty()) }
     var note by remember { mutableStateOf(item.note.orEmpty()) }
+    var savedNote by remember { mutableStateOf(item.note.orEmpty()) }
+    var noteFocused by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf(row.category) }
+    val focus = LocalFocusManager.current
+
+    // Die Notiz wird gespeichert, sobald das Feld verlassen wird (auch über „Fertig“ der Tastatur).
+    fun saveNote() {
+        val text = note.trim()
+        if (text == savedNote) return
+        savedNote = text
+        app.c.repo.change(Op.Edit(item.id, item.version, item, note = text))
+    }
 
     val product = data.productByName(nameKey(name))
     val taken = product != null && product.id != row.product.id &&
         data.items.values.any { it.storeId == item.storeId && it.productId == product.id }
 
-    Sheet(onDismiss) {
-        Text("Artikel bearbeiten", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        OutlinedTextField(
-            name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true,
-            isError = taken, supportingText = if (taken) { { Text("Steht schon auf dieser Liste oder unter „Zuletzt abgehakt“.") } } else null,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(quantity, { quantity = it.take(20) }, Modifier.weight(1f), label = { Text("Menge") }, singleLine = true)
-            OutlinedTextField(note, { note = it.take(200) }, Modifier.weight(2f), label = { Text("Notiz") }, singleLine = true)
-        }
-        CategoryPicker(data, category) { category = it }
-        Hint("Die Kategorie gilt für diesen Artikel in allen Läden.")
+    SheetWithFooter(onDismiss, footer = {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton({
                 app.c.repo.change(Op.Remove(item.id, item.version))
@@ -61,13 +90,34 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
                     item.id, item.version, item,
                     name = cleanName(name).takeIf { nameKey(it) != nameKey(row.product.name) },
                     quantity = quantity.trim().takeIf { it != item.quantity.orEmpty() },
-                    note = note.trim().takeIf { it != item.note.orEmpty() },
+                    note = note.trim().takeIf { it != savedNote },
                     categoryId = category.id.takeIf { it != row.category.id },
                 )
                 if (listOf(edit.name, edit.quantity, edit.note, edit.categoryId).any { it != null }) app.c.repo.change(edit)
                 onDismiss()
             }, Modifier.weight(1f), enabled = name.isNotBlank() && !taken) { Text("Speichern") }
         }
+    }) {
+        Text("Artikel bearbeiten", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        OutlinedTextField(
+            name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true,
+            isError = taken, supportingText = if (taken) { { Text("Steht schon auf dieser Liste oder unter „Zuletzt abgehakt“.") } } else null,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(quantity, { quantity = it.take(20) }, Modifier.weight(1f), label = { Text("Menge") }, singleLine = true)
+            OutlinedTextField(
+                note, { note = it.take(200) },
+                Modifier.weight(2f).onFocusChanged { state ->
+                    if (noteFocused && !state.isFocused) saveNote()
+                    noteFocused = state.isFocused
+                },
+                label = { Text("Notiz") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+            )
+        }
+        CategoryPicker(data, category) { category = it }
+        Hint("Die Kategorie gilt für diesen Artikel in allen Läden.")
     }
 }
 
