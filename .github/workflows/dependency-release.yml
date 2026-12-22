@@ -1,0 +1,100 @@
+name: Abhängigkeits-Release
+
+# Veröffentlicht gemergte Dependabot-Updates des Servers: wöchentlich (Montagabend) oder per Knopf
+# (Actions -> Abhängigkeits-Release -> Run workflow, Branch main). scripts/dependency_release.py prüft, ob sich
+# seit dem letzten Tag in app/ und Dockerfile nur Abhängigkeiten geändert haben, erhöht die Patch-Version und
+# ergänzt den Changelog. Nach Tests und Starttest folgen Commit auf main, Tag und Image-Build (mit GitHub-Release).
+# Test-Werkzeuge und reine Updates der GitHub Actions führen zu keinem Release. Für die App gibt es
+# dependency-release-android.yml.
+#
+# Zwei Jobs: Die neuen Pakete laufen nur im Job "check", der nichts schreiben darf.
+#
+# Schlägt danach der Lauf "Docker-Image bauen" fehl, ist der Tag schon gesetzt: dort "Re-run failed jobs".
+
+on:
+  schedule:
+    - cron: "17 17 * * 1" # montags 17:17 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Nur anzeigen, was veröffentlicht würde"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-release
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.dep.outputs.version }}
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0 # Historie und Tags für den Vergleich
+          persist-credentials: false
+
+      - name: Python einrichten
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Änderungen seit dem letzten Release ermitteln
+        id: dep
+        env:
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python scripts/dependency_release.py $DRY_RUN
+
+      - name: Tests ausführen
+        if: steps.dep.outputs.version
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest
+
+      - name: Image bauen und Starttest
+        if: steps.dep.outputs.version
+        env:
+          V: ${{ steps.dep.outputs.version }}
+        run: |
+          docker build --pull --build-arg VERSION="$V" -t einkaufsliste:test .
+          scripts/smoke_test.sh einkaufsliste:test
+
+  publish:
+    needs: check
+    if: needs.check.outputs.version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write # startet den Image-Workflow
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }} # genau der geprüfte Stand
+          fetch-depth: 0
+
+      - name: Version und Changelog schreiben
+        run: python3 scripts/dependency_release.py
+
+      - name: Committen, taggen und Image-Build starten
+        env:
+          V: ${{ needs.check.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(cat VERSION)" = "$V" ] || { echo "::error::VERSION passt nicht zur geprüften Version $V"; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Einkaufsliste $V"
+          git tag -a "v$V" -m "Einkaufsliste $V"
+          # --atomic: ist main inzwischen weiter, wird weder Commit noch Tag übernommen.
+          git push --atomic origin HEAD:main "v$V"
+
+          # Mit GITHUB_TOKEN gepushte Tags lösen keine Workflows aus, ein expliziter Start schon.
+          gh workflow run docker-image.yml --ref "v$V"

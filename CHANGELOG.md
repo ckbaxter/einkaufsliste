@@ -1,0 +1,8 @@
+# Changelog
+
+Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionierung [Semantic Versioning](https://semver.org/lang/de/). Die Android-App hat ein eigenes Changelog unter `android/CHANGELOG.md`.
+
+## [Unreleased]
+
+- Erste Version: Läden, Kategorien mit Vorschlägen, Einträge, Abgleich zwischen mehreren Geräten mit Live-Aktualisierung, Export.
+- Zugänge: Kopplung von Handys mit einem Code, eigener eingeschränkter Zugang für Frostock, Sperren von jedem Handy aus.

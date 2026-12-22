@@ -1,0 +1,66 @@
+# Dependabot prüft wöchentlich auf neue Versionen und öffnet bei Bedarf Pull Requests.
+# Gemergte Updates veröffentlichen dependency-release.yml (Server) und dependency-release-android.yml (App).
+# Neue Versionen werden erst nach 7 Tagen vorgeschlagen, Sicherheitsupdates sofort.
+version: 2
+
+updates:
+  # Python: requirements-dev.txt bindet app/requirements.txt ein, ein Eintrag deckt deshalb beide Dateien ab
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Minor- und Patch-Updates in einem Pull Request, Major-Updates einzeln
+      python-minor-patch:
+        update-types: ["minor", "patch"]
+
+  # Basis-Image im Dockerfile (python:3.15-slim)
+  # Ausdrücklich ohne Wartezeit (ohne Angabe gelten 3 Tage): Das Tag wird laufend neu gebaut und gilt sonst fast
+  # immer als zu neu.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 0
+    commit-message:
+      prefix: "deps"
+
+  # Android-App (android/): Gradle-Plugins (build.gradle.kts) und Bibliotheken (app/build.gradle.kts).
+  # Die Pull Requests prüfen tests.yml und android-start.yml (Start der App im Emulator).
+  - package-ecosystem: "gradle"
+    directory: "/android"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Kotlin und das Compose-Compiler-Plugin müssen dieselbe Version haben, deshalb immer zusammen
+      kotlin:
+        patterns: ["org.jetbrains.kotlin*"]
+      # Minor- und Patch-Updates in einem Pull Request, Major-Updates (z. B. Android-Gradle-Plugin) einzeln
+      android-minor-patch:
+        update-types: ["minor", "patch"]
+
+  # Actions im Workflow (.github/workflows/)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci"
+    groups:
+      github-actions:
+        patterns: ["*"]

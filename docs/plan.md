@@ -1,0 +1,59 @@
+# Einkaufsliste – Plan
+
+Gemeinsame Einkaufslisten für einen Haushalt: mehrere Läden, mehrere Handys gleichzeitig, auch ohne Empfang im Laden. Der Server läuft als Docker-Container im Heimnetz und ist unterwegs nur per VPN erreichbar. Frostock setzt entnommene Artikel auf Wunsch direkt auf eine Liste.
+
+## Umfang
+
+- Je Laden eine Liste, alle Handys sehen alle Listen, Zähler offener Artikel in der Übersicht
+- Schnelleingabe oben mit Vorschlägen bekannter Artikel, Menge gleich mit eingeben („Milch 2 l“)
+- Kategorien mit Symbol und Unterkategorien, 28 vorgegeben, frei änderbar. Die App schlägt für neue Artikel eine vor und merkt sich Korrekturen
+- Gangfolge: Reihenfolge der Kategorien je Laden, auf jedem Handy eigen, auf Wunsch für alle übernommen
+- Steht ein Artikel auf mehreren Listen, fragt die App beim Abhaken, ob er dort auch abgehakt werden soll. Einstellbar: immer fragen, immer überall, nie
+- „Zuletzt abgehakt“ mit + zum Wiederhinzufügen
+- Offline lesen, hinzufügen, ändern und abhaken. Änderungen warten und werden gesendet, sobald der Server erreichbar ist
+- Sichtbar, wann zuletzt aktualisiert wurde. Ab 10 Minuten steht „evtl. veraltet“ dabei
+- Design hell, dunkel oder automatisch
+- Geräte von jedem Handy aus sperren, Token laufen nicht ab
+- Export als JSON
+
+Bewusst nicht dabei: Rezepte, Angebote, Preise, Fotos, Benutzerkonten, Namen an Einträgen, Import.
+
+## Aufbau
+
+```
+app/        Server: API, Datenhaltung, Zugänge (Python, FastAPI, SQLite)
+android/    App (Kotlin, Jetpack Compose, Material 3, ab Android 16)
+docs/       Plan, API, Release und Betrieb
+scripts/    Starttests und Abhängigkeits-Releases
+```
+
+Der Server ist die Quelle der Wahrheit. Die App hält eine Kopie auf dem Gerät und eine Warteschlange mit noch nicht gesendeten Änderungen. Angezeigt wird die Kopie mit den wartenden Änderungen darüber. Details stehen in [`api.md`](api.md).
+
+## Härtung
+
+| Bereich | Maßnahme |
+|---|---|
+| Netz | Nur über VPN und HTTPS-Proxy erreichbar. Die App lehnt unverschlüsselte Verbindungen ab |
+| Zugänge | 256-Bit-Token, auf dem Server nur als Hash. Kopplungscode 5 Minuten, einmalig, 5 Versuche. Limits gegen Durchprobieren |
+| Frostock | Eigener Zugang, der nur Listen lesen und Artikel anlegen darf |
+| Handy | Token mit einem Schlüssel aus dem Android Keystore verschlüsselt, keine Cloud-Sicherung, keine Übertragung beim Gerätewechsel, keine Logs, kein Installationsrecht |
+| Server | Strikte Eingabeprüfung, 64-KB-Grenze, parametrisierte Abfragen, Sicherheits-Header, Fehlermeldungen ohne Details |
+| Container | Nicht-Root, nur lesbar außer `/data`, ohne Sonderrechte, mit Speichergrenze |
+| Lieferkette | Actions auf feste Commits gepinnt, minimale Rechte, Prüfung auf bekannte Lücken bei jedem Pull Request, Dependabot |
+| Tests | Jede Adresse wird ohne Token und mit dem Frostock-Zugang geprüft. Kommt eine neue Adresse dazu, schlägt der Test fehl, bis sie aufgenommen ist |
+
+Ein Handy mit entsperrtem Bildschirm zeigt die Listen. Eine zusätzliche App-Sperre gibt es nicht.
+
+## Phasen
+
+| Phase | Inhalt | Stand |
+|---|---|---|
+| 1 | Repository, Icon, Release-Gerüst, API-Beschreibung | umgesetzt |
+| 2 | Server mit Tests | umgesetzt |
+| 3 | Android-App | umgesetzt |
+| 4 | Frostock-Anbindung (im Frostock-Repository) | umgesetzt |
+| 5 | Feinschliff nach den ersten Wochen, z. B. Senden der Warteschlange im Hintergrund | offen |
+
+## Datenschutz im Repository
+
+Keine echten Einkaufslisten, Hostnamen, IP-Adressen, Token, Passwörter oder Keystores. `.env.example` enthält nur Platzhalter, `data/` ist ignoriert, Testdaten sind erfunden.

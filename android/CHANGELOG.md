@@ -1,0 +1,7 @@
+# Änderungen an der Android-App
+
+Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, kurz, ohne Versionsnummer). Beim App-Release macht `make android-release V=X.Y.Z` daraus den Abschnitt `## [X.Y.Z] - Datum`, committet ihn und setzt den Tag `android-vX.Y.Z`. Jeder Abschnitt wird als Beschreibung ins GitHub-Release übernommen. Änderungen am Server stehen im `CHANGELOG.md` im Hauptordner.
+
+## [Unreleased]
+
+- Erste Version: Listen je Laden, Schnelleingabe mit Vorschlägen, Kategorien mit Symbolen, eigene Gangfolge je Laden, Abfrage bei Artikeln auf mehreren Listen, „Zuletzt abgehakt“, Offline-Betrieb, Hell/Dunkel, Geräteverwaltung, Update-Hinweis.

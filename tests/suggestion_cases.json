@@ -1,0 +1,14 @@
+{
+  "suggestions": [
+    ["Hähnchenbrust", "Geflügel"], ["Edamame", "Gemüse"], ["Milch 3,5%", "Milchprodukte & Eier"],
+    ["Katzenstreu", "Tierbedarf"], ["Toilettenpapier", "Haushalt"], ["Wattestäbchen", "Drogerie & Hygiene"],
+    ["Joghurt", "Milchprodukte & Eier"], ["Kartoffelstärke", "Backzutaten"], ["Mais", "Konserven"],
+    ["Tomatenmark", "Konserven"], ["Knoblauch", "Gemüse"], ["Rinderfond", "Gewürze & Soßen"],
+    ["Burgerkäse", "Milchprodukte & Eier"], ["Apfelsaft", "Saft & Limo"], ["Paprika rot", "Gemüse"],
+    ["Preiselbeeren", "Obst"], ["Eis", "Tiefkühl"], ["Reis", "Nudeln & Reis"], ["Basmatireis", "Nudeln & Reis"],
+    ["Eier", "Milchprodukte & Eier"], ["Vollkornbrot", "Brot & Backwaren"], ["  saure   SAHNE ", "Milchprodukte & Eier"],
+    ["TK Erbsen", "Gemüse"], ["Kartoffelchips", "Süßes & Snacks"], ["Lasagne", null], ["Schraubenzieher", null],
+    ["Weinessig", "Gewürze & Soßen"], ["Hafermilch", "Milchprodukte & Eier"], ["Zwiebelkuchen", "Brot & Backwaren"]
+  ],
+  "sameProduct": [["Butter", " butter "], ["Crème fraîche", "CRÈME  FRAÎCHE"], ["Äpfel", "äpfel"]]
+}
