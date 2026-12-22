@@ -21,7 +21,7 @@ jobs:
   start:
     name: Durchlauf im Emulator
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - name: Repo auschecken
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,10 +74,30 @@ jobs:
           api-level: 36
           target: google_apis
           arch: x86_64
+          disk-size: 4096M # der Standard passt nicht auf die kleineren Runner privater Repositories
+          emulator-boot-timeout: 300
           disable-animations: true
           script: |
             scripts/android_start_test.sh test.apk
             python scripts/android_e2e.py e2e.apk
+
+      - name: Bildschirmfotos ins Protokoll (vorübergehend)
+        if: always()
+        run: |
+          pip -q install pillow
+          python - <<'PY'
+          import base64, io, pathlib
+          from PIL import Image
+          for p in sorted(pathlib.Path("e2e").glob("*.png")):
+              try:
+                  im = Image.open(p).convert("RGB")
+              except Exception as e:
+                  print("BILD-FEHLER", p, e); continue
+              im.thumbnail((420, 1000)); b = io.BytesIO(); im.save(b, "JPEG", quality=70)
+              s = base64.b64encode(b.getvalue()).decode()
+              for i in range(0, len(s), 4000):
+                  print(f"BILD {p.stem} {s[i:i+4000]}")
+          PY
 
       - name: Bildschirmfotos bereitstellen
         if: always()

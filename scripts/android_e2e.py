@@ -5,6 +5,7 @@ Geprüft wird, was Unit-Tests nicht sehen: Kopplung, Live-Aktualisierung, Abhake
 über einen Neustart hinweg, Gangfolge, Design und das Sperren des Geräts. Bildschirmfotos landen in e2e/.
 Braucht die Variante „e2e“ der App (gradle -p android assembleE2e) und die Pakete aus requirements-dev.txt.
 """
+import atexit
 import json
 import os
 import re
@@ -29,6 +30,7 @@ class Server:
     def start(self):
         self.process = subprocess.Popen([sys.executable, "-m", "uvicorn", "einkaufsliste.main:app", "--port", "8080",
                                          "--timeout-graceful-shutdown", "1", "--log-level", "warning"], env=ENV)
+        atexit.register(self.process.kill)  # sonst hielte der Server den CI-Schritt nach einem Fehler offen
         wait("Server startet", lambda: call("GET", "/health"))
 
     def stop(self):
