@@ -1,17 +1,11 @@
 name: Android-App starten
 
-# Baut die App und prüft sie in einem Emulator: Die Release-Variante muss starten (scripts/android_start_test.sh), die
-# Variante „e2e“ wird gegen einen echten Server durchgespielt (scripts/android_e2e.py). Läuft bei Pull Requests, die
-# App oder Server berühren, und vor jedem automatischen App-Release (dependency-release-android.yml).
+# Baut die Release-Variante der App und startet sie in einem Emulator (scripts/android_start_test.sh). Läuft
+# vor jedem automatischen App-Release (dependency-release-android.yml) oder per Knopf (Actions -> Run workflow).
 # Signiert wird mit einem Wegwerf-Schlüssel, der echte Schlüssel wird hier nie gebraucht.
 
 on:
-  pull_request:
-    paths:
-      - "android/**"
-      - "app/**"
-      - "scripts/android_*"
-      - ".github/workflows/android-start.yml"
+  workflow_dispatch:
   workflow_call:
 
 permissions:
@@ -19,9 +13,9 @@ permissions:
 
 jobs:
   start:
-    name: Durchlauf im Emulator
+    name: Starttest im Emulator
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
     steps:
       - name: Repo auschecken
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,23 +43,12 @@ jobs:
           keytool -genkeypair -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" \
             -alias "$ANDROID_KEY_ALIAS" -keypass "$ANDROID_KEY_PASSWORD" -keyalg RSA -keysize 2048 -validity 2 \
             -dname "CN=Test"
-          gradle -p android testDebugUnitTest assembleRelease assembleE2e --stacktrace
+          gradle -p android testDebugUnitTest assembleRelease --stacktrace
           cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" test.apk
-          cp "$(ls android/app/build/outputs/apk/e2e/*.apk | head -n 1)" e2e.apk
-
-      - name: Python einrichten
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.15"
-
-      - name: Server-Pakete installieren
-        run: pip install -r app/requirements.txt
 
       # Der Emulator braucht gut 7 GB. Auf den kleineren Runnern privater Repositories ist sonst zu wenig frei.
       - name: Platz schaffen
-        run: |
-          sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          df -h /
+        run: sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
 
       - name: KVM für den Emulator freigeben
         run: |
@@ -80,37 +63,14 @@ jobs:
           api-level: 36
           target: google_apis
           arch: x86_64
-          emulator-boot-timeout: 300
           disable-animations: true
-          script: |
-            scripts/android_start_test.sh test.apk
-            python scripts/android_e2e.py e2e.apk
+          script: scripts/android_start_test.sh test.apk
 
-      - name: Bildschirmfotos ins Protokoll (vorübergehend)
-        if: always()
-        run: |
-          pip -q install pillow
-          python - <<'PY'
-          import base64, io, pathlib
-          from PIL import Image
-          for p in sorted(pathlib.Path("e2e").glob("*.png")):
-              try:
-                  im = Image.open(p).convert("RGB")
-              except Exception as e:
-                  print("BILD-FEHLER", p, e); continue
-              im.thumbnail((420, 1000)); b = io.BytesIO(); im.save(b, "JPEG", quality=70)
-              s = base64.b64encode(b.getvalue()).decode()
-              for i in range(0, len(s), 4000):
-                  print(f"BILD {p.stem} {s[i:i+4000]}")
-          PY
-
-      - name: Bildschirmfotos bereitstellen
+      - name: Bildschirmfoto bereitstellen
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: starttest
-          path: |
-            start.png
-            e2e/
+          path: start.png
           if-no-files-found: ignore
           retention-days: 14

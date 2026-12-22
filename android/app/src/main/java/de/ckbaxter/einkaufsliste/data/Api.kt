@@ -1,6 +1,5 @@
 package de.ckbaxter.einkaufsliste.data
 
-import de.ckbaxter.einkaufsliste.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -45,7 +44,7 @@ data class PairResponse(val token: String)
 /** Adresse aus der Eingabe, ohne Schrägstrich am Ende. Null, wenn sie nicht mit https:// beginnt oder ungültig ist. */
 fun serverUrlOrNull(input: String): String? {
     val url = input.trim().trimEnd('/').toHttpUrlOrNull() ?: return null
-    return url.toString().trimEnd('/').takeIf { url.isHttps || BuildConfig.ALLOW_HTTP }
+    return url.toString().trimEnd('/').takeIf { url.isHttps }
 }
 
 /** Dünner HTTP-Client um die API. Fehlerhafte Antworten werden als [ApiException] geworfen. */

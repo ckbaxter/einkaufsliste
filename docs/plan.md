@@ -52,7 +52,7 @@ Ein Handy mit entsperrtem Bildschirm zeigt die Listen. Eine zusätzliche App-Spe
 | 2 | Server mit Tests | umgesetzt |
 | 3 | Android-App | umgesetzt |
 | 4 | Frostock-Anbindung (im Frostock-Repository) | umgesetzt |
-| 5 | Feinschliff nach den ersten Wochen, z. B. Senden der Warteschlange im Hintergrund | offen |
+| 5 | Feinschliff: automatischer Durchlauf der App im Emulator (Branch `emulator-durchlauf`), Senden der Warteschlange im Hintergrund | offen |
 
 ## Datenschutz im Repository
 

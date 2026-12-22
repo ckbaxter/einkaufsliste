@@ -49,27 +49,15 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            buildConfigField("boolean", "ALLOW_HTTP", "false")
             if (signingValue("ANDROID_KEYSTORE_FILE", "storeFile") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
-        }
-        debug {
-            buildConfigField("boolean", "ALLOW_HTTP", "false")
-        }
-        // Wie release, aber für den Durchlauf im Emulator (scripts/android_e2e.py): darf den Testserver auf dem
-        // Rechner (10.0.2.2) ohne HTTPS ansprechen und hat eine eigene App-ID. Wird nie veröffentlicht.
-        create("e2e") {
-            initWith(getByName("release"))
-            applicationIdSuffix = ".e2e"
-            matchingFallbacks += "release"
-            buildConfigField("boolean", "ALLOW_HTTP", "true")
         }
     }
 
     buildFeatures {
         compose = true
-        buildConfig = true
+        buildConfig = false
     }
 
     compileOptions {

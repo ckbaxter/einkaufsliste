@@ -23,7 +23,7 @@ make android-release V=X.Y.Z   App-Release: signierte APK entsteht in GitHub Act
 
 - `pip install -r requirements-dev.txt`, dann `make test`: Server-Tests
 - `make run`: Server lokal ohne Docker starten (Port 8080, Daten in `./data`)
-- App: `gradle -p android testDebugUnitTest` (braucht das Android-SDK). GitHub Actions startet die App bei jedem Pull Request außerdem in einem Emulator und spielt sie gegen einen echten Server durch (`scripts/android_e2e.py`).
+- App: `gradle -p android testDebugUnitTest` (braucht das Android-SDK).
 
 ## Lizenz
 

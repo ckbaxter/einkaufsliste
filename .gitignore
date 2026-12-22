@@ -30,5 +30,4 @@ android/local.properties
 android/.kotlin/
 
 # Ergebnisse von scripts/android_*
-/e2e/
 /start.png
