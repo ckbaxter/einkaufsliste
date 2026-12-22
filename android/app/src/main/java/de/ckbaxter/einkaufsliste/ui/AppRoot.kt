@@ -94,6 +94,7 @@ private fun Main(c: Container) {
             "categories" -> CategoriesScreen(app, data)
             "products" -> ProductsScreen(app, data)
             "devices" -> DevicesScreen(app)
+            "suche" -> SearchScreen(app, data)
             else -> StoresScreen(app, data)
         }
     }

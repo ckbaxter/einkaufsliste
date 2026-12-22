@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -93,6 +94,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     Screen(
         app, store.name, status = true,
         actions = {
+            IconButton({ app.open("suche") }) { Icon(Icons.Filled.Search, "Suchen") }
             IconButton({ menu = true }) { Icon(Icons.Filled.MoreVert, "Mehr") }
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem({ Text("Gangfolge sortieren") }, { menu = false; app.open("order/${store.id}") })
