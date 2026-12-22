@@ -1,6 +1,7 @@
 name: Tests
 
-# Prüft bei jedem Pull Request und Push auf main: Server (pytest, bekannte Lücken in den Paketen) und Android-App (Unit-Tests).
+# Prüft bei jedem Pull Request und Push auf main: Server (pytest, bekannte Lücken in den Paketen),
+# Weboberfläche (Durchlauf im Browser) und Android-App (Unit-Tests).
 # Die Android-Tests laufen bei jedem Lauf (ein Filter nach geänderten Dateien wäre hier zu aufwendig).
 
 on:
@@ -39,6 +40,41 @@ jobs:
       # Prüft die Pakete, die ins Image wandern, gegen die Datenbank bekannter Sicherheitslücken
       - name: Pakete auf bekannte Lücken prüfen
         run: pip-audit -r app/requirements.txt
+
+  web:
+    name: Weboberfläche (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # chrome ist auf dem Runner schon installiert und deshalb schnell. webkit ist die Technik hinter Safari auf dem
+        # iPad, die Installation dauert aber manchmal über 10 Minuten.
+        browser: [chrome, webkit]
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Python einrichten
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements-web.txt
+
+      - name: Abhängigkeiten installieren
+        run: pip install -r requirements-web.txt
+
+      - name: WebKit installieren
+        if: matrix.browser == 'webkit'
+        run: playwright install --with-deps webkit
+
+      - name: Durchlauf im Browser
+        env:
+          WEB_BROWSER: ${{ matrix.browser }}
+        run: python -m pytest tests_web
 
   android:
     name: Android-App (Unit-Tests)

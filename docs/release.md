@@ -41,6 +41,14 @@ Danach unter Settings → Secrets and variables → Actions eintragen:
 
 Ein Backup ist eine Kopie von `data/`, am besten bei gestopptem Container.
 
+## iPad einrichten
+
+1. Die https-Adresse des Servers in Safari öffnen (unterwegs mit VPN). Ohne HTTPS funktioniert die Anmeldung nicht.
+2. „Teilen“, „Zum Home-Bildschirm“, dann das neue Symbol öffnen.
+3. Dort mit einem Code koppeln (App: Einstellungen, Geräte, oder `make new-code`). Safari und das Symbol merken sich die Kopplung getrennt.
+
+Neue Fassungen der Weboberfläche kommen mit jedem Server-Update von selbst.
+
 ## Frostock anbinden
 
 `make frostock-token` gibt einen Token aus, der nur Listen lesen und Artikel anlegen darf. Er kommt zusammen mit der Adresse in die `.env` von Frostock (siehe dort). Sperren lässt er sich in der App unter Einstellungen, Geräte.
@@ -55,5 +63,5 @@ Ein Backup ist eine Kopie von `data/`, am besten bei gestopptem Container.
 
 ## Empfohlene Einstellungen im Repository
 
-- Settings → Rules: `main` nur über Pull Request, mit den Prüfungen „Server“ und „Android-App (Unit-Tests)“. `make release` und die Abhängigkeits-Releases schreiben direkt auf `main`, dafür braucht es eine Ausnahme für dich und GitHub Actions.
+- Settings → Rules: `main` nur über Pull Request, mit den Prüfungen „Server“, „Weboberfläche (chrome)“ und „Android-App (Unit-Tests)“. `make release` und die Abhängigkeits-Releases schreiben direkt auf `main`, dafür braucht es eine Ausnahme für dich und GitHub Actions.
 - Settings → Advanced Security: Dependabot alerts, Secret scanning und Push protection einschalten.

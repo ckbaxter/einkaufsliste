@@ -6,3 +6,4 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 - Erste Version: Läden, Kategorien mit Vorschlägen, Einträge, Abgleich zwischen mehreren Geräten mit Live-Aktualisierung, Export.
 - Zugänge: Kopplung von Handys mit einem Code, eigener eingeschränkter Zugang für Frostock, Sperren von jedem Handy aus.
+- Weboberfläche zum Eintragen am iPad: Artikel hinzufügen, ändern und löschen, auch für mehrere Läden auf einmal.

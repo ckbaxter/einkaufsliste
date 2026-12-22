@@ -1,0 +1,152 @@
+// Reine Rechenregeln ohne Oberfläche. Namen und Vorschläge rechnen wie app/einkaufsliste/names.py und die
+// Android-App (domain/Names.kt, domain/Lists.kt). Geprüft mit tests/suggestion_cases.json in tests/web/test_web.py.
+
+const MIN_PART_LENGTH = 4;
+
+export const cleanName = (name) => name.normalize("NFC").trim().replace(/\s+/g, " ");
+
+/** Schlüssel für „derselbe Artikel“: ohne Groß-/Kleinschreibung und doppelte Leerzeichen. */
+export const nameKey = (name) => cleanName(name).toLowerCase();
+
+const by = (...keys) => (a, b) => {
+  for (const key of keys) {
+    const x = key(a), y = key(b);
+    if (x < y) return -1;
+    if (x > y) return 1;
+  }
+  return 0;
+};
+
+/** Ganzes Wort vor Wortende vor Wortanfang, danach das längere Stichwort: Apfelsaft ist ein Saft, kein Apfel. */
+function score(key, words, keyword) {
+  let kind = 0;
+  if (key === keyword || words.includes(keyword)) kind = 3;
+  else if (keyword.length >= MIN_PART_LENGTH) {
+    if (words.some((w) => w.endsWith(keyword))) kind = 2;
+    else if (words.some((w) => w.startsWith(keyword))) kind = 1;
+  }
+  return kind && kind * 1000 + keyword.length;
+}
+
+/** Kategorie mit dem am besten passenden Stichwort oder null. */
+export function suggestCategory(name, categories) {
+  const key = nameKey(name);
+  const words = key.match(/\p{L}+/gu) ?? [];
+  let best = 0, found = null;
+  for (const c of [...categories].sort(by((c) => c.parentId !== null, (c) => c.sortOrder, (c) => c.id))) {
+    for (const keyword of c.keywords) {
+      const s = score(key, words, keyword);
+      if (s > best) [best, found] = [s, c];
+    }
+  }
+  return found;
+}
+
+const UNITS = "g|kg|mg|ml|cl|l|liter|stk|stück|st|pck|pkg|packung|packungen|päckchen|dose|dosen|flasche|flaschen|"
+  + "glas|gläser|kiste|kisten|kasten|kästen|bund|becher|beutel|tüte|tüten|rolle|rollen|x|mal";
+const NUMBER = "\\d{1,4}(?:[.,]\\d{1,2})?";
+const LEADING = new RegExp(`^(${NUMBER})\\s*(?:(${UNITS})\\s)?\\s*(\\D.*)$`, "iu");
+const TRAILING = new RegExp(`^(.*\\D)\\s(${NUMBER})\\s*(${UNITS})$`, "iu");
+
+const quantityOf = (number, unit) =>
+  ["", "x", "mal"].includes((unit ?? "").toLowerCase()) ? `${number}×` : `${number} ${unit}`;
+
+/** Trennt eine eingetippte Menge vom Namen: „2 Paprika“, „500 g Hack“, „Milch 1,5 l“. „Milch 3,5%“ bleibt ganz. */
+export function parseEntry(text) {
+  const clean = cleanName(text);
+  let m = TRAILING.exec(clean);
+  if (m) return { name: m[1].trim(), quantity: quantityOf(m[2], m[3]) };
+  m = LEADING.exec(clean);
+  if (m && (m[2] || clean[m[1].length] === " ") && /^\p{L}/u.test(m[3])) {
+    return { name: m[3].trim(), quantity: quantityOf(m[1], m[2]) };
+  }
+  return { name: clean, quantity: null };
+}
+
+// ---------- Kopie des Server-Stands ----------
+
+export const emptySnapshot = () => ({ cursor: 0, epoch: null, stores: new Map(), categories: new Map(), products: new Map(), items: new Map() });
+
+/** Änderungen aus /sync übernehmen. Gelöschtes verschwindet. */
+export function merge(snapshot, answer) {
+  for (const section of ["stores", "categories", "products", "items"]) {
+    for (const record of answer[section]) {
+      if (record.deletedAt) snapshot[section].delete(record.id);
+      else snapshot[section].set(record.id, record);
+    }
+  }
+  snapshot.cursor = answer.cursor;
+  snapshot.epoch = answer.epoch;
+}
+
+export const storeList = (s) => [...s.stores.values()].sort(by((x) => x.sortOrder, (x) => x.name.toLowerCase()));
+
+/** Hauptkategorien in Gangfolge: erst die sortierten, dann der Rest wie vorgegeben, „Sonstiges“ immer zuletzt. */
+export function walkOrder(s, order = []) {
+  const rank = (c) => (order.includes(c.id) ? order.indexOf(c.id) : Infinity);
+  return [...s.categories.values()].filter((c) => !c.parentId)
+    .sort(by((c) => c.fallback, rank, (c) => c.sortOrder, (c) => c.name));
+}
+
+/** Alle Kategorien für die Auswahl, Unterkategorien direkt unter ihrer Hauptkategorie. */
+export const categoryTree = (s) => walkOrder(s).flatMap((main) => [main,
+  ...[...s.categories.values()].filter((c) => c.parentId === main.id).sort(by((c) => c.sortOrder, (c) => c.name))]);
+
+export const categoryOf = (s, product) =>
+  s.categories.get(product.categoryId) ?? [...s.categories.values()].find((c) => c.fallback);
+
+export const productByName = (s, name) => {
+  const key = nameKey(name);
+  return [...s.products.values()].find((p) => nameKey(p.name) === key);
+};
+
+const itemsOf = (s, storeId) => [...s.items.values()].filter((i) => i.storeId === storeId && s.products.has(i.productId));
+
+export const openCount = (s, storeId) => itemsOf(s, storeId).filter((i) => !i.done).length;
+
+export const openItem = (s, storeId, name) => {
+  const product = productByName(s, name);
+  return product && itemsOf(s, storeId).find((i) => i.productId === product.id && !i.done);
+};
+
+/** Namen der anderen Läden, in denen derselbe Artikel offen steht. */
+export const alsoOn = (s, item) => storeList(s)
+  .filter((store) => store.id !== item.storeId && itemsOf(s, store.id).some((i) => i.productId === item.productId && !i.done))
+  .map((store) => store.name);
+
+/** Offene Einträge eines Ladens, nach Hauptkategorie gruppiert und in Gangfolge. */
+export function sections(s, store) {
+  const rows = itemsOf(s, store.id).filter((i) => !i.done).map((item) => {
+    const product = s.products.get(item.productId);
+    return { item, product, category: categoryOf(s, product) };
+  });
+  return walkOrder(s, store.categoryOrder)
+    .map((category) => ({
+      category,
+      rows: rows.filter((r) => (r.category.parentId ?? r.category.id) === category.id)
+        .sort(by((r) => r.category.parentId !== null, (r) => r.category.sortOrder, (r) => nameKey(r.product.name))),
+    }))
+    .filter((section) => section.rows.length);
+}
+
+/** Zuletzt abgehakte Artikel, neueste zuerst. */
+export const recentlyDone = (s, storeId, limit = 8) => itemsOf(s, storeId).filter((i) => i.done)
+  .sort(by((i) => i.doneAt ?? "")).reverse().slice(0, limit).map((i) => s.products.get(i.productId));
+
+/** Bekannte Artikel zur Eingabe: erst passende Wortanfänge, dann Treffer mitten im Wort. */
+export function matchProducts(s, text, limit = 6) {
+  const key = nameKey(text);
+  if (!key) return [];
+  const rank = (name) => (name === key ? 0 : name.startsWith(key) ? 1 : name.includes(` ${key}`) ? 2 : name.includes(key) ? 3 : 4);
+  return [...s.products.values()].map((p) => [rank(nameKey(p.name)), p]).filter(([r]) => r < 4)
+    .sort(by(([r]) => r, ([, p]) => nameKey(p.name))).slice(0, limit).map(([, p]) => p);
+}
+
+/** Ob auf dieser Farbe weiße Schrift besser lesbar ist als schwarze (Leuchtdichte nach WCAG). */
+export function whiteTextOn(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4;
+}

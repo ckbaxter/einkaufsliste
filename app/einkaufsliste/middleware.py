@@ -53,6 +53,12 @@ class BodyLimit:
         await self.app(scope, replay, send)
 
 
+API_CSP = "default-src 'none'; frame-ancestors 'none'"
+# Weboberfläche: nur eigene Dateien, nichts Eingebettetes. Farben der Kategorien setzt das Skript über das CSSOM.
+WEB_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; "
+           "manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
 class SecurityHeaders:
     def __init__(self, app: ASGIApp):
         self.app = app
@@ -60,15 +66,17 @@ class SecurityHeaders:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
+        is_api = scope["path"].startswith("/api/")
 
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
-                headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+                headers["Content-Security-Policy"] = API_CSP if is_api else WEB_CSP
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["X-Frame-Options"] = "DENY"
                 headers["Referrer-Policy"] = "no-referrer"
-                headers.setdefault("Cache-Control", "no-store")
+                # Die Seite fragt bei jedem Öffnen nach, ob es eine neue Fassung gibt. Daten bleiben nie im Browser liegen.
+                headers.setdefault("Cache-Control", "no-store" if is_api else "no-cache")
             await send(message)
 
         await self.app(scope, receive, send_with_headers)

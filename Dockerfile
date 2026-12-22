@@ -1,4 +1,4 @@
-# Einkaufsliste-Server: API für die Android-App und Frostock. Daten liegen im Volume /data.
+# Einkaufsliste-Server: API und Weboberfläche. Daten liegen im Volume /data.
 FROM python:3.15-slim
 
 ARG VERSION=dev
@@ -14,6 +14,7 @@ COPY app/requirements.txt app/requirements.txt
 RUN pip install --no-cache-dir -r app/requirements.txt
 
 COPY app/ app/
+COPY web/ web/
 COPY VERSION VERSION
 
 RUN useradd --system --uid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin einkaufsliste \

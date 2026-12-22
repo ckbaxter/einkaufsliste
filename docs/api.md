@@ -1,12 +1,12 @@
 # Einkaufsliste – Datenmodell und API
 
-Diese Beschreibung gilt für den Server (`app/`), die Android-App (`android/`) und die Anbindung von Frostock. Sie ist verbindlich: Änderungen zuerst hier, dann im Code.
+Diese Beschreibung gilt für den Server (`app/`), die Weboberfläche (`web/`), die Android-App (`android/`) und die Anbindung von Frostock. Sie ist verbindlich: Änderungen zuerst hier, dann im Code.
 
 ## Grundregeln
 
 - Basis-Pfad: `/api/v1`. Alles als JSON in UTF-8, höchstens 64 KB je Anfrage.
 - Zeitstempel: ISO 8601 in UTC, z. B. `2026-12-22T18:00:00Z`.
-- Authentifizierung: `Authorization: Bearer <token>`. Ausnahmen: `GET /health` und `POST /devices/pair`.
+- Authentifizierung: `Authorization: Bearer <token>`, im Browser das Cookie aus `POST /session`. Ausnahmen: `GET /health`, `POST /devices/pair` und `POST /session`.
 - Jeder gespeicherte Datensatz hat `id` (UUID), `version` (startet bei 1, steigt bei jeder Änderung), `seq` (globale Änderungsnummer), `updatedAt` und `deletedAt` (null oder Zeitstempel).
 - Gelöschte Datensätze bleiben als Tombstone erhalten, damit andere Geräte die Löschung mitbekommen.
 - Ändern (`PATCH`) und Löschen (`DELETE`) schicken die `version` mit, die der Client kennt. Passt sie nicht, antwortet der Server mit `409`.
@@ -17,7 +17,7 @@ Diese Beschreibung gilt für den Server (`app/`), die Android-App (`android/`) u
 |---|---|---|
 | `code_invalid` | 400 | Kopplungscode falsch, verbraucht oder abgelaufen |
 | `unauthorized` | 401 | Token fehlt, ist ungültig oder gesperrt |
-| `forbidden` | 403 | Dieser Zugang (Dienst) darf das nicht |
+| `forbidden` | 403 | Dieser Zugang (Dienst) darf das nicht, oder die Anfrage kommt von einer fremden Seite |
 | `not_found` | 404 | Datensatz existiert nicht |
 | `version_conflict` | 409 | Inzwischen geändert; `current` enthält den aktuellen Stand |
 | `in_use` | 409 | Löschen nicht möglich, wird noch verwendet |
@@ -29,7 +29,7 @@ Diese Beschreibung gilt für den Server (`app/`), die Android-App (`android/`) u
 
 | Rolle | Wer | Darf |
 |---|---|---|
-| `app` | Handys, gekoppelt mit einem Code | alles |
+| `app` | Handys und Weboberfläche, gekoppelt mit einem Code | alles |
 | `service` | Frostock, Token von der Kommandozeile | nur `GET /stores` und `POST /items` |
 
 Token laufen nicht ab. Jedes Handy kann jeden Zugang sperren (`DELETE /devices/{id}`). Der Token ist danach sofort ungültig.
@@ -62,10 +62,14 @@ Token laufen nicht ab. Jedes Handy kann jeden Zugang sperren (`DELETE /devices/{
 | GET | `/health` | `{"status": "ok", "version": "0.1.0"}`, ohne Anmeldung |
 | POST | `/devices/codes` | Kopplungscode erzeugen: `{"code": "123456", "expiresAt": "…"}`, 5 Minuten gültig, einmal verwendbar, nach 5 Fehlversuchen ungültig |
 | POST | `/devices/pair` | Koppeln, ohne Token: `{"code": "123456", "name": "Handy"}` → `{"token": "…", "deviceId": "…"}`. Höchstens 10 Versuche je Minute |
+| POST | `/session` | Koppeln im Browser, gleiche Eingabe → `{"deviceId": "…"}`. Der Token kommt nur als Cookie |
+| GET | `/session` | Ist dieser Browser gekoppelt? `{"deviceId": "…"}` und verlängertes Cookie |
 | GET | `/devices` | Gekoppelte Geräte und Dienste |
 | DELETE | `/devices/{id}` | Zugang sperren. `me` steht für das anfragende Gerät |
 
 Ohne gekoppeltes Handy schreibt der Server beim Start einen Code ins Log. Später: `make new-code` auf dem Docker-Host oder in der App unter Einstellungen, Geräte.
+
+**Cookie der Weboberfläche:** `__Host-einkaufsliste` mit `HttpOnly`, `Secure` und `SameSite=Strict`, gültig 400 Tage ab dem letzten Öffnen. Kein Skript kann den Token lesen. Schreibende Anfragen mit Cookie und `POST /session` nimmt der Server nur von der eigenen Seite an (`Sec-Fetch-Site: same-origin`, bei älteren Browsern der passende `Origin`). `DELETE /devices/me` löscht das Cookie.
 
 ### Läden
 

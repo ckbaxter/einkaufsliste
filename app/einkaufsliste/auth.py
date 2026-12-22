@@ -2,6 +2,7 @@
 
 Handys: Auf dem Server oder einem gekoppelten Handy entsteht ein sechsstelliger Code, gültig 5 Minuten. Das neue
 Gerät sendet ihn an POST /devices/pair und bekommt den Token.
+Weboberfläche: koppelt genauso über POST /session. Der Token kommt dort als HttpOnly-Cookie, kein Skript kann ihn lesen.
 Frostock: `python -m einkaufsliste.cli new-service-token Frostock` gibt einen Token mit der Rolle „service“ aus. Er
 darf nur Listen lesen und Artikel anlegen.
 
@@ -19,6 +20,7 @@ import threading
 import time
 import uuid
 from collections import deque
+from collections.abc import Mapping
 
 from . import config
 from .db import Database
@@ -100,6 +102,19 @@ def create_service_token(db: Database, name: str) -> dict:
 def bearer_token(header: str | None) -> str | None:
     header = header or ""
     return header[7:].strip() if header.lower().startswith("bearer ") else None
+
+
+def is_same_origin(headers: Mapping[str, str]) -> bool:
+    """Ob ein Browser die Anfrage von unserer eigenen Seite aus gestellt hat (Schutz vor CSRF).
+
+    Sec-Fetch-Site setzt der Browser selbst, Skripte können es nicht fälschen. Ältere Browser ohne diese Angabe werden
+    am Origin erkannt.
+    """
+    site = headers.get("sec-fetch-site")
+    if site is not None:
+        return site == "same-origin"
+    origin = headers.get("origin") or ""
+    return "://" in origin and origin.split("://", 1)[1] == headers.get("host")
 
 
 def authenticate(db: Database, token: str | None) -> dict:

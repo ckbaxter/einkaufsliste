@@ -13,6 +13,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
@@ -33,10 +34,23 @@ def get_db(request: Request) -> Database:
 Db = Annotated[Database, Depends(get_db)]
 
 
+def same_origin(request: Request) -> None:
+    if not auth.is_same_origin(request.headers):
+        raise ApiError(403, "forbidden", "Diese Anfrage kommt nicht von der Einkaufsliste.")
+
+
+def set_session_cookie(response: Response, token: str) -> None:
+    response.set_cookie(config.SESSION_COOKIE, token, max_age=config.SESSION_COOKIE_SECONDS, path="/",
+                        secure=True, httponly=True, samesite="strict")
+
+
 def any_device(request: Request, db: Db) -> dict:
-    """Handy oder Dienst (Frostock)."""
+    """Handy, Weboberfläche oder Dienst (Frostock)."""
+    token = auth.bearer_token(request.headers.get("authorization"))
+    if token is None and (token := request.cookies.get(config.SESSION_COOKIE)) and request.method != "GET":
+        same_origin(request)
     try:
-        device = auth.authenticate(db, auth.bearer_token(request.headers.get("authorization")))
+        device = auth.authenticate(db, token)
     except ApiError:
         request.app.state.failed_logins.hit()
         raise
@@ -89,9 +103,31 @@ def devices(db: Db, device: AppDevice) -> list[dict]:
 
 
 @api.delete("/devices/{device_id}", status_code=204)
-def revoke(device_id: str, db: Db, device: AppDevice) -> None:
+def revoke(device_id: str, response: Response, db: Db, device: AppDevice) -> None:
     """Gerät sperren. „me“ steht für das anfragende Gerät."""
-    auth.revoke_device(db, device["id"] if device_id == "me" else device_id)
+    own = device_id in ("me", device["id"])
+    auth.revoke_device(db, device["id"] if own else device_id)
+    if own:
+        response.delete_cookie(config.SESSION_COOKIE, path="/", secure=True, httponly=True, samesite="strict")
+
+
+# ---------- Weboberfläche ----------
+
+@api.post("/session", status_code=201, dependencies=[Depends(same_origin)])
+def open_session(body: PairIn, request: Request, response: Response, db: Db) -> dict:
+    """Koppeln wie /devices/pair, der Token steht aber nur im Cookie und nicht in der Antwort."""
+    request.app.state.pair_attempts.hit()
+    device = auth.pair_device(db, body.code, body.name)
+    set_session_cookie(response, device["token"])
+    return {"deviceId": device["deviceId"]}
+
+
+@api.get("/session")
+def renew_session(request: Request, response: Response, device: AppDevice) -> dict:
+    """Beim Öffnen der Seite: Ist dieser Browser gekoppelt? Verlängert dabei das Cookie."""
+    if token := request.cookies.get(config.SESSION_COOKIE):
+        set_session_cookie(response, token)
+    return {"deviceId": device["id"]}
 
 
 # ---------- Läden ----------
@@ -246,6 +282,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         return error(500, "internal", "Unerwarteter Fehler auf dem Server.")
 
     app.include_router(api)
+    app.mount("/", StaticFiles(directory=config.WEB_DIR, html=True))
     app.add_middleware(BodyLimit)
     app.add_middleware(SecurityHeaders)
     return app

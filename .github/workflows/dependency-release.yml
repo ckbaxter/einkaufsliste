@@ -2,7 +2,7 @@ name: Abhängigkeits-Release
 
 # Veröffentlicht gemergte Dependabot-Updates des Servers: wöchentlich (Montagabend) oder per Knopf
 # (Actions -> Abhängigkeits-Release -> Run workflow, Branch main). scripts/dependency_release.py prüft, ob sich
-# seit dem letzten Tag in app/ und Dockerfile nur Abhängigkeiten geändert haben, erhöht die Patch-Version und
+# seit dem letzten Tag in app/, web/ und Dockerfile nur Abhängigkeiten geändert haben, erhöht die Patch-Version und
 # ergänzt den Changelog. Nach Tests und Starttest folgen Commit auf main, Tag und Image-Build (mit GitHub-Release).
 # Test-Werkzeuge und reine Updates der GitHub Actions führen zu keinem Release. Für die App gibt es
 # dependency-release-android.yml.

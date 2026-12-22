@@ -1,0 +1,283 @@
+"""Durchlauf der Weboberfläche in einem echten Browser gegen einen echten Server über HTTPS.
+
+  pip install -r requirements-web.txt && playwright install --with-deps webkit
+  python -m pytest tests_web
+
+Standard ist WebKit, die Technik hinter Safari. Mit WEB_BROWSER=chrome läuft er im installierten Chrome,
+mit chromium in dem von Playwright.
+"""
+
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+CASES = json.loads((ROOT / "tests/suggestion_cases.json").read_text(encoding="utf-8"))
+IPAD = {"viewport": {"width": 1180, "height": 820}, "has_touch": True, "ignore_https_errors": True, "locale": "de-DE",
+        "timezone_id": "Europe/Berlin"}
+
+
+class Server:
+    def __init__(self, folder):
+        self.folder = folder
+        self.process = None
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            self.port = s.getsockname()[1]
+        self.url = f"https://localhost:{self.port}"
+        self.env = {**os.environ, "EINKAUFSLISTE_DATA_DIR": str(folder), "PYTHONPATH": str(ROOT / "app")}
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost",
+                        "-keyout", folder / "key.pem", "-out", folder / "cert.pem"], check=True, capture_output=True)
+
+    def start(self):
+        self.process = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "einkaufsliste.main:app", "--port", str(self.port), "--log-level", "warning",
+             "--ssl-keyfile", self.folder / "key.pem", "--ssl-certfile", self.folder / "cert.pem",
+             "--timeout-graceful-shutdown", "1"], env=self.env, cwd=ROOT)
+        for _ in range(100):
+            with socket.socket() as s:
+                if s.connect_ex(("127.0.0.1", self.port)) == 0:
+                    return
+            time.sleep(0.1)
+        raise RuntimeError("Der Server startet nicht")
+
+    def stop(self):
+        self.process.terminate()
+        self.process.wait(10)
+
+    def code(self):
+        out = subprocess.run([sys.executable, "-m", "einkaufsliste.cli", "new-code"], env=self.env, check=True,
+                             capture_output=True, text=True).stdout
+        return out.split(":")[1].split()[0]
+
+
+@pytest.fixture()
+def server(tmp_path):
+    s = Server(tmp_path)
+    s.start()
+    yield s
+    s.stop()
+
+
+@pytest.fixture(scope="session")
+def browser():
+    with sync_playwright() as p:
+        name = os.environ.get("WEB_BROWSER", "webkit")
+        b = p.chromium.launch(channel="chrome") if name == "chrome" else getattr(p, name).launch()
+        yield b
+        b.close()
+
+
+@pytest.fixture()
+def open_page(browser, server):
+    """Öffnet je Aufruf ein neues, gekoppeltes Gerät. Fehler und CSP-Verstöße lassen den Test scheitern."""
+    problems, contexts = [], []
+
+    def make(name="iPad", **options):
+        context = browser.new_context(**{**IPAD, **options})
+        contexts.append(context)
+        page = context.new_page()
+        page.set_default_timeout(10_000)
+        page.on("pageerror", lambda e: problems.append(str(e)))
+        page.on("console", lambda m: problems.append(m.text) if "Content Security Policy" in m.text else None)
+        page.goto(server.url)
+        page.get_by_label("Code").fill(server.code())
+        page.get_by_label("Name dieses Geräts").fill(name)
+        page.get_by_role("button", name="Koppeln").click()
+        expect(page.locator("#app")).to_be_visible()
+        return page
+
+    yield make
+    for c in contexts:
+        c.close()
+    assert problems == []
+
+
+def new_store(page, name):
+    page.get_by_role("button", name="+ Neuer Laden").click()
+    page.get_by_label("Name", exact=True).fill(name)
+    page.locator("#store-dialog").get_by_role("button", name="Speichern").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text(name)
+
+
+def type_item(page, text):
+    page.get_by_label("Artikel", exact=True).first.fill(text)
+    page.keyboard.press("Enter")
+
+
+def row(page, name):
+    return page.locator("#list .row").filter(has=page.get_by_text(name, exact=True))
+
+
+def api(page, method, path, body=None):
+    return page.evaluate("""async ([method, path, body]) => {
+        const r = await fetch('/api/v1' + path, {method, headers: {'Content-Type': 'application/json'}, body: body && JSON.stringify(body)});
+        return r.status === 204 ? null : r.json();
+    }""", [method, path, body])
+
+
+def test_eintragen(open_page):
+    page = open_page()
+    assert page.evaluate("document.cookie") == ""  # Skripte sehen den Token nicht
+    new_store(page, "Aldi")
+    new_store(page, "Rewe")
+
+    # Mehrere Artikel nacheinander, der Cursor bleibt im Feld
+    type_item(page, "Milch 1,5 l")
+    expect(row(page, "Milch")).to_contain_text("1,5 l")
+    expect(page.locator("#name")).to_be_focused()
+    expect(page.locator("#name")).to_have_value("")
+    type_item(page, "Hähnchenbrust")
+    expect(page.locator(".group", has_text="Fleisch")).to_contain_text("Geflügel")
+
+    # Vorschlag, eigene Menge und zweiter Laden in einem Schritt
+    page.locator("#name").fill("Butter")
+    expect(page.locator("#category option:checked")).to_contain_text("Milchprodukte")
+    page.locator("#quantity").fill("250 g")
+    page.locator("#also").get_by_role("button", name="Aldi").click()
+    page.get_by_role("button", name="Hinzufügen").click()
+    expect(page.locator("#message")).to_have_text("Butter eingetragen: Rewe, Aldi.")
+    expect(row(page, "Butter")).to_contain_text("auch auf Aldi")
+    expect(page.locator(".store", has_text="Aldi")).to_contain_text("1 offen")
+
+    # Nichts doppelt
+    type_item(page, "butter")
+    expect(page.locator("#message")).to_have_text("butter steht schon auf: Rewe.")
+    expect(page.locator("#list .row")).to_have_count(3)
+
+    # Vorschlag antippen, die getippte Menge bleibt
+    page.locator("#name").fill("2 hähn")
+    page.get_by_role("button", name="+ Hähnchenbrust").click()
+    expect(row(page, "Hähnchenbrust")).to_contain_text("2×")
+
+    # Selbst gewählte Kategorie
+    page.locator("#name").fill("Dings")
+    page.locator("#category").select_option(label="🧻 Haushalt")
+    page.keyboard.press("Tab")
+    page.get_by_role("button", name="Hinzufügen").click()
+    expect(page.locator(".group", has_text="Haushalt")).to_contain_text("Dings")
+
+
+def test_text_bleibt_text(open_page):
+    page = open_page()
+    new_store(page, "<b>Rewe</b>")
+    type_item(page, "<img src=x onerror=alert(1)>")
+    expect(page.locator("#list .row")).to_contain_text("<img src=x onerror=alert(1)>")
+    assert page.locator("#list img").count() == 0
+
+
+def test_aendern_loeschen_zuruecknehmen(open_page):
+    page = open_page()
+    new_store(page, "Rewe")
+    type_item(page, "Milch 1 l")
+    page.get_by_role("button", name="Milch ändern").click()
+    dialog = page.locator("#item-dialog")
+    dialog.get_by_label("Artikel", exact=True).fill("Hafermilch")
+    dialog.get_by_label("Menge").fill("")
+    dialog.get_by_label("Notiz").fill("ohne Zucker")
+    dialog.get_by_role("button", name="Speichern").click()
+    expect(row(page, "Hafermilch")).to_contain_text("ohne Zucker")
+    expect(row(page, "Hafermilch")).not_to_contain_text("1 l")
+
+    page.get_by_role("button", name="Hafermilch von der Liste nehmen").click()
+    expect(page.locator("#list")).to_contain_text("Auf dieser Liste steht nichts.")
+    page.get_by_role("button", name="Rückgängig").click()
+    expect(row(page, "Hafermilch")).to_contain_text("ohne Zucker")
+
+
+def test_zwei_geraete_gleichzeitig(open_page):
+    a, b = open_page("iPad"), open_page("Zweites")
+    new_store(a, "Rewe")
+    expect(b.get_by_role("heading", level=1)).to_have_text("Rewe")
+    type_item(b, "Brot")
+    expect(row(a, "Brot")).to_be_visible()
+
+    # Das zweite Gerät ändert den Eintrag, während er hier offen ist
+    a.get_by_role("button", name="Brot ändern").click()
+    item = api(b, "GET", "/sync?since=0")["items"][0]
+    api(b, "PATCH", f"/items/{item['id']}", {"version": item["version"], "note": "geschnitten"})
+    a.locator("#item-quantity").fill("2")
+    save = a.locator("#item-dialog").get_by_role("button", name="Speichern")
+    save.click()
+    if a.locator("#item-dialog").is_visible():  # je nach Tempo mit oder ohne Rückfrage
+        a.wait_for_timeout(500)
+        if a.locator("#item-dialog").is_visible():
+            save.click()
+    expect(row(a, "Brot")).to_contain_text("2 · geschnitten")
+
+    # Abgehakt wird am Handy. Hier erscheint der Artikel zum Wiederholen
+    item = api(b, "GET", "/sync?since=0")["items"][0]
+    api(b, "POST", f"/items/{item['id']}/done", {"version": item["version"], "done": True})
+    expect(row(a, "Brot")).to_have_count(0)
+    a.get_by_role("button", name="+ Brot").click()
+    expect(row(a, "Brot")).to_be_visible()
+
+    # Abmelden aus der Ferne
+    a.get_by_role("button", name="Geräte und Design").click()
+    a.on("dialog", lambda d: d.accept())
+    a.locator("#devices .row", has_text="Zweites").get_by_role("button", name="Abmelden").click()
+    expect(b.get_by_role("button", name="Koppeln")).to_be_visible(timeout=20_000)
+
+
+def test_ohne_verbindung_geht_nichts_verloren(open_page, server):
+    page = open_page()
+    new_store(page, "Rewe")
+    server.stop()
+    expect(page.locator("#state")).to_contain_text("offline", timeout=15_000)
+    type_item(page, "Milch")
+    expect(page.locator("#message")).to_contain_text("Nicht gespeichert.", timeout=20_000)
+    expect(page.locator("#name")).to_have_value("Milch")
+    server.start()
+    expect(page.locator("#state")).to_contain_text("synchron", timeout=30_000)
+    page.get_by_role("button", name="Hinzufügen").click()
+    expect(row(page, "Milch")).to_be_visible()
+    page.reload()
+    expect(row(page, "Milch")).to_be_visible()
+
+
+@pytest.mark.parametrize("name, width, height, dark", [
+    ("quer", 1180, 820, False), ("hoch", 820, 1180, False), ("dunkel", 1180, 820, True), ("geteilt", 507, 820, False),
+])
+def test_ansichten(open_page, name, width, height, dark):
+    page = open_page(viewport={"width": width, "height": height}, color_scheme="dark" if dark else "light")
+    for store, items in {"Aldi": ["Butter"], "Drogerie": ["Zahnpasta"],
+                         "Rewe": ["2 Paprika rot", "Zwiebeln 1 kg", "Butter", "Hähnchenbrust 500 g", "Vollkornbrot", "Milch 1,5 l"]}.items():
+        new_store(page, store)
+        for item in items:
+            type_item(page, item)
+            expect(page.locator("#name")).to_have_value("")
+    last = api(page, "GET", "/sync?since=0")["items"][-1]
+    api(page, "POST", f"/items/{last['id']}/done", {"version": last["version"], "done": True})
+    expect(page.get_by_role("button", name="+ Milch")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if folder := os.environ.get("WEB_SCREENSHOTS"):
+        page.screenshot(path=f"{folder}/{name}.png", full_page=True)
+        page.get_by_role("button", name="Geräte und Design").click()
+        expect(page.locator("#devices .row")).to_have_count(1)
+        page.screenshot(path=f"{folder}/{name}-geraete.png")
+        page.get_by_role("button", name="Fertig").click()
+        page.get_by_role("button", name="Butter ändern").click()
+        page.screenshot(path=f"{folder}/{name}-aendern.png")
+
+
+def test_rechenregeln_wie_auf_dem_server(open_page):
+    page = open_page()
+    result = page.evaluate("""async ({suggestions, sameProduct}) => {
+        const logic = await import('/logic.js');
+        const categories = (await (await fetch('/api/v1/sync?since=0')).json()).categories;
+        return {
+            suggestions: suggestions.map(([name]) => [name, logic.suggestCategory(name, categories)?.name ?? null]),
+            same: sameProduct.every(([a, b]) => logic.nameKey(a) === logic.nameKey(b)),
+            entries: ['2 Paprika', '500 g Hack', 'Milch 1,5 l', 'Milch 3,5%', '7up', 'Brot'].map((t) => {
+                const e = logic.parseEntry(t); return [e.name, e.quantity]; }),
+        };
+    }""", CASES)
+    assert result["suggestions"] == CASES["suggestions"] and result["same"]
+    assert result["entries"] == [["Paprika", "2×"], ["Hack", "500 g"], ["Milch", "1,5 l"], ["Milch 3,5%", None], ["7up", None], ["Brot", None]]

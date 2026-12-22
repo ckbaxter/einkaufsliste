@@ -13,8 +13,9 @@ PROTECTED = [
     ("POST", "/categories"), ("PATCH", "/categories/x"), ("DELETE", "/categories/x?version=1"),
     ("DELETE", "/products/x?version=1"), ("POST", "/items"), ("PATCH", "/items/x"), ("POST", "/items/x/done"),
     ("DELETE", "/items/x?version=1"), ("GET", "/sync"), ("GET", "/events"), ("GET", "/export"),
+    ("GET", "/session"),
 ]
-OPEN = {("GET", "/health"), ("POST", "/devices/pair")}
+OPEN = {("GET", "/health"), ("POST", "/devices/pair"), ("POST", "/session")}
 FOR_SERVICE = {("GET", "/stores"), ("POST", "/items")}
 
 
@@ -157,12 +158,16 @@ def test_sonderzeichen_bleiben_text(api):
 
 # ---------- Antworten ----------
 
-@pytest.mark.parametrize("path", ["/", "/api/v1/health", "/api/v1/sync", "/docs", "/openapi.json"])
-def test_sicherheits_header(client, path):
+@pytest.mark.parametrize("path, cache", [
+    ("/", "no-cache"), ("/app.js", "no-cache"), ("/docs", "no-cache"),
+    ("/api/v1/health", "no-store"), ("/api/v1/sync", "no-store"), ("/api/v1/gibtsnicht", "no-store"),
+])
+def test_sicherheits_header(client, path, cache):
     headers = client.get(path).headers
-    assert headers["content-security-policy"].startswith("default-src 'none'")
+    csp = headers["content-security-policy"]
+    assert csp.startswith("default-src 'none'") and "unsafe" not in csp and "frame-ancestors 'none'" in csp
     assert headers["x-content-type-options"] == "nosniff"
-    assert headers["cache-control"] == "no-store"
+    assert headers["cache-control"] == cache
     assert "access-control-allow-origin" not in headers
 
 
