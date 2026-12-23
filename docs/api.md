@@ -113,7 +113,7 @@ Ohne gekoppeltes Handy schreibt der Server beim Start einen Code ins Log. Späte
 ## Abgleich
 
 - `GET /sync?since=<cursor>` liefert alles mit `seq > cursor`, auch Tombstones: `{"cursor": 42, "epoch": "a1b2…", "serverTime": "…", "stores": [], "categories": [], "products": [], "items": []}`. Beim ersten Abruf `since=0`.
-- Der Client merkt sich `cursor` und `epoch`. Ändert sich die `epoch` (neue Datenbank), verwirft er seinen Stand und beginnt mit `since=0`.
+- Der Client merkt sich `cursor` und `epoch`. Ändert sich die `epoch` (neue Datenbank), verwirft er seinen Stand und beginnt mit `since=0`. Dasselbe gilt, wenn eine neue Client-Version Felder kennt, die sie vorher verworfen hat: Unveränderte Datensätze kommen sonst nicht noch einmal.
 - `GET /events` ist ein Server-Sent-Events-Strom. Bei jeder Änderung kommt `changed` mit `{"cursor": 42}`, etwa alle 25 Sekunden ein Ping. Daraufhin ruft der Client `/sync` ab.
 
 ## Export

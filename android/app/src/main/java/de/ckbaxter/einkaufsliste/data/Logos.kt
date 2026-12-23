@@ -12,11 +12,12 @@ import de.ckbaxter.einkaufsliste.domain.Store
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,6 +26,8 @@ import java.io.File
 import java.io.IOException
 
 private const val LOGO_PIXELS = 256
+private const val RETRY_FIRST_MS = 10_000L
+private const val RETRY_MAX_MS = 300_000L
 private val LOGO_ID = Regex("[0-9a-f]{1,64}")
 
 /**
@@ -43,11 +46,18 @@ class Logos(private val api: Api, private val repo: Repository, private val dir:
                 // Logo → Laden, bei dem es zu holen ist
                 val wanted = view.data.stores.values.mapNotNull { s -> s.logo?.takeIf(LOGO_ID::matches)?.let { it to s.id } }.toMap()
                 wanted to (connection == Connection.ONLINE)
-            }.distinctUntilChanged().conflate().collect { (wanted, online) -> update(wanted, online) }
+            }.distinctUntilChanged().collectLatest { (wanted, online) ->
+                var pause = RETRY_FIRST_MS
+                while (!update(wanted, online) && online) {
+                    delay(pause)
+                    pause = (pause * 2).coerceAtMost(RETRY_MAX_MS)
+                }
+            }
         }
     }
 
-    private suspend fun update(wanted: Map<String, String>, online: Boolean) {
+    /** Lädt, was fehlt. false: Mindestens ein Logo fehlt noch. */
+    private suspend fun update(wanted: Map<String, String>, online: Boolean): Boolean {
         withContext(Dispatchers.IO) { dir.listFiles()?.filter { it.name !in wanted }?.forEach { it.delete() } }
         _images.value = _images.value.filterKeys { it in wanted }
         for ((logo, storeId) in wanted) {
@@ -61,6 +71,7 @@ class Logos(private val api: Api, private val repo: Repository, private val dir:
             } ?: continue
             _images.value += logo to image
         }
+        return wanted.keys.all { it in _images.value }
     }
 
     private suspend fun load(logo: String, storeId: String, online: Boolean): ImageBitmap? {

@@ -1,5 +1,6 @@
 package de.ckbaxter.einkaufsliste.domain
 
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -96,5 +97,15 @@ class ListsTest {
     fun schriftfarbe() {
         assertTrue(whiteTextOn("#2E7D5B"))
         assertFalse(whiteTextOn("#FF9F30"))
+    }
+
+    /** Eine App vor 1.3.0 hat das Logo beim Abgleich verworfen. Ohne vollen Abgleich käme es nie an. */
+    @Test
+    fun `Stand einer aelteren App wird einmal vollstaendig geholt`() {
+        val old = Json.decodeFromString(Snapshot.serializer(), """{"cursor":9,"epoch":"e"}""")
+        assertEquals(true, old.outdated)
+        val merged = old.merge(SyncResponse(cursor = 9, epoch = "e"), 7)
+        val saved = Json.encodeToString(Snapshot.serializer(), merged)
+        assertEquals(false, Json.decodeFromString(Snapshot.serializer(), saved).outdated)
     }
 }
