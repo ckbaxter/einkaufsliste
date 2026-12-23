@@ -63,5 +63,5 @@ Neue Fassungen der Weboberfläche kommen mit jedem Server-Update von selbst.
 
 ## Empfohlene Einstellungen im Repository
 
-- Settings → Rules: `main` nur über Pull Request, mit den Prüfungen „Server“, „Weboberfläche (chrome)“ und „Android-App (Unit-Tests)“. `make release` und die Abhängigkeits-Releases schreiben direkt auf `main`, dafür braucht es eine Ausnahme für dich und GitHub Actions.
+- Settings → Rules: `main` nur über Pull Request, mit der Prüfung „CI“. Sie fasst Server, Weboberfläche und Unit-Tests der App zusammen, nicht betroffene Teile werden übersprungen. Der „Durchlauf im Emulator“ gehört nicht dazu und eignet sich nicht als Pflicht-Prüfung, weil er nur bei Änderungen an App, Server oder den Testskripten läuft: vor dem Mergen selbst ansehen. `make release`, `make android-release` und die Abhängigkeits-Releases schreiben direkt auf `main`, dafür braucht es eine Ausnahme für dich und GitHub Actions.
 - Settings → Advanced Security: Dependabot alerts, Secret scanning und Push protection einschalten.

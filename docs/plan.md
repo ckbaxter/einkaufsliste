@@ -1,6 +1,8 @@
 # Einkaufsliste – Plan
 
-Gemeinsame Einkaufslisten für einen Haushalt: mehrere Läden, mehrere Handys gleichzeitig, auch ohne Empfang im Laden. Der Server läuft als Docker-Container im Heimnetz und ist unterwegs nur per VPN erreichbar. Frostock setzt entnommene Artikel auf Wunsch direkt auf eine Liste.
+Gemeinsame Einkaufslisten für einen Haushalt: mehrere Läden, mehrere Handys gleichzeitig, auch ohne Empfang im Laden. Der Server läuft als Docker-Container im Heimnetz und ist unterwegs nur per VPN erreichbar. Frostock setzt entnommene oder gelöschte Artikel auf Wunsch direkt auf eine Liste.
+
+Stand 23.12.2026: App 1.0.0, Server mit Weboberfläche 0.1.0. Beide haben eigene Versionsnummern.
 
 ## Umfang
 
@@ -8,14 +10,16 @@ Gemeinsame Einkaufslisten für einen Haushalt: mehrere Läden, mehrere Handys gl
 - Schnelleingabe oben mit Vorschlägen bekannter Artikel, Menge gleich mit eingeben („Milch 2 l“), auf Wunsch in einem Schritt auf mehrere Listen („Auch auf“)
 - Kategorien mit Symbol und Unterkategorien, 28 vorgegeben, frei änderbar. Die App schlägt für neue Artikel eine vor und merkt sich Korrekturen
 - Gangfolge: Reihenfolge der Kategorien je Laden, auf jedem Handy eigen, auf Wunsch für alle übernommen
+- Abhaken durch Antippen der ganzen Zeile, Bearbeiten (Name, Menge, Notiz, Kategorie) durch langes Drücken. Eine Notiz wird gespeichert, sobald das Feld verlassen wird
 - Steht ein Artikel auf mehreren Listen, fragt die App beim Abhaken, ob er dort auch abgehakt werden soll. Einstellbar: immer fragen, immer überall, nie
 - „Zuletzt abgehakt“ mit + zum Wiederhinzufügen
+- Suche in Artikelnamen und Notizen aller Läden, auch offline
 - Offline lesen, hinzufügen, ändern und abhaken. Änderungen warten und werden gesendet, sobald der Server erreichbar ist, auch wenn die App geschlossen ist
 - Sichtbar, wann zuletzt aktualisiert wurde. Ab 10 Minuten steht „evtl. veraltet“ dabei
 - Design hell, dunkel oder automatisch
 - Geräte von jedem Handy aus sperren, Token laufen nicht ab
 - Export als JSON
-- Weboberfläche für das iPad, nur zum Eintragen: hinzufügen (auch für mehrere Läden auf einmal), ändern, löschen, Läden anlegen, Geräte koppeln und abmelden. Abhaken, Gangfolge, Kategorien, Export und Offline-Betrieb gibt es nur in der Android-App
+- Weboberfläche für das iPad, nur zum Eintragen: hinzufügen (auch für mehrere Läden auf einmal), ändern, löschen, Läden anlegen, Geräte koppeln und abmelden. Abhaken, Suche, Gangfolge sortieren, Kategorien verwalten, Export und Offline-Betrieb gibt es nur in der Android-App
 
 Bewusst nicht dabei: Rezepte, Angebote, Preise, Fotos, Benutzerkonten, Namen an Einträgen, Import.
 
@@ -42,7 +46,7 @@ Der Server ist die Quelle der Wahrheit. Die App hält eine Kopie auf dem Gerät 
 | Weboberfläche | Token nur im `HttpOnly`-Cookie, Schreiben nur von der eigenen Seite, Content-Security-Policy ohne Ausnahmen, Texte nie als HTML, keine Listen im Browser-Speicher |
 | Server | Strikte Eingabeprüfung, 64-KB-Grenze, parametrisierte Abfragen, Sicherheits-Header, Fehlermeldungen ohne Details |
 | Container | Nicht-Root, nur lesbar außer `/data`, ohne Sonderrechte, mit Speichergrenze |
-| Lieferkette | Actions auf feste Commits gepinnt, minimale Rechte, Prüfung auf bekannte Lücken bei jedem Pull Request, Dependabot |
+| Lieferkette | Actions auf feste Commits gepinnt, minimale Rechte, Dependabot. Die Python-Pakete werden bei jeder Änderung am Server auf bekannte Lücken geprüft |
 | Tests | Jede Adresse wird ohne Token und mit dem Frostock-Zugang geprüft. Kommt eine neue Adresse dazu, schlägt der Test fehl, bis sie aufgenommen ist. Die fertige App wird im Emulator gegen einen echten Server durchgespielt |
 
 Ein Handy mit entsperrtem Bildschirm zeigt die Listen. Eine zusätzliche App-Sperre gibt es nicht.
@@ -55,7 +59,9 @@ Ein Handy mit entsperrtem Bildschirm zeigt die Listen. Eine zusätzliche App-Spe
 | 2 | Server mit Tests | umgesetzt |
 | 3 | Android-App, Weboberfläche für das iPad | umgesetzt |
 | 4 | Frostock-Anbindung (im Frostock-Repository) | umgesetzt |
-| 5 | Senden der Warteschlange im Hintergrund umgesetzt, weiterer Feinschliff nach den ersten Wochen | offen |
+| 5 | Feinschliff: Senden der Warteschlange im Hintergrund, Eintragen auf mehrere Listen, Suche, Abhaken über die ganze Zeile | umgesetzt, App 1.0.0 |
+
+Weitere Änderungen ergeben sich aus der Nutzung.
 
 ## Datenschutz im Repository
 
