@@ -22,6 +22,7 @@ import de.ckbaxter.einkaufsliste.data.AppJson
 import de.ckbaxter.einkaufsliste.data.Device
 import de.ckbaxter.einkaufsliste.data.PairingCode
 import de.ckbaxter.einkaufsliste.domain.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
@@ -35,6 +36,17 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
     val prefs = app.c.prefs
     val context = LocalContext.current
     var confirmLogout by remember { mutableStateOf(false) }
+    /** null = wird noch abgefragt. */
+    var serverVersion by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        serverVersion = try {
+            app.c.api.serverVersion().ifBlank { "unbekannt" }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            "nicht erreichbar"
+        }
+    }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) app.online(then = { app.notify("Export gespeichert.") }) {
             val text = get("/export")
@@ -77,12 +89,29 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
             }
             Hint("Der Export enthält alle Einträge unverschlüsselt. Lege ihn nur dort ab, wo niemand sonst mitliest.")
 
+            Heading("Dieses Gerät")
+            Panel {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text("Verbunden mit")
+                    Text(
+                        prefs.serverUrl.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            OutlinedButton({ confirmLogout = true }) { Text("Abmelden") }
+
+            Heading("Version")
+            Panel {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    VersionRow("App", app.c.updater.installedVersion)
+                    VersionRow("Server", serverVersion ?: "wird abgefragt …")
+                }
+            }
+
             Heading("Updates")
             UpdateSection()
-
-            Heading("Dieses Gerät")
-            Text("App ${app.c.updater.installedVersion}, verbunden mit ${prefs.serverUrl.orEmpty()}")
-            OutlinedButton({ confirmLogout = true }) { Text("Abmelden") }
         }
     }
     if (confirmLogout) {
@@ -95,6 +124,13 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
         ) { app.c.logout() }
     }
 }
+
+@Composable
+private fun VersionRow(label: String, value: String) =
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 
 /** Reihenfolge der Kategorien, wie man durch den Laden läuft. Gilt nur auf diesem Handy, bis man sie für alle übernimmt. */
 @Composable

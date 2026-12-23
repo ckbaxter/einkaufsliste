@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Einstellungen: Neuer Abschnitt „Version“ mit der Version der App und des Servers. „Dieses Gerät“ steht jetzt über „Updates“.
+
 ## [1.1.0] - 2026-12-23
 
 - Kommt ein abgehakter Artikel neu auf die Liste, beginnt er ohne die Menge vom letzten Einkauf. Das „+“ unter „Zuletzt abgehakt“ nimmt nur den Haken zurück und behält sie. Dafür braucht es die nächste Server-Version nach 0.2.0.
