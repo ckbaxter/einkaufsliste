@@ -53,6 +53,8 @@ jobs:
             -alias "$ANDROID_KEY_ALIAS" -keypass "$ANDROID_KEY_PASSWORD" -keyalg RSA -keysize 2048 -validity 2 \
             -dname "CN=Test"
           # Höher als jede echte Version, sonst verdeckt der Hinweis auf ein Update die App im Durchlauf
+          # Eintrag für die Testversion, damit der Durchlauf das Fenster „Neu in Version …“ zu sehen bekommt
+          sed -i '0,/^## \[Unreleased\]/s//&\n\n## [999.0.0] - 2026-01-02\n\n- **Testlauf:** Neuerung nur im Test/' android/CHANGELOG.md
           gradle -p android testDebugUnitTest assembleRelease --stacktrace -PappVersion=999.0.0 -PappVersionCode=9990000
           cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" test.apk
 

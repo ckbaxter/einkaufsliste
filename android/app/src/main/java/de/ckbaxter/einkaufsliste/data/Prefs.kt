@@ -131,6 +131,11 @@ class Prefs(context: Context) {
         get() = sp.getLong("update_prompt", 0L)
         set(value) = sp.edit { putLong("update_prompt", value) }
 
+    /** Version, deren Neuerungen zuletzt gezeigt wurden (null = noch nie festgehalten). */
+    var seenVersion: String?
+        get() = sp.getString("seen_version", null)
+        set(value) = sp.edit { putString("seen_version", value) }
+
     private companion object {
         val WALK_ORDERS = MapSerializer(String.serializer(), ListSerializer(String.serializer()))
     }
