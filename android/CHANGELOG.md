@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- In der Liste steht das Logo des Ladens oben links neben dem Namen. Die Kopfzeile bleibt gleich hoch.
+
 ## [1.3.0] - 2026-12-23
 
 - Läden zeigen ihr Logo statt des Anfangsbuchstabens, auch offline. Einzustellen unter Einstellungen → Läden → Ändern: Webseite eintragen, z. B. „lidl.de“, oder ein eigenes Bild wählen. Dafür braucht es die nächste Server-Version nach 0.2.1.

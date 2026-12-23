@@ -287,6 +287,7 @@ def main():
     print("Eintippen mit Menge und Vorschlag, auch für einen zweiten Laden")
     tap("Rewe")
     see("auch bei Aldi")
+    wait("Das Logo steht auch neben dem Namen", logo_visible)
     tap("Artikel eintippen")
     type_text("Milch 2 l")
     key(66)

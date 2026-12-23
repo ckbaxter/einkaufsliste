@@ -252,6 +252,18 @@ def test_logo(open_page, tmp_path):
     dialog.get_by_role("button", name="Speichern").click()
     expect(page.locator("#stores img.logo")).to_be_visible()
     page.wait_for_function("document.querySelector('#stores img.logo').naturalWidth === 192")
+    expect(page.locator("#store-symbol img.logo")).to_be_visible()
+    # Das Logo macht die Kopfzeile nicht höher
+    assert page.evaluate("""() => {
+        const header = document.querySelector('header'), symbol = document.getElementById('store-symbol');
+        const height = header.offsetHeight;
+        symbol.hidden = true;
+        const without = header.offsetHeight;
+        symbol.hidden = false;
+        return height === without;
+    }""")
+    if folder := os.environ.get("WEB_SCREENSHOTS"):
+        page.screenshot(path=f"{folder}/kopfzeile.png")
 
     page.get_by_role("button", name="Ändern", exact=True).click()
     if folder := os.environ.get("WEB_SCREENSHOTS"):

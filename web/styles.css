@@ -79,6 +79,8 @@ nav {
 
 .app > main { padding: calc(24px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right)) 32px 28px; display: flex; flex-direction: column; gap: 20px; }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+#store-symbol { margin-right: 4px; }
+#store-symbol:empty { display: none; }
 .state { margin-left: auto; font-size: 14px; color: var(--accent-text); }
 .state[data-state="stale"] { color: var(--warn); }
 .state[data-state="offline"] { color: var(--offline); }
