@@ -34,6 +34,17 @@ class ListsTest {
     }
 
     @Test
+    fun einstellungenAlphabetischMitSonstigesUnten() {
+        val gemuese = Category("gemuese", "Gemüse", "🥦", "#2F9E44", sortOrder = 4)
+        val tier = Category("tier", "Tierbedarf", "🐾", "#868E96", sortOrder = 5)
+        val all = listOf(REST, BIER, DRINKS, MILCH, OBST, gemuese, tier)
+        assertEquals(listOf("gemuese", "drinks", "milch", "obst", "tier", "rest"), names(alphabeticalMains(all)))
+        assertEquals(listOf("bier"), names(alphabeticalSubs(all, "drinks")))
+        // Die Gangfolge bleibt davon unberührt
+        assertEquals(listOf("obst", "milch", "drinks", "gemuese", "tier", "rest"), names(walkOrder(all, emptyList())))
+    }
+
+    @Test
     fun abschnitteInGangfolgeOhneAbgehakte() {
         val data = snapshot(
             Item("1", "rewe", "p-apfel"), Item("2", "rewe", "p-bier"), Item("3", "rewe", "p-butter", done = true), Item("4", "aldi", "p-butter"),
