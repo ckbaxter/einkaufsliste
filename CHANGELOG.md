@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+- Frostock erfährt jetzt, ob ein Artikel schon offen auf der Liste steht, und kann fragen, ob die Menge erhöht werden soll. Dafür braucht es die nächste Frostock-Version nach 1.3.1.
+
 ## [0.1.0] - 2026-12-22
 
 - Erste Version: Läden, Kategorien mit Vorschlägen, Einträge, Abgleich zwischen mehreren Geräten mit Live-Aktualisierung, Export.

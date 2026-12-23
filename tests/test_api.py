@@ -58,7 +58,7 @@ def test_nichts_steht_doppelt_auf_einer_liste(api):
     rewe = api.store()
     first = api.add(rewe, "Milch", quantity="1 l")
     again = api.add(rewe, "milch")
-    assert again == first
+    assert again == {**first, "alreadyOpen": True}
     assert api.add(rewe, "Milch", quantity="2 l")["quantity"] == "2 l"
     assert len(api.sync()["items"]) == 1
 
