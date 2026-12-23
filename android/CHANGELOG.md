@@ -4,7 +4,7 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
-- Kommt ein abgehakter Artikel neu auf die Liste, beginnt er ohne die Menge vom letzten Einkauf. Das „+“ unter „Zuletzt abgehakt“ behält sie. Dafür braucht es die nächste Server-Version nach 0.2.0.
+- Kommt ein abgehakter Artikel neu auf die Liste, beginnt er ohne die Menge vom letzten Einkauf. Das „+“ unter „Zuletzt abgehakt“ nimmt nur den Haken zurück und behält sie. Dafür braucht es die nächste Server-Version nach 0.2.0.
 
 ## [1.0.0] - 2026-12-23
 
