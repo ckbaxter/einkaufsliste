@@ -17,6 +17,7 @@ data class GhRelease(
     @SerialName("tag_name") val tagName: String,
     val name: String? = null,
     val body: String? = null,
+    @SerialName("published_at") val publishedAt: String? = null,
     val draft: Boolean = false,
     val prerelease: Boolean = false,
     @SerialName("html_url") val htmlUrl: String? = null,
@@ -30,11 +31,14 @@ data class GhAsset(
     val size: Long = 0,
 )
 
-/** Ein gefundenes App-Update. [apkUrl] öffnet die App im Browser, der die APK herunterlädt. */
+/**
+ * Ein gefundenes App-Update. [apkUrl] öffnet die App im Browser, der die APK herunterlädt.
+ * [changes] enthält alle Versionen seit der installierten, die neueste zuerst.
+ */
 data class UpdateInfo(
     val version: String,
     val tag: String,
-    val notes: String,
+    val changes: List<ReleaseNotes>,
     val apkName: String,
     val apkUrl: String,
     val apkSize: Long,
@@ -66,19 +70,22 @@ fun compareVersions(a: String, b: String): Int {
  * Entwürfe, Vorabversionen und Releases ohne APK werden übergangen.
  */
 fun pickUpdate(releases: List<GhRelease>, installed: String): UpdateInfo? {
-    val best = releases
+    val newer = releases
         .asSequence()
         .filter { !it.draft && !it.prerelease && it.tagName.startsWith(ANDROID_TAG_PREFIX) }
         .filter { parseVersion(it.tagName) != null }
         .filter { r -> r.assets.any { it.name.endsWith(".apk") } }
-        .maxWithOrNull { x, y -> compareVersions(x.tagName, y.tagName) }
-        ?: return null
-    if (compareVersions(best.tagName, installed) <= 0) return null
+        .filter { compareVersions(it.tagName, installed) > 0 }
+        .sortedWith { x, y -> compareVersions(y.tagName, x.tagName) }
+        .toList()
+    val best = newer.firstOrNull() ?: return null
     val apk = best.assets.first { it.name.endsWith(".apk") }
     return UpdateInfo(
         version = best.tagName.removePrefix(ANDROID_TAG_PREFIX),
         tag = best.tagName,
-        notes = best.body.orEmpty().trim(),
+        changes = newer
+            .map { ReleaseNotes(it.tagName.removePrefix(ANDROID_TAG_PREFIX), it.publishedAt?.take(10), parseEntries(it.body.orEmpty())) }
+            .filter { it.entries.isNotEmpty() },
         apkName = apk.name,
         apkUrl = apk.downloadUrl,
         apkSize = apk.size,

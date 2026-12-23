@@ -13,7 +13,7 @@ class UpdatesTest {
 
     private fun release(tag: String, vararg assets: String, draft: Boolean = false, pre: Boolean = false) = GhRelease(
         tagName = tag,
-        body = "Notizen zu $tag",
+        body = "- Notizen zu $tag",
         draft = draft,
         prerelease = pre,
         assets = assets.map { GhAsset(it, "https://example.invalid/$it", 100) },
@@ -41,7 +41,15 @@ class UpdatesTest {
         assertEquals("1.4.0", u.version)
         assertEquals("einkaufsliste-1.4.0.apk", u.apkName)
         assertEquals("https://example.invalid/einkaufsliste-1.4.0.apk", u.apkUrl)
-        assertEquals("Notizen zu android-v1.4.0", u.notes)
+        assertEquals(listOf(ReleaseNotes("1.4.0", null, listOf("Notizen zu android-v1.4.0"))), u.changes)
+    }
+
+    @Test
+    fun uebersprungeneVersionenSindDabei() {
+        val releases = listOf("1.4.0", "1.10.0", "1.5.0", "1.3.0").map { release("android-v$it", "app-$it.apk") }
+        val u = pickUpdate(releases, "1.3.0")!!
+        assertEquals("1.10.0", u.version)
+        assertEquals(listOf("1.10.0", "1.5.0", "1.4.0"), u.changes.map { it.version })
     }
 
     @Test
@@ -66,7 +74,7 @@ class UpdatesTest {
     @Test
     fun githubAntwortLesen() {
         val text = """
-            [{"tag_name":"android-v1.4.0","name":"Einkaufsliste für Android 1.4.0","body":"- Neu","draft":false,
+            [{"tag_name":"android-v1.4.0","name":"Einkaufsliste für Android 1.4.0","body":"- Neu","draft":false,"published_at":"2026-12-23T04:32:54Z",
               "prerelease":false,"html_url":"https://github.com/x/y/releases/tag/android-v1.4.0","id":1,
               "assets":[{"name":"einkaufsliste-1.4.0.apk","size":12345,
                 "browser_download_url":"https://github.com/x/y/releases/download/android-v1.4.0/einkaufsliste-1.4.0.apk",
@@ -75,6 +83,7 @@ class UpdatesTest {
         val releases = json.decodeFromString<List<GhRelease>>(text)
         val u = pickUpdate(releases, "1.3.0")!!
         assertEquals(12345L, u.apkSize)
+        assertEquals(listOf(ReleaseNotes("1.4.0", "2026-12-23", listOf("Neu"))), u.changes)
         assertEquals("https://github.com/x/y/releases/download/android-v1.4.0/einkaufsliste-1.4.0.apk", u.apkUrl)
         assertEquals("https://github.com/x/y/releases/tag/android-v1.4.0", u.pageUrl)
     }

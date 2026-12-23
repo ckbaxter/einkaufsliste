@@ -79,6 +79,7 @@ def main():
             return
         major, minor, patch = current.split(".")
         version = f"{major}.{minor}.{int(patch) + 1}"
+        # Am Anfang des Satzes erkennt die App reine Technik-Updates (domain/Changelog.kt), beides zusammen ändern
         text = f"Technische Komponenten im Hintergrund wurden aktualisiert ({', '.join(changes)})."
         changelog = add_entry(read(CHANGELOG), version, date.today().isoformat(), text)
     except Skip as e:

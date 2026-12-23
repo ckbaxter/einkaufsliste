@@ -59,7 +59,8 @@ Neue Fassungen der Weboberfläche kommen mit jedem Server-Update von selbst.
 - **App:** `make android-release V=X.Y.Z` setzt den Tag `android-vX.Y.Z`. GitHub Actions baut die signierte APK und hängt sie mit Prüfsumme an das Release.
 - **Release-Notes** kommen aus `CHANGELOG.md` und `android/CHANGELOG.md`, Abschnitt `[Unreleased]`.
 - **Abhängigkeiten:** Dependabot öffnet montags Pull Requests. Gemergte Updates veröffentlichen die Workflows „Abhängigkeits-Release“ montagabends selbst, wenn sich sonst nichts geändert hat.
-- Die App findet Updates über die GitHub-Releases. Das klappt nur, wenn das Repository öffentlich ist.
+- Die App findet Updates über die GitHub-Releases. Das klappt nur, wenn das Repository öffentlich ist. Das Fenster zum Update zeigt die Änderungen aller Versionen seit der installierten.
+- **Neuerungen in der App:** `android/CHANGELOG.md` wird beim Bauen in die App kopiert. Nach einem Update zeigt sie beim ersten Start einmal die neuen Abschnitte, außer es sind nur Einträge „Technische Komponenten im Hintergrund wurden aktualisiert …“. Alle Versionen stehen unter Einstellungen → Updates → „Was ist neu?“.
 
 ## Empfohlene Einstellungen im Repository
 
