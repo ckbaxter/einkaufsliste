@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
 - Läden können ein Logo haben. Der Server holt es von der Webseite des Ladens, ersatzweise über den Favicon-Dienst von Google, und speichert es. Dafür braucht er Zugang zum Internet. Ein eigenes Bild geht auch.
 - Weboberfläche: Logos in der Ladenliste, einzustellen unter „Ändern“ neben dem Namen des Ladens.
 
