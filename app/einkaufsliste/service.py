@@ -205,12 +205,16 @@ def create_item(db: Database, data: dict) -> tuple[dict, bool]:
     """Artikel auf eine Liste setzen. Liefert den Eintrag und ob er neu angelegt wurde.
 
     Wiederholbar: Dieselbe id oder ein Artikel, der schon offen auf der Liste steht, legt nichts doppelt an.
+    alreadyOpen sagt, ob er vor dieser Anfrage schon offen darauf stand. Frostock fragt dann nach der Menge.
     """
+    def out(row: sqlite3.Row, already_open: bool) -> dict:
+        return {**_item_out(row), "alreadyOpen": already_open}
+
     with db.tx() as conn:
         if data["id"] is not None:
             known = conn.execute("SELECT * FROM item WHERE id = ?", (data["id"],)).fetchone()
             if known is not None:
-                return _item_out(known), False
+                return out(known, not known["done"] and known["deleted_at"] is None), False
         _live(conn, "store", data["store_id"])
         product = _product(conn, data["name"], data["category_id"])
         given = {k: data[k] for k in ("quantity", "note") if data[k]}
@@ -218,14 +222,15 @@ def create_item(db: Database, data: dict) -> tuple[dict, bool]:
                            (data["store_id"], product["id"])).fetchone()
         if row is None:
             own_id = {"id": data["id"]} if data["id"] is not None else {}
-            return _item_out(insert(conn, "item", {
+            return out(insert(conn, "item", {
                 **own_id, "store_id": data["store_id"], "product_id": product["id"], "quantity": None, "note": None,
-                **given})), True
-        if row["done"]:
+                **given}), False), True
+        already_open = not row["done"]
+        if not already_open:
             row = _set_done(conn, row, False, given)
         elif any(row[k] != v for k, v in given.items()):
             row = _write(conn, "item", row, given)
-        return _item_out(row), False
+        return out(row, already_open), False
 
 
 def update_item(db: Database, item_id: str, version: int, changes: dict) -> dict:

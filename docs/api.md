@@ -94,7 +94,7 @@ Ohne gekoppeltes Handy schreibt der Server beim Start einen Code ins Log. Späte
 
 | Methode | Pfad | Zweck |
 |---|---|---|
-| POST | `/items` | `{"storeId": "…", "name": "Milch", "quantity": "1 l", "note": null, "categoryId": null, "id": null}`. `201` neu, `200` schon vorhanden oder wieder geöffnet |
+| POST | `/items` | `{"storeId": "…", "name": "Milch", "quantity": "1 l", "note": null, "categoryId": null, "id": null}`. `201` neu, `200` schon vorhanden oder wieder geöffnet. Die Antwort enthält zusätzlich `alreadyOpen`: true, wenn der Artikel vorher schon offen auf der Liste stand. Frostock fragt dann, ob die Menge steigen soll |
 | PATCH | `/items/{id}` | `name` (wechselt den Artikel), `quantity`, `note`, `categoryId` (gilt für den Artikel), mit `version` |
 | POST | `/items/{id}/done` | `{"version": 3, "done": true}`, siehe unten |
 | DELETE | `/items/{id}?version=…` | Von der Liste nehmen, ohne abzuhaken |

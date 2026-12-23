@@ -53,6 +53,18 @@ def test_frostock_sieht_nur_namen_und_setzt_artikel(api, service):
     assert service("POST", "/items", body, 200)["id"] == first["id"]
 
 
+def test_frostock_erfaehrt_ob_der_artikel_schon_offen_ist(api, service):
+    body = {"storeId": api.store()["id"], "name": "Butter"}
+    item = service("POST", "/items", body, 201)
+    assert not item["alreadyOpen"]
+    again = service("POST", "/items", body, 200)
+    assert again["alreadyOpen"] and again["quantity"] is None and again["version"] == item["version"]
+    more = service("POST", "/items", {**body, "quantity": "2×"}, 200)
+    assert more["alreadyOpen"] and more["quantity"] == "2×"
+    api("POST", f"/items/{item['id']}/done", {"version": more["version"], "done": True})
+    assert not service("POST", "/items", body, 200)["alreadyOpen"], "abgehakt zählt nicht als offen"
+
+
 # ---------- Kopplung ----------
 
 def test_code_gilt_nur_einmal(client, db):
