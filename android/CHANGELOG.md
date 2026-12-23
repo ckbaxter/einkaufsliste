@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-23
+
 - Offene Artikel werden abgehakt, wenn man irgendwo auf die Zeile tippt, nicht mehr nur aufs Kästchen. Bearbeiten öffnet sich mit langem Drücken auf den Artikel.
 
 ## [0.4.2] - 2026-12-22
