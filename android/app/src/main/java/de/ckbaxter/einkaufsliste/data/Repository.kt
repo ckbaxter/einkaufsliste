@@ -235,9 +235,10 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
     private suspend fun pull() {
         val before = saved.value.snapshot
         val started = generation
-        var response = fetch(before.cursor)
-        val fresh = before.epoch != null && response.epoch != before.epoch
-        if (fresh) response = fetch(0)
+        var response = fetch(if (before.outdated) 0 else before.cursor)
+        val replaced = before.epoch != null && response.epoch != before.epoch
+        if (replaced && !before.outdated) response = fetch(0)
+        val fresh = replaced || before.outdated
         if (generation != started) return
         val done = confirmed.toList()
         saved.update { s ->

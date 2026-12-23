@@ -75,7 +75,17 @@ data class SyncResponse(
     val items: List<Item> = emptyList(),
 )
 
-/** Kopie des Server-Stands auf dem Gerät. [syncedAt]: letzter erfolgreicher Abgleich in Millisekunden. */
+/**
+ * Erhöhen, wenn ein Datensatz ein neues Feld bekommt. Eine ältere App hat das Feld beim Abgleich verworfen, und der
+ * Server schickt unveränderte Datensätze nicht noch einmal. Deshalb holt die neue App dann einmal alles.
+ * 1: Logo und Webseite der Läden.
+ */
+const val SNAPSHOT_FORMAT = 1
+
+/**
+ * Kopie des Server-Stands auf dem Gerät. [syncedAt]: letzter erfolgreicher Abgleich in Millisekunden, [format]: siehe
+ * [SNAPSHOT_FORMAT], fehlt in Ständen aus älteren Versionen.
+ */
 @Serializable
 data class Snapshot(
     val cursor: Long = 0,
@@ -85,7 +95,11 @@ data class Snapshot(
     val categories: Map<String, Category> = emptyMap(),
     val products: Map<String, Product> = emptyMap(),
     val items: Map<String, Item> = emptyMap(),
+    val format: Int = 0,
 ) {
+    /** Den Stand hat eine App-Version geschrieben, die noch nicht alle Felder kannte. */
+    val outdated: Boolean get() = format != SNAPSHOT_FORMAT
+
     fun merge(r: SyncResponse, now: Long) = Snapshot(
         cursor = r.cursor,
         epoch = r.epoch,
@@ -94,6 +108,7 @@ data class Snapshot(
         categories = categories.merged(r.categories),
         products = products.merged(r.products),
         items = items.merged(r.items),
+        format = SNAPSHOT_FORMAT,
     )
 
     private fun <T : Record> Map<String, T>.merged(changes: List<T>): Map<String, T> {

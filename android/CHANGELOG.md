@@ -4,6 +4,9 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Behoben: Auf manchen Handys fehlten die Logos dauerhaft, wenn sie schon vor dem Update der App eingestellt waren. Die App holt nach dem Update einmal den ganzen Stand neu.
+- Schlägt das Laden eines Logos fehl, versucht die App es von selbst noch einmal.
+
 ## [1.3.1] - 2026-12-23
 
 - In der Liste steht das Logo des Ladens oben links neben dem Namen. Die Kopfzeile bleibt gleich hoch.
