@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 - Frostock erfährt jetzt, ob ein Artikel schon offen auf der Liste steht, und kann fragen, ob die Menge erhöht werden soll. Dafür braucht es die nächste Frostock-Version nach 1.3.1.
 
 ## [0.1.0] - 2026-12-22
