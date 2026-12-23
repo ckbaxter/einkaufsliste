@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-23
+
 - Behoben: Auf manchen Handys fehlten die Logos dauerhaft, wenn sie schon vor dem Update der App eingestellt waren. Die App holt nach dem Update einmal den ganzen Stand neu.
 - Schlägt das Laden eines Logos fehl, versucht die App es von selbst noch einmal.
 - Einstellungen → Kategorien: Haupt- und Unterkategorien stehen alphabetisch. „Sonstiges“ bleibt unten. Die Gangfolge der Läden bleibt wie eingestellt.
