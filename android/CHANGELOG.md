@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-23
+
 - In der Liste steht das Logo des Ladens oben links neben dem Namen. Die Kopfzeile bleibt gleich hoch.
 
 ## [1.3.0] - 2026-12-23
