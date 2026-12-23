@@ -2,9 +2,12 @@ package de.ckbaxter.einkaufsliste.data
 
 import android.app.Application
 import de.ckbaxter.einkaufsliste.domain.GhRelease
+import de.ckbaxter.einkaufsliste.domain.ReleaseNotes
 import de.ckbaxter.einkaufsliste.domain.UPDATE_REPO
 import de.ckbaxter.einkaufsliste.domain.UpdateInfo
 import de.ckbaxter.einkaufsliste.domain.compareVersions
+import de.ckbaxter.einkaufsliste.domain.newSince
+import de.ckbaxter.einkaufsliste.domain.parseChangelog
 import de.ckbaxter.einkaufsliste.domain.pickUpdate
 import de.ckbaxter.einkaufsliste.domain.updateCheckDue
 import kotlinx.coroutines.CancellationException
@@ -30,6 +33,9 @@ sealed interface UpdateState {
     data class Available(val info: UpdateInfo) : UpdateState
 }
 
+/** Fenster zu einem gefundenen Update. [manual]: Die Suche wurde von Hand gestartet. */
+data class UpdatePrompt(val info: UpdateInfo, val manual: Boolean)
+
 /**
  * Prüft die GitHub-Releases auf eine neuere App-Version. Herunterladen und Installieren übernimmt der
  * Browser bzw. der Paket-Installer von Android. Die App selbst braucht deshalb kein Installationsrecht
@@ -47,9 +53,14 @@ class Updater(
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
-    /** Update, das beim Start als Hinweis gezeigt werden soll (null = kein Hinweis). */
-    private val _prompt = MutableStateFlow<UpdateInfo?>(null)
-    val prompt: StateFlow<UpdateInfo?> = _prompt.asStateFlow()
+    /** Update, das gerade als Fenster gezeigt werden soll (null = kein Fenster). */
+    private val _prompt = MutableStateFlow<UpdatePrompt?>(null)
+    val prompt: StateFlow<UpdatePrompt?> = _prompt.asStateFlow()
+
+    /** Änderungen für das Fenster „Neu in Version X“ nach einem Update (leer = kein Fenster). */
+    private val _news = MutableStateFlow<List<ReleaseNotes>>(emptyList())
+    val news: StateFlow<List<ReleaseNotes>> = _news.asStateFlow()
+    private var newsChecked = false
 
     val installedVersion: String
         get() = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }
@@ -57,6 +68,36 @@ class Updater(
 
     val busy: Boolean
         get() = _state.value is UpdateState.Checking
+
+    /** Alle Versionen aus android/CHANGELOG.md, das beim Bauen in die App kopiert wird. */
+    suspend fun changelog(): List<ReleaseNotes> = withContext(Dispatchers.IO) {
+        try {
+            parseChangelog(app.assets.open("CHANGELOG.md").bufferedReader().use { it.readText() })
+        } catch (_: IOException) {
+            emptyList()
+        }
+    }
+
+    /** Legt einmal pro Prozess fest, ob nach einem Update die Neuerungen gezeigt werden. */
+    suspend fun checkNews() {
+        if (newsChecked) return
+        newsChecked = true
+        val seen = prefs.seenVersion
+        if (seen == installedVersion) return
+        val found = if (seen == null && !updatedBefore()) emptyList() else newSince(changelog(), installedVersion, seen)
+        if (found.isEmpty()) prefs.seenVersion = installedVersion else _news.value = found
+    }
+
+    /** Ob die App schon einmal aktualisiert wurde. Nach einer Neuinstallation gibt es nichts Neues zu melden. */
+    private fun updatedBefore(): Boolean = runCatching {
+        app.packageManager.getPackageInfo(app.packageName, 0).let { it.lastUpdateTime > it.firstInstallTime }
+    }.getOrDefault(false)
+
+    /** Neuerungen gelesen: für diese Version nicht mehr zeigen. */
+    fun dismissNews() {
+        prefs.seenVersion = installedVersion
+        _news.value = emptyList()
+    }
 
     /**
      * Automatische Prüfung beim Start, höchstens einmal pro Prozess. Geprüft wird einmal am Tag,
@@ -82,7 +123,7 @@ class Updater(
                 prefs.lastUpdateCheck = System.currentTimeMillis()
                 prefs.lastFoundVersion = info?.version
                 _state.value = if (info == null) UpdateState.UpToDate(installedVersion) else UpdateState.Available(info)
-                if (automatic && info != null && shouldPrompt(info)) _prompt.value = info
+                if (info != null && (!automatic || shouldPrompt(info))) _prompt.value = UpdatePrompt(info, manual = !automatic)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -102,7 +143,7 @@ class Updater(
         return updateCheckDue(prefs.lastUpdatePrompt, System.currentTimeMillis())
     }
 
-    /** Hinweis schließen, nachdem der Download im Browser gestartet wurde. */
+    /** Fenster schließen, ohne sich etwas zu merken (Download gestartet oder Suche von Hand). */
     fun dismissPrompt() {
         _prompt.value = null
     }

@@ -23,16 +23,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import de.ckbaxter.einkaufsliste.data.UpdatePrompt
 import de.ckbaxter.einkaufsliste.data.UpdateState
+import de.ckbaxter.einkaufsliste.domain.ReleaseNotes
 import de.ckbaxter.einkaufsliste.domain.UPDATE_REPO
 import de.ckbaxter.einkaufsliste.domain.UpdateInfo
+import de.ckbaxter.einkaufsliste.domain.boldParts
 import de.ckbaxter.einkaufsliste.domain.syncedLabel
+import de.ckbaxter.einkaufsliste.domain.versionHeading
 
 /** Öffnet die APK im Browser. Der lädt sie herunter, die Installation übernimmt Android. */
 private fun openDownload(context: Context, info: UpdateInfo) {
@@ -43,49 +53,109 @@ private fun openDownload(context: Context, info: UpdateInfo) {
     }
 }
 
-/** Hinweis beim Start, wenn eine neue Version bereitsteht. */
+/** Fenster über der Oberfläche: Neuerungen nach einem Update, danach eine bereitstehende neue Version. */
 @Composable
 fun UpdateHost() {
     val u = LocalContainer.current.updater
     val prompt by u.prompt.collectAsState()
-    val context = LocalContext.current
+    val news by u.news.collectAsState()
 
-    LaunchedEffect(Unit) { u.checkOnStart() }
+    LaunchedEffect(Unit) {
+        u.checkNews()
+        u.checkOnStart()
+    }
 
-    prompt?.let { info ->
-        AlertDialog(
-            onDismissRequest = { u.snooze() },
-            title = { Text("Neue Version ${info.version}") },
-            text = { UpdateNotes(info, intro = "Installiert ist ${u.installedVersion}.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    u.dismissPrompt()
-                    openDownload(context, info)
-                }) { Text("Herunterladen") }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { u.skip(info) }) { Text("Überspringen") }
-                    TextButton(onClick = { u.snooze() }) { Text("Später") }
-                }
-            },
-        )
+    val shown = prompt
+    if (news.isNotEmpty()) {
+        NewsDialog("Neu in Version ${news.first().version}", news, withHeadings = news.size > 1) { u.dismissNews() }
+    } else if (shown != null) {
+        UpdateDialog(shown)
     }
 }
 
 @Composable
-private fun UpdateNotes(info: UpdateInfo, intro: String) {
-    Column(
-        modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(intro, style = MaterialTheme.typography.bodyMedium)
-        if (info.notes.isNotBlank()) Text(info.notes, style = MaterialTheme.typography.bodySmall)
-        Text(
-            DOWNLOAD_HINT + (if (info.apkSize > 0) " (%.1f MB)".format(info.apkSize / 1_000_000.0).replace('.', ',') else "") + ".",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun UpdateDialog(prompt: UpdatePrompt) {
+    val u = LocalContainer.current.updater
+    val context = LocalContext.current
+    val info = prompt.info
+    val close = { if (prompt.manual) u.dismissPrompt() else u.snooze() }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Neue Version ${info.version}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Installiert ist ${u.installedVersion}.", style = MaterialTheme.typography.bodyMedium)
+                if (info.changes.isNotEmpty()) {
+                    NewsHeading()
+                    // Nur die Änderungen blättern, der Hinweis zum Herunterladen bleibt sichtbar
+                    Column(Modifier.weight(1f, fill = false).heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                        ChangeList(info.changes, withHeadings = info.changes.size > 1)
+                    }
+                }
+                Text(
+                    DOWNLOAD_HINT + (if (info.apkSize > 0) " (%.1f MB)".format(info.apkSize / 1_000_000.0).replace('.', ',') else "") + ".",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                u.dismissPrompt()
+                openDownload(context, info)
+            }) { Text("Herunterladen") }
+        },
+        dismissButton = {
+            if (prompt.manual) {
+                TextButton(onClick = close) { Text("Schließen") }
+            } else {
+                Row {
+                    TextButton(onClick = { u.skip(info) }) { Text("Überspringen") }
+                    TextButton(onClick = close) { Text("Später") }
+                }
+            }
+        },
+    )
+}
+
+/** Fenster, das nur Änderungen zeigt. */
+@Composable
+private fun NewsDialog(title: String, changes: List<ReleaseNotes>, withHeadings: Boolean, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) { ChangeList(changes, withHeadings) }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Schließen") } },
+    )
+}
+
+@Composable
+private fun NewsHeading() =
+    Text("Das ist neu", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+
+/** Änderungen als Stichpunkte, auf Wunsch mit einer Überschrift je Version. */
+@Composable
+private fun ChangeList(changes: List<ReleaseNotes>, withHeadings: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        changes.forEach { release ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (withHeadings) Text(versionHeading(release), style = MaterialTheme.typography.titleSmall)
+                release.entries.forEach { entry ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("•", style = MaterialTheme.typography.bodyMedium)
+                        Text(entryText(entry), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun entryText(entry: String): AnnotatedString = buildAnnotatedString {
+    boldParts(entry).forEach { (text, bold) ->
+        if (bold) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(text) } else append(text)
     }
 }
 
@@ -100,6 +170,10 @@ fun UpdateSection() {
     val state by u.state.collectAsState()
     val context = LocalContext.current
     var auto by remember { mutableStateOf(c.prefs.autoUpdateCheck) }
+    val changelog by produceState(emptyList<ReleaseNotes>()) { value = u.changelog() }
+    var showChangelog by remember { mutableStateOf(false) }
+
+    if (showChangelog) NewsDialog("Was ist neu?", changelog, withHeadings = true) { showChangelog = false }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val status: String = when (val s = state) {
@@ -116,8 +190,9 @@ fun UpdateSection() {
             style = MaterialTheme.typography.bodyMedium,
             color = if (state is UpdateState.CheckFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         )
-        (state as? UpdateState.Available)?.info?.notes?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        (state as? UpdateState.Available)?.info?.changes?.takeIf { it.isNotEmpty() }?.let {
+            NewsHeading()
+            ChangeList(it, withHeadings = it.size > 1)
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,6 +203,10 @@ fun UpdateSection() {
             OutlinedButton(enabled = !u.busy, onClick = { u.checkNow() }) {
                 Text(if (state is UpdateState.Checking) "Suche …" else "Nach Updates suchen")
             }
+        }
+
+        if (changelog.isNotEmpty()) {
+            OutlinedButton(onClick = { showChangelog = true }) { Text("Was ist neu?") }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {

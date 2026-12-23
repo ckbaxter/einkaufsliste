@@ -4,6 +4,10 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Updates: Auch bei der Suche von Hand öffnet sich ein Fenster mit den Neuerungen. Es zeigt alle Versionen seit der installierten, nicht nur die neueste.
+- Nach einem Update zeigt die App beim ersten Start einmal, was neu ist. Bei rein technischen Updates entfällt das Fenster.
+- Einstellungen → Updates: „Was ist neu?“ zeigt die Änderungen aller bisherigen Versionen, auch offline.
+
 ## [1.0.0] - 2026-12-23
 
 - Offene Artikel werden abgehakt, wenn man irgendwo auf die Zeile tippt, nicht mehr nur aufs Kästchen. Bearbeiten öffnet sich mit langem Drücken auf den Artikel.
