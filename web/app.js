@@ -78,12 +78,13 @@ class ApiError extends Error {
 
 async function api(method, path, body) {
   let response, answer = null;
+  const file = body instanceof Blob;
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
       credentials: "same-origin",
-      headers: body ? { "Content-Type": "application/json" } : {},
-      body: body && JSON.stringify(body),
+      headers: body ? { "Content-Type": file ? body.type : "application/json" } : {},
+      body: file ? body : body && JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (response.status !== 204) answer = await response.json().catch(() => null);
@@ -241,9 +242,17 @@ function render() {
   }
 }
 
-const storeTile = (s) => el("span", {
+const letterTile = (s) => el("span", {
   className: "tile", ariaHidden: "true", style: { background: s.color, color: whiteTextOn(s.color) ? "#FFFFFF" : "#000000" },
-}, [...s.name][0].toUpperCase());
+}, ([...s.name][0] ?? "").toUpperCase());
+
+/** Logo auf weißem Grund, damit es auch im dunklen Design zu erkennen ist. Ohne Logo der Anfangsbuchstabe. */
+function storeTile(s) {
+  if (!s.logo) return letterTile(s);
+  const image = el("img", { className: "tile logo", alt: "", src: `/api/v1/stores/${s.id}/logo?v=${s.logo}` });
+  image.addEventListener("error", () => image.replaceWith(letterTile(s)), { once: true });
+  return image;
+}
 
 function selectStore(id) {
   storeId = id;
@@ -476,6 +485,74 @@ onSave($("item-dialog"), async () => {
 });
 
 let storeForm = null; // ID des Ladens oder null für einen neuen
+let logoFile = null; // gewähltes eigenes Bild, schon verkleinert
+let logoRemoved = false;
+
+const LOGO_PIXELS = 192;
+const LOGO_BYTES = 60 * 1024; // der Server nimmt höchstens 64 KB je Anfrage
+
+/** Verkleinert ein Bild. PNG behält durchsichtige Stellen, für Fotos ist es zu groß, dann wird es ein JPEG auf Weiß. */
+async function shrink(file) {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, LOGO_PIXELS / Math.max(image.width, image.height));
+  const canvas = el("canvas", { width: Math.max(1, Math.round(image.width * scale)), height: Math.max(1, Math.round(image.height * scale)) });
+  const context = canvas.getContext("2d");
+  const blob = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.9));
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const png = await blob("image/png");
+  if (png.size <= LOGO_BYTES) return { canvas, blob: png };
+  context.globalCompositeOperation = "destination-over";
+  context.fillStyle = "#FFFFFF";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  return { canvas, blob: await blob("image/jpeg") };
+}
+
+function renderLogo() {
+  const store = snap.stores.get(storeForm);
+  const shown = { ...store, name: $("store-input").value.trim(), color: document.querySelector("input[name=color]:checked").value,
+    logo: logoRemoved ? null : store?.logo };
+  if (logoFile) logoFile.canvas.className = "tile logo";
+  $("logo-preview").replaceChildren(logoFile?.canvas ?? storeTile(shown));
+  $("logo-remove").hidden = !logoFile && !shown.logo;
+}
+
+$("logo-pick").addEventListener("click", () => $("logo-file").click());
+$("logo-file").addEventListener("change", async () => {
+  const [file] = $("logo-file").files;
+  $("logo-file").value = ""; // dasselbe Bild lässt sich danach noch einmal wählen
+  if (!file) return;
+  errorIn($("store-dialog"), "");
+  try {
+    logoFile = await shrink(file);
+    logoRemoved = false;
+    $("store-website").value = "";
+    renderLogo();
+  } catch {
+    errorIn($("store-dialog"), "Dieses Bild lässt sich nicht öffnen.");
+  }
+});
+$("logo-remove").addEventListener("click", () => {
+  logoFile = null;
+  logoRemoved = true;
+  $("store-website").value = "";
+  renderLogo();
+});
+$("store-input").addEventListener("input", renderLogo);
+$("colors").addEventListener("change", renderLogo);
+$("store-website").addEventListener("input", () => {
+  if (!logoFile) return;
+  logoFile = null; // die Webseite ersetzt das gewählte Bild
+  renderLogo();
+});
+
+/** Logo zum gerade gespeicherten Laden. Klappt das nicht, bleibt der Laden trotzdem gespeichert. */
+async function saveLogo(store) {
+  const website = $("store-website").value.trim();
+  const path = `/stores/${store.id}/logo`;
+  if (logoFile) await api("PUT", path, logoFile.blob);
+  else if (website && (logoRemoved || !store.logo || website !== store.website)) await api("POST", path, { website });
+  else if (store.logo && (logoRemoved || (store.website && !website))) await api("DELETE", path);
+}
 
 function openStoreDialog(id) {
   storeForm = id;
@@ -486,6 +563,10 @@ function openStoreDialog(id) {
   const colors = COLORS.includes(color) ? COLORS : [color, ...COLORS];
   $("colors").replaceChildren(...colors.map((c, i) => el("label", { style: { "--color": c } },
     el("input", { type: "radio", name: "color", value: c, checked: c === color, ariaLabel: `Farbe ${i + 1}` }))));
+  $("store-website").value = store?.website ?? "";
+  logoFile = null;
+  logoRemoved = false;
+  renderLogo();
   openDialog($("store-dialog"));
 }
 
@@ -493,13 +574,20 @@ onSave($("store-dialog"), async () => {
   const name = $("store-input").value.trim();
   if (!name) throw new Error("Der Laden braucht einen Namen.");
   const color = document.querySelector("input[name=color]:checked").value;
+  let saved;
   if (storeForm) {
     const store = snap.stores.get(storeForm);
     if (!store) throw new Error("Den Laden gibt es nicht mehr.");
-    await api("PATCH", `/stores/${store.id}`, { version: store.version, name, color });
+    saved = await api("PATCH", `/stores/${store.id}`, { version: store.version, name, color });
   } else {
-    storeId = (await api("POST", "/stores", { name, color, sortOrder: snap.stores.size })).id;
+    saved = await api("POST", "/stores", { name, color, sortOrder: snap.stores.size });
+    storeId = saved.id;
     save("store", storeId);
+  }
+  try {
+    await saveLogo(saved);
+  } catch (error) {
+    say(`Der Laden ist gespeichert, das Logo nicht. ${error.message}`, { error: true });
   }
 });
 $("new-store").addEventListener("click", () => openStoreDialog(null));

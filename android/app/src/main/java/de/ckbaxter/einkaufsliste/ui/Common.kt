@@ -1,6 +1,8 @@
 package de.ckbaxter.einkaufsliste.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -20,10 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -38,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import de.ckbaxter.einkaufsliste.data.ApiException
 import de.ckbaxter.einkaufsliste.domain.Connection
+import de.ckbaxter.einkaufsliste.domain.Store
 import de.ckbaxter.einkaufsliste.domain.freshness
 import de.ckbaxter.einkaufsliste.domain.whiteTextOn
 import kotlinx.coroutines.delay
@@ -184,9 +189,29 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () ->
     dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
 )
 
+/** Logo eines Ladens. Ohne Logo, oder solange es noch nicht geladen ist, der Anfangsbuchstabe. */
+@Composable
+fun StoreTile(store: Store, size: Int = 48) {
+    val images by LocalContainer.current.logos.images.collectAsState()
+    val image = store.logo?.let(images::get)
+    if (image != null) LogoTile(image, size) else LetterTile(store.name, store.color, size)
+}
+
+/** Immer auf weißem Grund, damit auch dunkle Logos im dunklen Design zu erkennen sind. */
+@Composable
+fun LogoTile(image: ImageBitmap, size: Int = 48) {
+    val shape = RoundedCornerShape((size / 3.4f).dp)
+    Image(
+        image, null,
+        Modifier.size(size.dp).background(Color.White, shape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .padding((size / 12f).dp).clip(RoundedCornerShape((size / 5f).dp)),
+        contentScale = ContentScale.Fit,
+    )
+}
+
 /** Farbiges Quadrat mit dem Anfangsbuchstaben eines Ladens. */
 @Composable
-fun StoreTile(name: String, color: String, size: Int = 48) {
+fun LetterTile(name: String, color: String, size: Int = 48) {
     Box(
         Modifier.size(size.dp).background(colorOf(color), RoundedCornerShape((size / 3.4f).dp)),
         contentAlignment = Alignment.Center,

@@ -168,7 +168,7 @@ fun DuplicateSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Un
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Checkbox(on, null)
-                    StoreTile(store.name, store.color, 32)
+                    StoreTile(store, 32)
                     Text(store.name, Modifier.weight(1f))
                     item.quantity?.let { Hint(it) }
                 }

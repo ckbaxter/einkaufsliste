@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.ckbaxter.einkaufsliste.data.Api
+import de.ckbaxter.einkaufsliste.data.Logos
 import de.ckbaxter.einkaufsliste.data.Prefs
 import de.ckbaxter.einkaufsliste.data.Repository
 import de.ckbaxter.einkaufsliste.data.SendJob
@@ -46,6 +47,7 @@ class Container(private val app: Application) {
 
     val api = Api(prefs, client, streamClient)
     val repo = Repository(api, app.filesDir.resolve("listen.json"), scope)
+    val logos = Logos(api, repo, app.filesDir.resolve("logos"), scope)
     val sync = SyncEngine(api, repo, scope)
     val updater = Updater(app, prefs, client.newBuilder().followRedirects(true).build())
 

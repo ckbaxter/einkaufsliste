@@ -77,6 +77,15 @@
     <h2 id="store-title"></h2>
     <label>Name<input id="store-input" maxlength="40" autocomplete="off"></label>
     <fieldset><legend>Farbe</legend><div id="colors" class="colors"></div></fieldset>
+    <fieldset><legend>Logo</legend>
+      <div class="logo-row">
+        <div id="logo-preview"></div>
+        <button id="logo-pick" type="button" class="secondary">Eigenes Bild</button>
+        <button id="logo-remove" type="button" class="plain accent">Entfernen</button>
+      </div>
+      <input id="logo-file" type="file" accept="image/*" aria-label="Bilddatei" hidden>
+    </fieldset>
+    <label>Webseite, von der das Logo kommt<input id="store-website" maxlength="200" inputmode="url" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="z. B. lidl.de"></label>
     <p class="error" role="alert"></p>
     <div class="actions"><button type="button" class="secondary" data-close>Abbrechen</button><button class="primary">Speichern</button></div>
   </form>

@@ -45,7 +45,15 @@ CREATE TABLE IF NOT EXISTS store (
     color TEXT NOT NULL,
     sort_order INTEGER NOT NULL DEFAULT 0,
     category_order TEXT NOT NULL DEFAULT '[]',
+    website TEXT,
+    logo TEXT,
     {_COMMON}
+);
+
+CREATE TABLE IF NOT EXISTS store_logo (
+    store_id TEXT PRIMARY KEY REFERENCES store(id),
+    type TEXT NOT NULL,
+    data BLOB NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS product (
@@ -89,6 +97,10 @@ CREATE TABLE IF NOT EXISTS pairing_code (
 """
 
 SCHEMA_VERSION = 1
+
+# Später dazugekommene Spalten. Ältere Server-Versionen kommen damit zurecht, deshalb bleibt SCHEMA_VERSION gleich und
+# man kann weiterhin auf die vorige Version zurück.
+ADDED_COLUMNS = {"store": {"website": "TEXT", "logo": "TEXT"}}
 DEFAULT_CATEGORIES = Path(__file__).with_name("default_categories.json")
 
 
@@ -141,6 +153,11 @@ class Database:
         if found > SCHEMA_VERSION:
             raise RuntimeError(f"Die Datenbank stammt von einer neueren Server-Version (Schema {found}).")
         self.conn.executescript(SCHEMA)
+        for table, columns in ADDED_COLUMNS.items():
+            present = {row["name"] for row in self.conn.execute(f"PRAGMA table_info({table})")}
+            for name, kind in columns.items():
+                if name not in present:
+                    self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
         self.conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         with self.tx() as conn:
             conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('seq', '0')")

@@ -21,9 +21,10 @@ Diese Beschreibung gilt für den Server (`app/`), die Weboberfläche (`web/`), d
 | `not_found` | 404 | Datensatz existiert nicht |
 | `version_conflict` | 409 | Inzwischen geändert; `current` enthält den aktuellen Stand |
 | `in_use` | 409 | Löschen nicht möglich, wird noch verwendet |
+| `logo_not_found` | 422 | Zur Webseite gibt es kein brauchbares Logo |
 | `too_large` | 413 | Anfrage größer als 64 KB |
 | `validation_error` | 422 | Eingabe ungültig (Felder in `fields`) |
-| `too_many_requests` | 429 | Zu viele Kopplungsversuche oder falsche Token |
+| `too_many_requests` | 429 | Zu viele Kopplungsversuche, falsche Token oder Logo-Abrufe |
 
 ## Zugänge
 
@@ -38,7 +39,7 @@ Token laufen nicht ab. Jedes Handy kann jeden Zugang sperren (`DELETE /devices/{
 
 | Datensatz | Felder |
 |---|---|
-| `store` (Laden, je eine Liste) | `name` (1–40), `color` (`#RRGGBB`), `sortOrder`, `categoryOrder` (gemeinsame Gangfolge: IDs von Hauptkategorien) |
+| `store` (Laden, je eine Liste) | `name` (1–40), `color` (`#RRGGBB`), `sortOrder`, `categoryOrder` (gemeinsame Gangfolge: IDs von Hauptkategorien), `logo` (Prüfsumme des Bildes oder null), `website` (Webseite, von der das Logo kommt, sonst null) |
 | `category` | `name` (1–40), `icon` (Emoji), `color`, `parentId` (null = Hauptkategorie), `sortOrder`, `keywords` (für Vorschläge), `fallback` (true nur bei „Sonstiges“) |
 | `product` (Artikel) | `name` (1–80), `categoryId` |
 | `item` (Eintrag auf einer Liste) | `storeId`, `productId`, `quantity` (freier Text, ≤ 20), `note` (≤ 200), `done`, `doneAt` |
@@ -80,6 +81,12 @@ Ohne gekoppeltes Handy schreibt der Server beim Start einen Code ins Log. Späte
 | PATCH | `/stores/{id}` | `name`, `color`, `sortOrder`, `categoryOrder`, mit `version` |
 | DELETE | `/stores/{id}?version=…` | Laden mit allen Einträgen löschen |
 | POST | `/stores/{id}/clear-done` | Abgehakte Einträge entfernen |
+| GET | `/stores/{id}/logo` | Das Logo als Bild. Clients hängen `?v=<logo>` an, das Bild darf im Zwischenspeicher bleiben |
+| POST | `/stores/{id}/logo` | `{"website": "lidl.de"}`: Logo holen und speichern, dauert bis zu etwa 12 Sekunden. Höchstens 10 Abrufe je Minute |
+| PUT | `/stores/{id}/logo` | Eigenes Bild als Inhalt der Anfrage: PNG, JPEG oder WebP, 32 bis 1024 Pixel je Seite, höchstens 64 KB |
+| DELETE | `/stores/{id}/logo` | Logo entfernen |
+
+**Logos:** Der Server fragt zuerst die Webseite selbst nach ihrem Symbol (`apple-touch-icon`, sonst ein großes Favicon), danach den Favicon-Dienst von Google. Er speichert das Bild in der Datenbank und fragt später nicht wieder nach. `POST`, `PUT` und `DELETE` antworten mit dem Laden und erhöhen dessen `version`, brauchen selbst aber keine: Das zuletzt gesetzte Logo gilt. Die Abrufe gehen nur per HTTPS an öffentliche IPv4-Adressen, auch nach Weiterleitungen.
 
 ### Kategorien und Artikel
 

@@ -4,6 +4,9 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+- Läden können ein Logo haben. Der Server holt es von der Webseite des Ladens, ersatzweise über den Favicon-Dienst von Google, und speichert es. Dafür braucht er Zugang zum Internet. Ein eigenes Bild geht auch.
+- Weboberfläche: Logos in der Ladenliste, einzustellen unter „Ändern“ neben dem Namen des Ladens.
+
 ## [0.2.1] - 2026-12-23
 
 - Kommt ein abgehakter Artikel neu auf die Liste, beginnt er ohne die Menge vom letzten Einkauf. Das gilt auch für das „+“ unter „Zuletzt abgehakt“ in der Weboberfläche. In der Android-App nimmt das „+“ nur den Haken zurück und behält die Menge.

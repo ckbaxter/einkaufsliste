@@ -10,6 +10,7 @@ bleiben für „Zuletzt abgehakt“ stehen und werden beim nächsten Hinzufügen
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from typing import Any
@@ -57,7 +58,8 @@ def _common(row: sqlite3.Row, extra: dict) -> dict:
 
 def _store_out(row: sqlite3.Row) -> dict:
     return _common(row, {"name": row["name"], "color": row["color"], "sortOrder": row["sort_order"],
-                         "categoryOrder": json.loads(row["category_order"])})
+                         "categoryOrder": json.loads(row["category_order"]), "website": row["website"],
+                         "logo": row["logo"]})
 
 
 def _category_out(row: sqlite3.Row) -> dict:
@@ -110,7 +112,37 @@ def delete_store(db: Database, store_id: str, version: int) -> None:
         row = _checked(conn, "store", store_id, version)
         for item in _all(conn, "item", "store_id = ? AND deleted_at IS NULL", (store_id,)):
             _tombstone(conn, "item", item)
+        conn.execute("DELETE FROM store_logo WHERE store_id = ?", (store_id,))
         _tombstone(conn, "store", row)
+
+
+def check_store(db: Database, store_id: str) -> None:
+    with db.read() as conn:
+        _live(conn, "store", store_id)
+
+
+def get_logo(db: Database, store_id: str) -> tuple[bytes, str]:
+    with db.read() as conn:
+        row = conn.execute("SELECT data, type FROM store_logo WHERE store_id = ?", (store_id,)).fetchone()
+        if row is None:
+            raise ApiError(404, "not_found", "Der Laden hat kein Logo.")
+        return row["data"], row["type"]
+
+
+def set_logo(db: Database, store_id: str, data: bytes, kind: str, website: str | None = None) -> dict:
+    """Logo speichern. store.logo ist die Prüfsumme, daran erkennen die Geräte ein neues Bild."""
+    with db.tx() as conn:
+        row = _live(conn, "store", store_id)
+        conn.execute("INSERT OR REPLACE INTO store_logo (store_id, type, data) VALUES (?, ?, ?)", (store_id, kind, data))
+        changes = {"logo": hashlib.sha256(data).hexdigest()[:32], "website": website}
+        return _store_out(_write(conn, "store", row, changes))
+
+
+def delete_logo(db: Database, store_id: str) -> dict:
+    with db.tx() as conn:
+        row = _live(conn, "store", store_id)
+        conn.execute("DELETE FROM store_logo WHERE store_id = ?", (store_id,))
+        return _store_out(_write(conn, "store", row, {"logo": None, "website": None}))
 
 
 def clear_done(db: Database, store_id: str) -> None:

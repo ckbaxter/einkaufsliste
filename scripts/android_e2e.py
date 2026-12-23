@@ -13,11 +13,13 @@ import json
 import os
 import re
 import ssl
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.request
+import zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -106,6 +108,23 @@ def call(method, path, body=None):
         if getattr(e, "code", None):
             raise RuntimeError(f"{method} {path}: {e.code}") from e
         return None
+
+
+def upload_logo(store):
+    """Einfarbiges Bild in Magenta, das sonst nirgends in der App vorkommt."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    size = 128
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress((b"\0" + b"\xff\x00\xff" * size) * size)) + chunk(b"IEND", b""))
+    request = urllib.request.Request(f"https://127.0.0.1:{PORT}/api/v1/stores/{store['id']}/logo", method="PUT", data=png,
+                                     headers={"Content-Type": "image/png", "Authorization": f"Bearer {TOKEN}"})
+    urllib.request.urlopen(request, timeout=5, context=ssl.create_default_context(cafile=WORK / "ca.pem")).close()
+
+
+def logo_visible():
+    pixels = subprocess.run(["adb", "exec-out", "screencap"], check=False, capture_output=True).stdout  # RGBA
+    return pixels.count(b"\xff\x00\xff\xff") > 200
 
 
 def new_code():
@@ -261,6 +280,8 @@ def main():
                                   (aldi, "Butter", "2×"), (aldi, "Mehl", None), (dm, "Zahnpasta", None)]:
         call("POST", "/items", {"storeId": store["id"], "name": name, "quantity": quantity})
     see("6 offen")
+    upload_logo(rewe)
+    wait("Das Logo erscheint in der Übersicht", logo_visible)
     shot("02-laeden")
 
     print("Eintippen mit Menge und Vorschlag, auch für einen zweiten Laden")
@@ -352,8 +373,21 @@ def main():
     shot("08-gangfolge")
     key(4)
 
-    print("Design und Geräte")
+    print("Logo ist nach dem Neustart ohne Server da, Dialog zum Ändern")
     key(4)
+    server.stop()
+    adb("shell", "am", "force-stop", APP)
+    launch()
+    see("offline")
+    wait("Das Logo ist auch offline da", logo_visible)
+    server.start()
+    see("synchron")
+    tap("Neuer Laden")
+    see("Webseite für das Logo")
+    shot("09-neuer-laden")
+    tap("Abbrechen", exact=True)
+
+    print("Design und Geräte")
     tap("Einstellungen", exact=True)
     shot("09-einstellungen")
     tap("Dunkel", exact=True)
@@ -363,8 +397,8 @@ def main():
     see("Zweites Handy")
     shot("11-geraete-dunkel")
     key(4)
-    scroll_to("Server", exact=True)
     server_version = call("GET", "/health")["version"]
+    scroll_to(server_version, exact=True)  # die Beschriftung allein kann schon am Rand stehen, wenn der Wert noch fehlt
     for version in ("999.0.0", server_version):
         wait(f"Version {version} ist zu sehen", lambda: find(version, exact=True))
     shot("11-version-dunkel")
