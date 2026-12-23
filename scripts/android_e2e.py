@@ -363,6 +363,11 @@ def main():
     see("Zweites Handy")
     shot("11-geraete-dunkel")
     key(4)
+    scroll_to("Server", exact=True)
+    server_version = call("GET", "/health")["version"]
+    for version in ("999.0.0", server_version):
+        wait(f"Version {version} ist zu sehen", lambda: find(version, exact=True))
+    shot("11-version-dunkel")
     scroll_to("Was ist neu?", exact=True)
     tap("Was ist neu?", exact=True)
     see("Version 999.0.0 · 02.01.2026")

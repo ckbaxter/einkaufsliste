@@ -41,6 +41,9 @@ data class PairingCode(val code: String)
 @Serializable
 data class PairResponse(val token: String)
 
+@Serializable
+private data class Health(val version: String = "")
+
 /** Adresse aus der Eingabe, ohne Schrägstrich am Ende. Null, wenn sie nicht mit https:// beginnt oder ungültig ist. */
 fun serverUrlOrNull(input: String): String? {
     val url = input.trim().trimEnd('/').toHttpUrlOrNull() ?: return null
@@ -86,6 +89,9 @@ class Api(
             text
         }
     }
+
+    /** Version des Servers, für die Anzeige in den Einstellungen. */
+    suspend fun serverVersion(): String = AppJson.decodeFromString(Health.serializer(), get("/health")).version
 
     /** Koppelt mit einem Code und liefert den Token. */
     suspend fun pair(server: String, body: JsonObject): String {
