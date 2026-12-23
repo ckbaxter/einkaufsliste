@@ -17,8 +17,16 @@ class OpsTest {
     }
 
     @Test
-    fun hinzufuegenOeffnetAbgehakten() {
-        val data = snapshot(butter.copy(done = true, doneAt = "x")).applyOps(listOf(Op.Add("neu", "rewe", "Butter")))
+    fun hinzufuegenOeffnetAbgehaktenOhneAlteMenge() {
+        val done = snapshot(butter.copy(note = "Bio", done = true, doneAt = "x"))
+        fun add(quantity: String?) = done.applyOps(listOf(Op.Add("neu", "rewe", "Butter", quantity))).items.values.toList()
+        assertEquals(listOf(butter.copy(note = "Bio", quantity = null)), add(null))
+        assertEquals(listOf(butter.copy(note = "Bio", quantity = "2×")), add("2×"))
+    }
+
+    @Test
+    fun hinzufuegenLaesstOffenenUnveraendert() {
+        val data = snapshot(butter).applyOps(listOf(Op.Add("neu", "rewe", "Butter")))
         assertEquals(listOf(butter), data.items.values.toList())
     }
 

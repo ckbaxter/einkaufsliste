@@ -70,7 +70,8 @@ private fun Snapshot.add(op: Op.Add): Snapshot {
     if (op.storeId !in stores || op.itemId in items) return this
     val (state, product) = withProduct(op.name, op.categoryId, fallbackCategory = null) ?: return this
     val existing = state.items.values.firstOrNull { it.storeId == op.storeId && it.productId == product.id }
-    val item = existing?.copy(done = false, doneAt = null, quantity = op.quantity ?: existing.quantity)
+    // Wie am Server: Ein abgehakter Artikel beginnt ohne die Menge vom letzten Mal
+    val item = existing?.copy(done = false, doneAt = null, quantity = op.quantity ?: existing.quantity.takeIf { !existing.done })
         ?: Item(op.itemId, op.storeId, product.id, op.quantity, version = 0)
     return state.copy(items = state.items + (item.id to item))
 }

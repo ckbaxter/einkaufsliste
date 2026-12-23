@@ -4,6 +4,7 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Kommt ein abgehakter Artikel neu auf die Liste, beginnt er ohne die Menge vom letzten Einkauf. Das „+“ unter „Zuletzt abgehakt“ nimmt nur den Haken zurück und behält sie. Dafür braucht es die nächste Server-Version nach 0.2.0.
 - Updates: Auch bei der Suche von Hand öffnet sich ein Fenster mit den Neuerungen. Es zeigt alle Versionen seit der installierten, nicht nur die neueste.
 - Nach einem Update zeigt die App beim ersten Start einmal, was neu ist. Bei rein technischen Updates entfällt das Fenster.
 - Einstellungen → Updates: „Was ist neu?“ zeigt die Änderungen aller bisherigen Versionen, auch offline.

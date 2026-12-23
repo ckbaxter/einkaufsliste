@@ -48,7 +48,7 @@ Token laufen nicht ab. Jedes Handy kann jeden Zugang sperren (`DELETE /devices/{
 
 - Ein Artikel gilt als derselbe, wenn der Name ohne Groß-/Kleinschreibung und doppelte Leerzeichen gleich ist. Er hat genau eine Kategorie, sie gilt in allen Läden.
 - Je Laden gibt es höchstens einen Eintrag pro Artikel. Steht derselbe Artikel in mehreren Läden, haben die Einträge dieselbe `productId`. Daran erkennt die App, wann sie beim Abhaken nachfragt.
-- Abgehakte Einträge bleiben für „Zuletzt abgehakt“ stehen. Wird der Artikel wieder hinzugefügt, öffnet der Server den vorhandenen Eintrag.
+- Abgehakte Einträge bleiben für „Zuletzt abgehakt“ stehen. Wird der Artikel wieder hinzugefügt (`POST /items`), öffnet der Server den vorhandenen Eintrag. Die Notiz bleibt, die alte Menge entfällt. Wird nur der Haken entfernt (`POST /items/{id}/done`), bleibt auch die Menge.
 - Neue Artikel bekommen die Kategorie mit dem am besten passenden Stichwort (ganzes Wort vor Wortende vor Wortanfang), sonst „Sonstiges“. Wählt jemand eine Kategorie, merkt sich der Artikel diese.
 - Kategorien haben höchstens zwei Ebenen. „Sonstiges“ und Kategorien mit Unterkategorien lassen sich nicht löschen. Beim Löschen wandern die Artikel zur Hauptkategorie, sonst zu „Sonstiges“.
 - `categoryOrder` ist die gemeinsame Gangfolge eines Ladens. Nicht genannte Kategorien folgen in ihrer normalen Reihenfolge, „Sonstiges“ steht immer am Ende. Eine eigene Gangfolge speichert die App nur auf dem Gerät.

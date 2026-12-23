@@ -65,10 +65,19 @@ def test_nichts_steht_doppelt_auf_einer_liste(api):
 
 def test_abgehakter_artikel_wird_wieder_geoeffnet(api):
     rewe = api.store()
-    item = api.done(api.add(rewe, "Milch", quantity="1 l"))
+    item = api.done(api.add(rewe, "Milch", quantity="1 l", note="Bio"))
     assert item["done"] and item["doneAt"]
     again = api.add(rewe, "Milch")
-    assert (again["id"], again["done"], again["doneAt"], again["quantity"]) == (item["id"], False, None, "1 l")
+    assert (again["id"], again["done"], again["doneAt"]) == (item["id"], False, None)
+    assert (again["quantity"], again["note"]) == (None, "Bio"), "die Menge vom letzten Einkauf gilt nicht mehr"
+    api.done(again)
+    assert api.add(rewe, "Milch", quantity="2 l")["quantity"] == "2 l"
+
+
+def test_abhaken_rueckgaengig_behaelt_die_menge(api):
+    item = api.done(api.add(api.store(), "Milch", quantity="1 l"))
+    again = api("POST", f"/items/{item['id']}/done", {"version": item["version"], "done": False})
+    assert (again["done"], again["quantity"]) == (False, "1 l")
 
 
 def test_anlegen_mit_eigener_id_ist_wiederholbar(api):

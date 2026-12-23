@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+- Kommt ein abgehakter Artikel neu auf die Liste, beginnt er ohne die Menge vom letzten Einkauf. Das gilt auch für das „+“ unter „Zuletzt abgehakt“ in der Weboberfläche. In der Android-App nimmt das „+“ nur den Haken zurück und behält die Menge.
+
 ## [0.2.0] - 2026-12-23
 
 - Frostock erfährt jetzt, ob ein Artikel schon offen auf der Liste steht, und kann fragen, ob die Menge erhöht werden soll. Dafür braucht es die nächste Frostock-Version nach 1.3.1.
