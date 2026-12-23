@@ -81,7 +81,7 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
 
             Heading("Verwalten")
             Panel {
-                LinkRow("Läden", "Name, Farbe, Reihenfolge") { app.open("manage") }
+                LinkRow("Läden", "Name, Farbe, Logo, Reihenfolge") { app.open("manage") }
                 LinkRow("Kategorien", "Symbole und Unterkategorien") { app.open("categories") }
                 LinkRow("Bekannte Artikel", "Vorschläge aufräumen") { app.open("products") }
                 LinkRow("Geräte", "Koppeln und sperren") { app.open("devices") }
