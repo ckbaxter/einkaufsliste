@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Kommt ein abgehakter Artikel neu auf die Liste, beginnt er ohne die Menge vom letzten Einkauf. Das „+“ unter „Zuletzt abgehakt“ behält sie. Dafür braucht es die nächste Server-Version nach 0.2.0.
+
 ## [1.0.0] - 2026-12-23
 
 - Offene Artikel werden abgehakt, wenn man irgendwo auf die Zeile tippt, nicht mehr nur aufs Kästchen. Bearbeiten öffnet sich mit langem Drücken auf den Artikel.

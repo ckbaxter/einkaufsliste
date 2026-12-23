@@ -227,7 +227,8 @@ def create_item(db: Database, data: dict) -> tuple[dict, bool]:
                 **given}), False), True
         already_open = not row["done"]
         if not already_open:
-            row = _set_done(conn, row, False, given)
+            # Neuer Einkauf: Die Menge vom letzten Mal gilt nicht mehr, die Notiz bleibt
+            row = _set_done(conn, row, False, {"quantity": None, **given})
         elif any(row[k] != v for k, v in given.items()):
             row = _write(conn, "item", row, given)
         return out(row, already_open), False
