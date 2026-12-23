@@ -177,13 +177,13 @@ private data class CategoryForm(val category: Category?, val parent: Category?, 
 @Composable
 fun CategoriesScreen(app: AppScope, data: Snapshot) {
     var form by remember { mutableStateOf<CategoryForm?>(null) }
-    val mains = walkOrder(data.categories.values, emptyList())
+    val mains = alphabeticalMains(data.categories.values)
     Screen(app, "Kategorien") {
         ScrollBody {
             Hint("Antippen zum Ändern. Neue Artikel ordnet die App selbst zu, deine Korrekturen merkt sie sich.")
             OutlinedButton({ form = CategoryForm(null, null, mains.size) }) { Text("Neue Kategorie") }
             mains.forEach { main ->
-                val subs = data.categories.values.filter { it.parentId == main.id }.sortedBy { it.sortOrder }
+                val subs = alphabeticalSubs(data.categories.values, main.id)
                 Panel {
                     LinkRow(main.name, icon = main.icon) { form = CategoryForm(main, null, 0) }
                     subs.forEach { sub ->

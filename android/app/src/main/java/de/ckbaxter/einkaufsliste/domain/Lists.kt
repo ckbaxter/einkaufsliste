@@ -1,7 +1,9 @@
 package de.ckbaxter.einkaufsliste.domain
 
+import java.text.Collator
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 import java.time.format.DateTimeFormatter
 
 /** Eintrag mit seinem Artikel, seiner Kategorie und den anderen Läden, in denen er noch offen ist. */
@@ -15,6 +17,16 @@ fun walkOrder(categories: Collection<Category>, order: List<String>): List<Categ
     return categories.filter { it.parentId == null }
         .sortedWith(compareBy({ it.fallback }, { rank[it.id] ?: Int.MAX_VALUE }, { it.sortOrder }, { it.name }))
 }
+
+private val GERMAN_NAMES = Comparator<Category> { a, b -> Collator.getInstance(Locale.GERMAN).compare(a.name, b.name) }
+
+/** Hauptkategorien für Einstellungen → Kategorien: alphabetisch, „Sonstiges“ bleibt unten. Hat mit der Gangfolge nichts zu tun. */
+fun alphabeticalMains(categories: Collection<Category>): List<Category> =
+    categories.filter { it.parentId == null }.sortedWith(compareBy<Category> { it.fallback }.then(GERMAN_NAMES))
+
+/** Unterkategorien einer Hauptkategorie, alphabetisch. */
+fun alphabeticalSubs(categories: Collection<Category>, parentId: String): List<Category> =
+    categories.filter { it.parentId == parentId }.sortedWith(GERMAN_NAMES)
 
 fun Snapshot.storeList(): List<Store> = stores.values.sortedWith(compareBy({ it.sortOrder }, { it.name.lowercase() }))
 
