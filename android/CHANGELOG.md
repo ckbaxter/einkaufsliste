@@ -5,6 +5,7 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 ## [Unreleased]
 
 - Läden zeigen ihr Logo statt des Anfangsbuchstabens, auch offline. Einzustellen unter Einstellungen → Läden → Ändern: Webseite eintragen, z. B. „lidl.de“, oder ein eigenes Bild wählen. Dafür braucht es die nächste Server-Version nach 0.2.1.
+- Der Knopf „Neuer Laden“ hat jetzt auch für Vorleseprogramme einen Namen.
 
 ## [1.2.0] - 2026-12-23
 

@@ -45,7 +45,8 @@ fun StoresScreen(app: AppScope, data: Snapshot) {
         actions = { IconButton({ app.open("settings") }) { Icon(Icons.Filled.Settings, "Einstellungen") } },
         fab = {
             ExtendedFloatingActionButton(
-                text = { Text("Neuer Laden") }, icon = { Icon(Icons.Filled.Add, null) },
+                // Der Knopf meldet Vorleseprogrammen nur die Beschreibung des Symbols, nicht seinen Text
+                text = { Text("Neuer Laden") }, icon = { Icon(Icons.Filled.Add, "Neuer Laden") },
                 onClick = { editing = StoreForm(null, stores.size) },
             )
         },
