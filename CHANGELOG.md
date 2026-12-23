@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-23
+
 - Weboberfläche: Das Logo steht auch über der Liste, links neben dem Namen des Ladens.
 
 ## [0.3.0] - 2026-12-23
