@@ -13,7 +13,8 @@ PROTECTED = [
     ("POST", "/categories"), ("PATCH", "/categories/x"), ("DELETE", "/categories/x?version=1"),
     ("DELETE", "/products/x?version=1"), ("POST", "/items"), ("PATCH", "/items/x"), ("POST", "/items/x/done"),
     ("DELETE", "/items/x?version=1"), ("GET", "/sync"), ("GET", "/events"), ("GET", "/export"),
-    ("GET", "/session"),
+    ("GET", "/session"), ("GET", "/stores/x/logo"), ("POST", "/stores/x/logo"), ("PUT", "/stores/x/logo"),
+    ("DELETE", "/stores/x/logo"),
 ]
 OPEN = {("GET", "/health"), ("POST", "/devices/pair"), ("POST", "/session")}
 FOR_SERVICE = {("GET", "/stores"), ("POST", "/items")}

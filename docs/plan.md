@@ -8,6 +8,7 @@ Stand 23.12.2026: App 1.0.0, Server mit Weboberfläche 0.1.0. Beide haben eigene
 
 - Je Laden eine Liste, alle Handys sehen alle Listen, Zähler offener Artikel in der Übersicht
 - Schnelleingabe oben mit Vorschlägen bekannter Artikel, Menge gleich mit eingeben („Milch 2 l“), auf Wunsch in einem Schritt auf mehrere Listen („Auch auf“)
+- Logo je Laden: von der Webseite des Ladens geholt oder ein eigenes Bild, auch offline zu sehen. Ohne Logo steht dort der Anfangsbuchstabe
 - Kategorien mit Symbol und Unterkategorien, 28 vorgegeben, frei änderbar. Die App schlägt für neue Artikel eine vor und merkt sich Korrekturen
 - Gangfolge: Reihenfolge der Kategorien je Laden, auf jedem Handy eigen, auf Wunsch für alle übernommen
 - Abhaken durch Antippen der ganzen Zeile, Bearbeiten (Name, Menge, Notiz, Kategorie) durch langes Drücken. Eine Notiz wird gespeichert, sobald das Feld verlassen wird
@@ -45,6 +46,7 @@ Der Server ist die Quelle der Wahrheit. Die App hält eine Kopie auf dem Gerät 
 | Handy | Token mit einem Schlüssel aus dem Android Keystore verschlüsselt, keine Cloud-Sicherung, keine Übertragung beim Gerätewechsel, keine Logs, kein Installationsrecht |
 | Weboberfläche | Token nur im `HttpOnly`-Cookie, Schreiben nur von der eigenen Seite, Content-Security-Policy ohne Ausnahmen, Texte nie als HTML, keine Listen im Browser-Speicher |
 | Server | Strikte Eingabeprüfung, 64-KB-Grenze, parametrisierte Abfragen, Sicherheits-Header, Fehlermeldungen ohne Details |
+| Logos | Einzige Abrufe des Servers ins Internet: nur HTTPS, nur öffentliche IPv4-Adressen, auch nach Weiterleitungen, mit Grenzen für Größe, Zeit und Anzahl. Nur PNG, JPEG und WebP, kein SVG |
 | Container | Nicht-Root, nur lesbar außer `/data`, ohne Sonderrechte, mit Speichergrenze |
 | Lieferkette | Actions auf feste Commits gepinnt, minimale Rechte, Dependabot. Die Python-Pakete werden bei jeder Änderung am Server auf bekannte Lücken geprüft |
 | Tests | Jede Adresse wird ohne Token und mit dem Frostock-Zugang geprüft. Kommt eine neue Adresse dazu, schlägt der Test fehl, bis sie aufgenommen ist. Die fertige App wird im Emulator gegen einen echten Server durchgespielt |
@@ -65,4 +67,4 @@ Weitere Änderungen ergeben sich aus der Nutzung.
 
 ## Datenschutz im Repository
 
-Keine echten Einkaufslisten, Hostnamen, IP-Adressen, Token, Passwörter oder Keystores. `.env.example` enthält nur Platzhalter, `data/` ist ignoriert, Testdaten sind erfunden.
+Keine echten Einkaufslisten, Hostnamen, IP-Adressen, Token, Passwörter oder Keystores. `.env.example` enthält nur Platzhalter, `data/` ist ignoriert, Testdaten sind erfunden. Auch Logos von Läden gehören nicht hinein, es sind geschützte Marken.

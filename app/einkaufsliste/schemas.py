@@ -57,6 +57,10 @@ class StorePatch(Base):
     category_order: list[Id] | None = Field(default=None, max_length=200)
 
 
+class LogoIn(Base):
+    website: _text(200)
+
+
 class CategoryIn(Base):
     name: Name40
     icon: Icon

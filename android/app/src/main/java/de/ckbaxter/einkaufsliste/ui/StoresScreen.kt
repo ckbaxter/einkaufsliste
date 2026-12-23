@@ -1,7 +1,14 @@
 package de.ckbaxter.einkaufsliste.ui
 
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
@@ -10,13 +17,21 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.ckbaxter.einkaufsliste.data.Api
+import de.ckbaxter.einkaufsliste.data.ApiException
+import de.ckbaxter.einkaufsliste.data.AppJson
+import de.ckbaxter.einkaufsliste.data.readLogo
 import de.ckbaxter.einkaufsliste.domain.*
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.IOException
 
 /** Übersicht aller Läden mit der Zahl offener Artikel. */
 @Composable
@@ -79,7 +94,7 @@ private fun StoreCard(data: Snapshot, store: Store, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            StoreTile(store.name, store.color)
+            StoreTile(store)
             Column(Modifier.weight(1f)) {
                 Text(store.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
@@ -102,34 +117,93 @@ data class StoreForm(val store: Store?, val position: Int)
 
 @Composable
 fun StoreDialog(app: AppScope, form: StoreForm, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf(form.store?.name.orEmpty()) }
-    var color by remember { mutableStateOf(form.store?.color ?: PALETTE[(form.position * 5) % PALETTE.size]) }
+    val store = form.store
+    var name by remember { mutableStateOf(store?.name.orEmpty()) }
+    var color by remember { mutableStateOf(store?.color ?: PALETTE[(form.position * 5) % PALETTE.size]) }
+    var website by remember { mutableStateOf(store?.website.orEmpty()) }
+    var picked by remember { mutableStateOf<ByteArray?>(null) } // eigenes Bild, schon verkleinert
+    var removed by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var pickFailed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val resolver = LocalContext.current.contentResolver
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val image = runCatching { readLogo(resolver, uri) }.getOrNull()
+            pickFailed = image == null
+            if (image != null) {
+                picked = image
+                removed = false
+                website = ""
+            }
+        }
+    }
+    val preview = remember(picked) { picked?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val shownStore = Store(store?.id.orEmpty(), name.trim(), color, logo = store?.logo.takeUnless { removed })
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (form.store == null) "Neuer Laden" else "Laden bearbeiten") },
+        title = { Text(if (store == null) "Neuer Laden" else "Laden bearbeiten") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(name, { name = it.take(40) }, label = { Text("Name") }, singleLine = true)
                 ColorPicker(color) { color = it }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (preview != null) LogoTile(preview) else StoreTile(shownStore)
+                    TextButton({ picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                        Text("Eigenes Bild")
+                    }
+                    if (preview != null || shownStore.logo != null) {
+                        TextButton({ picked = null; removed = true; website = "" }) { Text("Entfernen") }
+                    }
+                }
+                if (pickFailed) Hint("Dieses Bild lässt sich nicht öffnen.")
+                OutlinedTextField(
+                    website, { website = it.take(200); picked = null },
+                    label = { Text("Webseite für das Logo") }, placeholder = { Text("z. B. lidl.de") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                )
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = {
+            TextButton(enabled = name.isNotBlank() && !saving, onClick = {
+                saving = true
                 app.online(then = onDismiss) {
                     val body = buildJsonObject {
                         put("name", name.trim())
                         put("color", color)
-                        if (form.store == null) put("sortOrder", form.position) else put("version", form.store.version)
+                        if (store == null) put("sortOrder", form.position) else put("version", store.version)
                     }
-                    if (form.store == null) post("/stores", body) else patch("/stores/${form.store.id}", body)
-                }
-            }) { Text("Speichern") }
+                    val answer = if (store == null) post("/stores", body) else patch("/stores/${store.id}", body)
+                    val saved = AppJson.decodeFromString(Store.serializer(), answer)
+                    // Klappt nur das Logo nicht, ist der Laden trotzdem gespeichert
+                    try {
+                        saveLogo(saved, website.trim(), picked, removed)
+                    } catch (e: ApiException) {
+                        app.notify("Der Laden ist gespeichert, das Logo nicht. ${e.message}")
+                    } catch (_: IOException) {
+                        app.notify("Der Laden ist gespeichert, das Logo nicht. Keine Verbindung zum Server.")
+                    }
+                }.invokeOnCompletion { saving = false }
+            }) { Text(if (saving) "Speichert …" else "Speichern") }
         },
         dismissButton = { TextButton(onDismiss) { Text("Abbrechen") } },
     )
 }
 
-/** Reihenfolge der Läden, Name, Farbe und Löschen. */
+private suspend fun Api.saveLogo(store: Store, website: String, picked: ByteArray?, removed: Boolean) {
+    val path = "/stores/${store.id}/logo"
+    when {
+        picked != null -> putImage(path, picked)
+        website.isNotEmpty() -> if (removed || store.logo == null || website != store.website) {
+            post(path, buildJsonObject { put("website", website) })
+        }
+        store.logo != null && (removed || store.website != null) -> delete(path)
+    }
+}
+
+/** Reihenfolge der Läden, Name, Farbe, Logo und Löschen. */
 @Composable
 fun ManageStoresScreen(app: AppScope, data: Snapshot) {
     var editing by remember { mutableStateOf<StoreForm?>(null) }
@@ -147,7 +221,7 @@ fun ManageStoresScreen(app: AppScope, data: Snapshot) {
                         }
                     }
                 }) { store ->
-                    StoreTile(store.name, store.color, 32)
+                    StoreTile(store, 32)
                     Text(store.name, Modifier.weight(1f).padding(start = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     TextButton({ editing = StoreForm(store, 0) }) { Text("Ändern") }
                     TextButton({ deleting = store }) { Text("Löschen") }

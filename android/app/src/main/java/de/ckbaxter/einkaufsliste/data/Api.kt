@@ -74,10 +74,19 @@ class Api(
         return execute(request(path).method(method, content).build())
     }
 
-    private suspend fun execute(request: Request): String = withContext(Dispatchers.IO) {
+    /** Lädt eine Datei, z. B. das Logo eines Ladens. */
+    suspend fun bytes(path: String): ByteArray = executeRaw(request(path).build())
+
+    suspend fun putImage(path: String, image: ByteArray): String =
+        execute(request(path).put(image.toRequestBody("image/webp".toMediaType())).build())
+
+    private suspend fun execute(request: Request): String = executeRaw(request).decodeToString()
+
+    private suspend fun executeRaw(request: Request): ByteArray = withContext(Dispatchers.IO) {
         client.newCall(request).execute().use { response ->
-            val text = response.body.string()
+            val bytes = response.body.bytes()
             if (!response.isSuccessful) {
+                val text = bytes.decodeToString()
                 val err = runCatching { AppJson.decodeFromString(ErrorBody.serializer(), text) }.getOrNull()
                 throw ApiException(
                     status = response.code,
@@ -86,7 +95,7 @@ class Api(
                     current = err?.current,
                 )
             }
-            text
+            bytes
         }
     }
 

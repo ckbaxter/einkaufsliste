@@ -7,6 +7,7 @@ Standard ist WebKit, die Technik hinter Safari. Mit WEB_BROWSER=chrome läuft er
 mit chromium in dem von Playwright.
 """
 
+import base64
 import json
 import os
 import socket
@@ -224,6 +225,47 @@ def test_zwei_geraete_gleichzeitig(open_page):
     a.on("dialog", lambda d: d.accept())
     a.locator("#devices .row", has_text="Zweites").get_by_role("button", name="Abmelden").click()
     expect(b.get_by_role("button", name="Koppeln")).to_be_visible(timeout=20_000)
+
+
+def test_logo(open_page, tmp_path):
+    page = open_page()
+    new_store(page, "Rewe")
+    tile = page.locator("#stores .tile")
+    expect(tile).to_have_text("R")
+    # Ein großes, verrauschtes Bild muss für den Server verkleinert werden
+    data = page.evaluate("""() => {
+        const c = Object.assign(document.createElement('canvas'), {width: 700, height: 500});
+        const g = c.getContext('2d'), d = g.createImageData(700, 500);
+        for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : Math.random() * 256;
+        g.putImageData(d, 0, 0);
+        return c.toDataURL('image/png').split(',')[1];
+    }""")
+    (tmp_path / "foto.png").write_bytes(base64.b64decode(data))
+    (tmp_path / "kein-bild.png").write_text("Text")
+    dialog = page.locator("#store-dialog")
+
+    page.get_by_role("button", name="Ändern", exact=True).click()
+    page.locator("#logo-file").set_input_files(tmp_path / "kein-bild.png")
+    expect(dialog.get_by_role("alert")).to_have_text("Dieses Bild lässt sich nicht öffnen.")
+    page.locator("#logo-file").set_input_files(tmp_path / "foto.png")
+    expect(page.locator("#logo-preview canvas")).to_be_visible()
+    dialog.get_by_role("button", name="Speichern").click()
+    expect(page.locator("#stores img.logo")).to_be_visible()
+    page.wait_for_function("document.querySelector('#stores img.logo').naturalWidth === 192")
+
+    page.get_by_role("button", name="Ändern", exact=True).click()
+    if folder := os.environ.get("WEB_SCREENSHOTS"):
+        page.screenshot(path=f"{folder}/logo.png")
+    dialog.get_by_role("button", name="Entfernen").click()
+    page.get_by_label("Webseite, von der das Logo kommt").fill("quatsch")
+    dialog.get_by_role("button", name="Speichern").click()
+    expect(page.locator("#message")).to_contain_text("Bitte eine Webseite wie")
+    expect(page.locator("#stores img.logo")).to_be_visible()  # ohne Ersatz bleibt das alte Logo
+
+    page.get_by_role("button", name="Ändern", exact=True).click()
+    dialog.get_by_role("button", name="Entfernen").click()
+    dialog.get_by_role("button", name="Speichern").click()
+    expect(tile).to_have_text("R")
 
 
 def test_ohne_verbindung_geht_nichts_verloren(open_page, server):

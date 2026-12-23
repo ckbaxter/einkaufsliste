@@ -9,7 +9,10 @@ interface Record {
     val deletedAt: String?
 }
 
-/** Ein Laden mit seiner Liste. [categoryOrder] ist die gemeinsame Gangfolge (Hauptkategorien). */
+/**
+ * Ein Laden mit seiner Liste. [categoryOrder] ist die gemeinsame Gangfolge (Hauptkategorien), [logo] die Prüfsumme des
+ * Logos und [website] die Webseite, von der es kommt (null bei einem eigenen Bild).
+ */
 @Serializable
 data class Store(
     override val id: String,
@@ -17,6 +20,8 @@ data class Store(
     val color: String,
     val sortOrder: Int = 0,
     val categoryOrder: List<String> = emptyList(),
+    val website: String? = null,
+    val logo: String? = null,
     val version: Int = 1,
     override val deletedAt: String? = null,
 ) : Record

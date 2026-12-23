@@ -17,11 +17,11 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
-from . import __version__, auth, config, service
+from . import __version__, auth, config, logos, service
 from .db import Database
 from .errors import ApiError
 from .middleware import BodyLimit, SecurityHeaders
-from .schemas import CategoryIn, CategoryPatch, DoneIn, ItemIn, ItemPatch, PairIn, StoreIn, StorePatch
+from .schemas import CategoryIn, CategoryPatch, DoneIn, ItemIn, ItemPatch, LogoIn, PairIn, StoreIn, StorePatch
 
 log = logging.getLogger("einkaufsliste")
 api = APIRouter(prefix="/api/v1")
@@ -157,6 +157,39 @@ def clear_done(store_id: str, db: Db, _: AppDevice) -> None:
     service.clear_done(db, store_id)
 
 
+@api.get("/stores/{store_id}/logo")
+def get_logo(store_id: str, db: Db, _: AppDevice) -> Response:
+    """Die Geräte hängen die Prüfsumme als ?v=… an, ein neues Bild hat damit eine neue Adresse."""
+    data, kind = service.get_logo(db, store_id)
+    return Response(data, media_type=kind, headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
+@api.post("/stores/{store_id}/logo")
+def fetch_logo(store_id: str, body: LogoIn, request: Request, db: Db, _: AppDevice) -> dict:
+    host = logos.host_of(body.website)
+    service.check_store(db, store_id)
+    request.app.state.logo_fetches.hit()
+    data, kind = logos.find_logo(host)  # dauert einige Sekunden, die Datenbank bleibt dabei frei
+    return service.set_logo(db, store_id, data, kind, website=host)
+
+
+async def raw_body(request: Request) -> bytes:
+    return await request.body()  # BodyLimit hat die Größe schon begrenzt
+
+
+@api.put("/stores/{store_id}/logo")
+def upload_logo(store_id: str, db: Db, _: AppDevice, data: Annotated[bytes, Depends(raw_body)]) -> dict:
+    kind = logos.image_type(data)
+    if kind is None:
+        raise ApiError(422, "validation_error", "Das ist kein passendes Bild (PNG, JPEG oder WebP).", fields=["logo"])
+    return service.set_logo(db, store_id, data, kind)
+
+
+@api.delete("/stores/{store_id}/logo")
+def remove_logo(store_id: str, db: Db, _: AppDevice) -> dict:
+    return service.delete_logo(db, store_id)
+
+
 # ---------- Kategorien und Artikel ----------
 
 @api.post("/categories", status_code=201)
@@ -253,6 +286,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                   docs_url=None, redoc_url=None, openapi_url=None)
     app.state.db = db
     app.state.pair_attempts = auth.RateLimit(config.PAIR_ATTEMPTS_PER_MINUTE)
+    app.state.logo_fetches = auth.RateLimit(config.LOGO_FETCHES_PER_MINUTE)
     app.state.failed_logins = auth.RateLimit(config.FAILED_LOGINS_PER_MINUTE)
 
     def error(status: int, code: str, message: str, **extra) -> JSONResponse:
