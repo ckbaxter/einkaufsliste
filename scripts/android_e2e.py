@@ -397,8 +397,8 @@ def main():
     see("Zweites Handy")
     shot("11-geraete-dunkel")
     key(4)
-    scroll_to("Server", exact=True)
     server_version = call("GET", "/health")["version"]
+    scroll_to(server_version, exact=True)  # die Beschriftung allein kann schon am Rand stehen, wenn der Wert noch fehlt
     for version in ("999.0.0", server_version):
         wait(f"Version {version} ist zu sehen", lambda: find(version, exact=True))
     shot("11-version-dunkel")
