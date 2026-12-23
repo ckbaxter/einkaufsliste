@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Offene Artikel werden abgehakt, wenn man irgendwo auf die Zeile tippt, nicht mehr nur aufs Kästchen. Bearbeiten öffnet sich mit langem Drücken auf den Artikel.
+
 ## [0.4.2] - 2026-12-22
 
 - Das Eingabefeld oben zeigt den Text ohne Abschneiden und mittig. Der „+“-Knopf ist etwas kleiner.
