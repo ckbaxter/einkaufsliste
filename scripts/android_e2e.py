@@ -173,6 +173,13 @@ def tap(text, exact=False):
     time.sleep(0.8)
 
 
+def long_press(text, exact=False):
+    """Drückt lang auf einen Text, so wie die App zum Bearbeiten: ein kurzer Tipp würde den Artikel abhaken."""
+    n = wait(f"„{text}“ zum langen Drücken", lambda: find(text, exact))
+    adb("shell", "input", "swipe", str(n["x"]), str(n["y"]), str(n["x"]), str(n["y"]), "800")
+    time.sleep(0.8)
+
+
 def scroll_to(text, exact=False):
     """Nach unten blättern, bis der Text zu sehen ist. Listen zeichnen nur, was auf den Bildschirm passt."""
     for _ in range(8):
@@ -279,7 +286,7 @@ def main():
          lambda: server_items(rewe)["Butter"]["done"] and server_items(aldi)["Butter"]["done"])
 
     print("Bearbeiten")
-    tap("Zwiebeln", exact=True)
+    long_press("Zwiebeln", exact=True)
     see("Artikel bearbeiten")
     shot("06-bearbeiten")
     key(4)

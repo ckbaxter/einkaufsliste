@@ -251,7 +251,8 @@ private fun OpenRow(data: Snapshot, row: Line, section: Category, onCheck: () ->
 ) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .combinedClickable(onClickLabel = "Abhaken", onLongClickLabel = "Bearbeiten", onClick = onCheck, onLongClick = onEdit),
+            .combinedClickable(onClickLabel = "Abhaken", onLongClickLabel = "Bearbeiten", onClick = onCheck, onLongClick = onEdit)
+            .semantics { contentDescription = "${row.product.name} abhaken" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Ohne Klick-Handler ist das Kästchen nur eine Anzeige, die Zeile darum herum nimmt die Eingabe an
