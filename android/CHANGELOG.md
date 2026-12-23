@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
 - Einstellungen: Neuer Abschnitt „Version“ mit der Version der App und des Servers. „Dieses Gerät“ steht jetzt über „Updates“.
 
 ## [1.1.0] - 2026-12-23
