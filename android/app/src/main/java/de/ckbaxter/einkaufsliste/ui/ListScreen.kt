@@ -1,7 +1,9 @@
 package de.ckbaxter.einkaufsliste.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -239,19 +242,25 @@ private fun SectionHeader(category: Category) = Row(
  * Der Hintergrund kommt von der Hauptkategorie [section], damit ein Block auch mit Unterkategorien einfarbig bleibt.
  * Die Unterkategorie steht unter dem Namen, ohne die Zeile höher zu machen: allein etwas kleiner und enger, sonst in
  * der Zeile der Notiz oder neben „auch bei“.
+ * Antippen hakt den Artikel über die ganze Breite ab, langes Drücken öffnet das Bearbeiten. Das Kästchen zeigt nur an.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 private fun OpenRow(data: Snapshot, row: Line, section: Category, onCheck: () -> Unit, onEdit: () -> Unit) = Panel(
     Modifier.padding(bottom = 4.dp), color = tintOf(section.color),
 ) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(false, { onCheck() }, Modifier.size(width = 56.dp, height = 48.dp).semantics { contentDescription = "${row.product.name} abhaken" })
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .combinedClickable(onClickLabel = "Abhaken", onLongClickLabel = "Bearbeiten", onClick = onCheck, onLongClick = onEdit),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Ohne Klick-Handler ist das Kästchen nur eine Anzeige, die Zeile darum herum nimmt die Eingabe an
+        Checkbox(false, null, Modifier.size(width = 56.dp, height = 48.dp).clearAndSetSemantics {})
         val sub = row.category.takeIf { it.parentId != null }?.let { "${it.icon} ${it.name}" }
         val note = row.item.note
         val compact = sub != null && note == null && row.alsoIn.isEmpty()
         Column(
-            Modifier.weight(1f).fillMaxHeight().clickable(onClickLabel = "Bearbeiten", onClick = onEdit).padding(end = 12.dp),
+            Modifier.weight(1f).fillMaxHeight().padding(end = 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 2.dp),
         ) {
             // 22 + 14 sp ergeben genau die 36 dp einer Zeile mit Unterkategorie und passen in die 48 dp
