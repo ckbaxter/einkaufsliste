@@ -64,7 +64,7 @@ jobs:
           cache-disabled: true # signierte Builds nehmen nichts aus dem Cache anderer Läufe
 
       - name: Tests ausführen
-        run: gradle -p android testDebugUnitTest --stacktrace
+        run: scripts/gradle_retry.sh -p android testDebugUnitTest --stacktrace
 
       # Erst nach den Tests, damit der Schlüssel so kurz wie möglich auf dem Runner liegt
       - name: Keystore bereitstellen
@@ -84,7 +84,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: >
-          gradle -p android assembleRelease --stacktrace
+          scripts/gradle_retry.sh -p android assembleRelease --stacktrace
           -PappVersion=${{ steps.ver.outputs.version }}
           -PappVersionCode=${{ steps.ver.outputs.code }}
 
