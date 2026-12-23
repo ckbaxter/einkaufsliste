@@ -99,7 +99,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     }
 
     Screen(
-        app, store.name, status = true,
+        app, store.name, status = true, symbol = { StoreTile(store, 32) },
         actions = {
             IconButton({ app.open("suche") }) { Icon(Icons.Filled.Search, "Suchen") }
             IconButton({ menu = true }) { Icon(Icons.Filled.MoreVert, "Mehr") }

@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
@@ -62,7 +63,7 @@ fun Throwable.userMessage(): String = when {
     else -> "Keine Verbindung zum Server. Diese Änderung geht nur online."
 }
 
-/** Bildschirm mit Titelzeile. [subtitle] steht klein darunter, [status] zeigt zusätzlich den Abgleich. */
+/** Bildschirm mit Titelzeile. [status] zeigt darunter den Abgleich, [symbol] steht links vom Titel (höchstens 40 dp hoch). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Screen(
@@ -70,6 +71,7 @@ fun Screen(
     title: String,
     status: Boolean = false,
     back: Boolean = true,
+    symbol: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     fab: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -77,9 +79,12 @@ fun Screen(
     topBar = {
         TopAppBar(
             title = {
-                Column {
-                    Text(title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                    if (status) StatusLine(app)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    symbol?.let { Box(Modifier.clearAndSetSemantics {}) { it() } } // nur Schmuck, der Name steht daneben
+                    Column(Modifier.weight(1f)) {
+                        Text(title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+                        if (status) StatusLine(app)
+                    }
                 }
             },
             navigationIcon = {

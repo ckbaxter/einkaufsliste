@@ -231,6 +231,7 @@ function render() {
   }, storeTile(s), el("span", { className: "store-label" }, s.name),
   el("span", { className: "count" }, `${openCount(snap, s.id)} offen`))));
 
+  $("store-symbol").replaceChildren(...(store ? [storeTile(store)] : []));
   $("store-name").textContent = store?.name ?? "Noch kein Laden";
   $("edit-store").hidden = $("entry").hidden = !store;
   if (store) {
