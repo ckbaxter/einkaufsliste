@@ -1,31 +1,92 @@
 # Einkaufsliste
 
-Gemeinsame Einkaufslisten für einen Haushalt: je Laden eine Liste, mehrere Handys gleichzeitig, auch ohne Empfang im Laden. Der Server läuft als Docker-Container im Heimnetz, die App ist für Android ab Version 16 und liegt als APK unter [Releases](https://github.com/ckbaxter/einkaufsliste/releases). Zum Eintragen am iPad gibt es eine einfache Weboberfläche. [Frostock](https://github.com/ckbaxter/frostock) kann entnommene oder gelöschte Artikel direkt auf eine Liste setzen.
+Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine Liste, auf mehreren Handys, auch ohne Empfang.
 
-| Dokument | Inhalt |
-|---|---|
-| [`docs/plan.md`](docs/plan.md) | Umfang, Aufbau, Härtung, Phasen |
-| [`docs/api.md`](docs/api.md) | Datenmodell und Schnittstelle |
-| [`docs/release.md`](docs/release.md) | Android-Schlüssel, Betrieb, iPad einrichten, Frostock anbinden, Releases |
-| [`CHANGELOG.md`](CHANGELOG.md), [`android/CHANGELOG.md`](android/CHANGELOG.md) | Änderungen am Server und an der App |
+![Server](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fckbaxter%2Feinkaufsliste%2Fmain%2FVERSION&search=%5B0-9.%5D%2B&label=Server&prefix=v&color=blue)
+![Android](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fckbaxter%2Feinkaufsliste%2Fmain%2Fandroid%2FCHANGELOG.md&search=%23%23%20%5C%5B%28%5B0-9.%5D%2B%29%5C%5D&replace=%241&label=Android&prefix=v&color=blue)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
+![Lizenz](https://img.shields.io/badge/Lizenz-MIT-green)
+![Entwickelt mit Claude](https://img.shields.io/badge/Entwickelt%20mit-Claude%20(Anthropic)-blueviolet)
 
-## Befehle
+## Screenshots
 
+**Android-App**
+
+<img src="docs/screenshots/liste-android.png" alt="Einkaufsliste in der Android-App" width="300">
+
+**Weboberfläche (iPad, Browser)**
+
+![Einkaufsliste in der Weboberfläche](docs/screenshots/liste-weboberflaeche.png)
+
+*Alle Daten sind erfunden. Die Android-Ansicht ist aus dem Quellcode nachgebaut und kein Gerätefoto.*
+
+## Funktionen
+
+- Eine Liste je Laden, mit Farbe und auf Wunsch mit Logo
+- Änderungen erscheinen live auf allen gekoppelten Geräten
+- Abhaken ohne Empfang, der Abgleich folgt später (Android-App)
+- Mengen direkt bei der Eingabe, z. B. „Milch 2 l“
+- Automatischer Vorschlag der Kategorie, Sortierung nach der Gangfolge des Ladens
+- Ein Artikel auf mehreren Listen gleichzeitig
+- „Zuletzt abgehakt“ zum erneuten Eintragen
+- Weboberfläche zum Eintragen, Ändern und Löschen am iPad
+- [Frostock](https://github.com/ckbaxter/frostock) kann entnommene oder gelöschte Artikel auf eine Liste setzen
+
+## Schnellstart
+
+Voraussetzungen:
+
+- Server: Docker mit Compose, `git`, `make`
+- App: Android ab Version 16
+- Reverse-Proxy mit HTTPS (ohne HTTPS funktioniert die Anmeldung nicht)
+
+Server auf dem Docker-Host starten:
+
+```bash
+git clone https://github.com/ckbaxter/einkaufsliste.git
+cd einkaufsliste
+mkdir -p data && sudo chown -R 10001:10001 data   # Container läuft als Benutzer 10001, sonst startet er nicht
+cp .env.example .env   # Einstellungen, siehe „Konfiguration“; die Standardwerte genügen zum Start
+make deploy
+docker logs einkaufsliste   # zeigt den Kopplungscode
 ```
-make help                      Alle Ziele anzeigen
-make deploy                    Neues Server-Image holen und Container neu starten (auf dem Docker-Host)
-make new-code                  Kopplungscode für ein Handy erzeugen
-make frostock-token            Token für Frostock erzeugen
-make release V=X.Y.Z           Server-Release: Image und GitHub-Release entstehen in GitHub Actions
-make android-release V=X.Y.Z   App-Release: signierte APK entsteht in GitHub Actions
+
+Danach:
+
+1. Im HTTPS-Proxy einen Host auf Port 8081 leiten. `/api/v1/events` darf nicht gepuffert werden und muss mindestens 60 Sekunden offen bleiben können.
+2. Für Android die APK unter [Releases](https://github.com/ckbaxter/einkaufsliste/releases) laden, installieren, HTTPS-Adresse und Code eingeben.
+3. Am iPad die HTTPS-Adresse in Safari öffnen, über „Teilen“ zum Home-Bildschirm hinzufügen und dort koppeln.
+
+Der Code gilt 5 Minuten. Ein neuer Code für weitere Geräte:
+
+```bash
+make new-code
 ```
 
-## Entwicklung
+## Konfiguration
 
-- `pip install -r requirements-dev.txt`, dann `make test`: Server-Tests
-- `make run`: Server lokal ohne Docker starten (Port 8080, Daten in `./data`)
-- `make test-web`: Weboberfläche (`web/`) in WebKit gegen einen echten Server durchspielen
-- App: `gradle -p android testDebugUnitTest` (braucht das Android-SDK). GitHub Actions spielt die Release-Variante bei jedem Pull Request an App oder Server außerdem in einem Emulator gegen einen echten Server durch (`scripts/android_e2e.py`).
+Die Einstellungen stehen in der Datei `.env` im Projektordner, Vorlage ist `.env.example`. Die Datei bleibt lokal und wird nicht committet. Änderungen wirken nach `make deploy`.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `EINKAUFSLISTE_PORT` | `8081` | Port auf dem Docker-Host |
+| `HOST_BIND` | leer | `127.0.0.1`, wenn der HTTPS-Proxy direkt auf dem Docker-Host läuft: Der Port ist dann nur über den Proxy erreichbar. Sonst leer lassen. |
+| `TZ` | `Europe/Berlin` | Zeitzone für die Zeitstempel im Log |
+| `EINKAUFSLISTE_IMAGE` | `ghcr.io/ckbaxter/einkaufsliste` | Image für `make deploy` |
+| `EINKAUFSLISTE_IMAGE_TAG` | `latest` | Version des Images |
+
+## Aktualisieren und Sichern
+
+Server und Weboberfläche im Projektordner aktualisieren:
+
+```bash
+git pull --ff-only
+make deploy
+```
+
+Die Android-App findet neue Versionen über die GitHub-Releases, zu sehen unter Einstellungen → Updates.
+
+Alle Daten liegen im Ordner `data/`. Für ein Backup diesen Ordner kopieren, am besten bei gestopptem Container.
 
 ## Lizenz
 
