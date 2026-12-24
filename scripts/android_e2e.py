@@ -449,6 +449,18 @@ def main():
     shot("12-app-symbol")
     hide_keyboard()
 
+    print("Text aus einer anderen App teilen")
+    text = "Zutaten:\n500 g Hackfleisch\n2 EL Honig\nZubereitung: 40 Minuten"
+    adb("shell", f"am start -W -n {APP}/.MainActivity -a android.intent.action.SEND -t text/plain "
+                 f"--es android.intent.extra.TEXT '{text}'")
+    see("Artikel übernehmen")
+    see("2 von 3 ausgewählt")
+    shot("12-teilen")
+    tap("2 Artikel auf Aldi setzen", exact=True)
+    wait("Die Artikel kommen mit Menge bei Aldi an",
+         lambda: [server_items(aldi).get(n, {}).get("quantity") for n in ("Hackfleisch", "Honig")] == ["500 g", "2 EL"])
+    see("Artikel eintippen")
+
     print("Unterkategorie macht die Zeile nicht höher")
     key(4)
     metro = call("POST", "/stores", {"name": "Metro", "color": "#2E7D5B", "sortOrder": 3})

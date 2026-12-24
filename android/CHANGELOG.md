@@ -8,6 +8,7 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 - Der Bildschirm bleibt an, solange eine Liste offen ist. Abschaltbar unter Einstellungen → Beim Einkaufen.
 - Artikel in einen anderen Laden verschieben: lange drücken und den Laden wählen. Menge und Notiz ziehen mit um. Geht auch offline.
 - App-Symbol lange drücken zeigt die drei zuletzt genutzten Läden. Antippen öffnet die Liste mit offener Tastatur.
+- Text aus anderen Apps mit der Einkaufsliste teilen, z. B. die Zutaten eines Rezepts: Jede Zeile wird ein Artikel mit Menge, vor dem Eintragen lässt sich auswählen und ändern.
 
 ## [1.3.2] - 2026-12-23
 

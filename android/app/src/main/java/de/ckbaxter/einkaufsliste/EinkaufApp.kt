@@ -17,7 +17,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import java.util.UUID
 import java.util.concurrent.TimeUnit
+
+/** Text, den eine andere App mit der Einkaufsliste geteilt hat. [shown]: Die Seite dazu ging schon auf. */
+class SharedText(val text: String) {
+    val id: String = UUID.randomUUID().toString()
+    var shown = false
+}
 
 /** Hält die gemeinsamen Objekte der App. Eine Instanz pro Prozess. */
 class EinkaufApp : Application() {
@@ -58,6 +65,8 @@ class Container(private val app: Application) {
 
     /** Laden, dessen Liste nach dem Start über das App-Symbol aufgehen soll. */
     var startStore by mutableStateOf<String?>(null)
+
+    var shared by mutableStateOf<SharedText?>(null)
 
     /** Laden, in dessen Liste das Eingabefeld samt Tastatur aufgehen soll. */
     var typeInto by mutableStateOf<String?>(null)
@@ -106,6 +115,7 @@ class Container(private val app: Application) {
         prefs.lastStore = null
         prefs.forgetRecentStores()
         startStore = null
+        shared = null
         typeInto = null
         repo.wipe()
         setupNotice = notice

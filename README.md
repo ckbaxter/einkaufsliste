@@ -29,6 +29,7 @@ Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine L
 - Automatischer Vorschlag der Kategorie, Sortierung nach der Gangfolge des Ladens
 - Ein Artikel auf mehreren Listen gleichzeitig
 - „Zuletzt abgehakt“ zum erneuten Eintragen
+- Artikel in einen anderen Laden verschieben, Zutaten aus anderen Apps per „Teilen“ übernehmen (Android-App)
 - Weboberfläche zum Eintragen, Ändern und Löschen am iPad
 - [Frostock](https://github.com/ckbaxter/frostock) kann entnommene oder gelöschte Artikel auf eine Liste setzen
 

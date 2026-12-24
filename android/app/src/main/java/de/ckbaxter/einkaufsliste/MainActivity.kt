@@ -40,7 +40,12 @@ class MainActivity : ComponentActivity() {
     /** Aus der Übersicht der zuletzt genutzten Apps kommt der alte Auftrag noch einmal, er ist aber schon erledigt. */
     private fun handle(intent: Intent) {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        intent.getStringExtra(EXTRA_STORE)?.let { (application as EinkaufApp).container.startStore = it }
+        val container = (application as EinkaufApp).container
+        if (intent.action == Intent.ACTION_SEND) {
+            intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { container.shared = SharedText(it.toString()) }
+        } else {
+            intent.getStringExtra(EXTRA_STORE)?.let { container.startStore = it }
+        }
     }
 
     companion object {
