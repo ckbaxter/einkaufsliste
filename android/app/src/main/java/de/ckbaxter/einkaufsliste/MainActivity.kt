@@ -1,5 +1,6 @@
 package de.ckbaxter.einkaufsliste
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,6 +16,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val container = (application as EinkaufApp).container
+        if (savedInstanceState == null) handle(intent)
         setContent {
             val dark = when (container.prefs.theme) {
                 "hell" -> false
@@ -27,5 +29,21 @@ class MainActivity : ComponentActivity() {
             }
             AppTheme(dark) { AppRoot(container) }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handle(intent)
+    }
+
+    /** Aus der Übersicht der zuletzt genutzten Apps kommt der alte Auftrag noch einmal, er ist aber schon erledigt. */
+    private fun handle(intent: Intent) {
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.getStringExtra(EXTRA_STORE)?.let { (application as EinkaufApp).container.startStore = it }
+    }
+
+    companion object {
+        const val EXTRA_STORE = "store"
     }
 }

@@ -30,6 +30,11 @@ class AppScope(
         stack.value += route
     }
 
+    /** Öffnet die Liste eines Ladens, egal wo man gerade ist. Zurück führt zur Übersicht. */
+    fun openList(storeId: String) {
+        stack.value = listOf("stores", "list/$storeId")
+    }
+
     fun back() {
         if (stack.value.size > 1) stack.value = stack.value.dropLast(1)
     }
@@ -78,6 +83,14 @@ private fun Main(c: Container) {
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) { c.repo.messages.flowWithLifecycle(lifecycle).collect { app.notify(it) } }
+    LaunchedEffect(c.startStore) {
+        val id = c.startStore ?: return@LaunchedEffect
+        if (id in c.repo.view.value.data.stores) {
+            app.openList(id)
+            c.typeInto = id
+        }
+        c.startStore = null
+    }
     UpdateHost()
     BackHandler(enabled = stack.value.size > 1) { app.back() }
 

@@ -30,6 +30,10 @@ fun alphabeticalSubs(categories: Collection<Category>, parentId: String): List<C
 
 fun Snapshot.storeList(): List<Store> = stores.values.sortedWith(compareBy({ it.sortOrder }, { it.name.lowercase() }))
 
+/** Läden für das lange Drücken auf das App-Symbol: die zuletzt genutzten, dann die übrigen in ihrer Reihenfolge. */
+fun Snapshot.quickStores(recent: List<String>, limit: Int = 3): List<Store> =
+    (recent.mapNotNull { stores[it] } + storeList()).distinctBy { it.id }.take(limit)
+
 fun Snapshot.mainCategory(category: Category): Category = category.parentId?.let { categories[it] } ?: category
 
 fun Snapshot.row(item: Item): Line? {

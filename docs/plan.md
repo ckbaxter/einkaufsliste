@@ -11,12 +11,14 @@ Stand 23.12.2026: App 1.0.0, Server mit Weboberfläche 0.1.0. Beide haben eigene
 - Logo je Laden: von der Webseite des Ladens geholt oder ein eigenes Bild, auch offline zu sehen. Ohne Logo steht dort der Anfangsbuchstabe
 - Kategorien mit Symbol und Unterkategorien, 28 vorgegeben, frei änderbar. Die App schlägt für neue Artikel eine vor und merkt sich Korrekturen
 - Gangfolge: Reihenfolge der Kategorien je Laden, auf jedem Handy eigen, auf Wunsch für alle übernommen
-- Abhaken durch Antippen der ganzen Zeile, Bearbeiten (Name, Menge, Notiz, Kategorie) durch langes Drücken. Eine Notiz wird gespeichert, sobald das Feld verlassen wird
+- Abhaken durch Antippen der ganzen Zeile, danach kurz „Rückgängig“. Bearbeiten (Name, Menge, Notiz, Kategorie) und in einen anderen Laden verschieben durch langes Drücken. Eine Notiz wird gespeichert, sobald das Feld verlassen wird
 - Steht ein Artikel auf mehreren Listen, fragt die App beim Abhaken, ob er dort auch abgehakt werden soll. Einstellbar: immer fragen, immer überall, nie
 - „Zuletzt abgehakt“ mit + zum Wiederhinzufügen
 - Suche in Artikelnamen und Notizen aller Läden, auch offline
 - Offline lesen, hinzufügen, ändern und abhaken. Änderungen warten und werden gesendet, sobald der Server erreichbar ist, auch wenn die App geschlossen ist
 - Sichtbar, wann zuletzt aktualisiert wurde. Ab 10 Minuten steht „evtl. veraltet“ dabei
+- Der Bildschirm bleibt an, solange eine Liste offen ist (abschaltbar)
+- Langes Drücken auf das App-Symbol: die drei zuletzt genutzten Läden, sie öffnen die Liste mit offener Tastatur
 - Design hell, dunkel oder automatisch
 - Geräte von jedem Handy aus sperren, Token laufen nicht ab
 - Export als JSON

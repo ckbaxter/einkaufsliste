@@ -9,6 +9,7 @@ import de.ckbaxter.einkaufsliste.data.Logos
 import de.ckbaxter.einkaufsliste.data.Prefs
 import de.ckbaxter.einkaufsliste.data.Repository
 import de.ckbaxter.einkaufsliste.data.SendJob
+import de.ckbaxter.einkaufsliste.data.Shortcuts
 import de.ckbaxter.einkaufsliste.data.SyncEngine
 import de.ckbaxter.einkaufsliste.data.Updater
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +51,16 @@ class Container(private val app: Application) {
     val logos = Logos(api, repo, app.filesDir.resolve("logos"), scope)
     val sync = SyncEngine(api, repo, scope)
     val updater = Updater(app, prefs, client.newBuilder().followRedirects(true).build())
+
+    init {
+        Shortcuts(app, repo, logos, prefs, scope)
+    }
+
+    /** Laden, dessen Liste nach dem Start über das App-Symbol aufgehen soll. */
+    var startStore by mutableStateOf<String?>(null)
+
+    /** Laden, in dessen Liste das Eingabefeld samt Tastatur aufgehen soll. */
+    var typeInto by mutableStateOf<String?>(null)
 
     var paired by mutableStateOf(prefs.token != null && prefs.serverUrl != null)
         private set
@@ -93,6 +104,9 @@ class Container(private val app: Application) {
         sync.stop()
         prefs.token = null
         prefs.lastStore = null
+        prefs.forgetRecentStores()
+        startStore = null
+        typeInto = null
         repo.wipe()
         setupNotice = notice
         paired = false

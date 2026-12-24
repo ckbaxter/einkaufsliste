@@ -20,6 +20,7 @@ sealed interface Op {
         val name: String,
         val quantity: String? = null,
         val categoryId: String? = null,
+        val note: String? = null,
     ) : Op
 
     @Serializable
@@ -42,6 +43,25 @@ sealed interface Op {
     @Serializable
     @SerialName("remove")
     data class Remove(override val itemId: String, val version: Int) : Op
+
+    /**
+     * Eintrag auf die Liste eines anderen Ladens setzen und hier wegnehmen. Eine einzige Änderung, damit der Artikel
+     * hier stehen bleibt, wenn der Server ihn dort nicht annimmt. [newItemId]: ID des Eintrags im anderen Laden.
+     */
+    @Serializable
+    @SerialName("move")
+    data class Move(
+        override val itemId: String,
+        val version: Int,
+        val newItemId: String,
+        val storeId: String,
+        val name: String,
+        val quantity: String? = null,
+        val note: String? = null,
+        val categoryId: String? = null,
+    ) : Op {
+        val add get() = Add(newItemId, storeId, name, quantity, categoryId, note)
+    }
 }
 
 fun Op.withItemId(id: String): Op = when (this) {
@@ -49,6 +69,7 @@ fun Op.withItemId(id: String): Op = when (this) {
     is Op.SetDone -> copy(itemId = id)
     is Op.Edit -> copy(itemId = id)
     is Op.Remove -> copy(itemId = id)
+    is Op.Move -> copy(itemId = id)
 }
 
 /** Der Stand, den der Nutzer sieht: Kopie des Servers mit den wartenden Änderungen darüber. */
@@ -59,6 +80,7 @@ private fun Snapshot.apply(op: Op): Snapshot = when (op) {
     is Op.SetDone -> change(op.itemId) { it.copy(done = op.done, doneAt = op.at.takeIf { op.done }) }
     is Op.Remove -> copy(items = items - op.itemId)
     is Op.Edit -> edit(op)
+    is Op.Move -> if (op.storeId in stores) copy(items = items - op.itemId).add(op.add) else this
 }
 
 private fun Snapshot.change(itemId: String, block: (Item) -> Item): Snapshot {
@@ -71,8 +93,9 @@ private fun Snapshot.add(op: Op.Add): Snapshot {
     val (state, product) = withProduct(op.name, op.categoryId, fallbackCategory = null) ?: return this
     val existing = state.items.values.firstOrNull { it.storeId == op.storeId && it.productId == product.id }
     // Wie am Server: Ein abgehakter Artikel beginnt ohne die Menge vom letzten Mal
-    val item = existing?.copy(done = false, doneAt = null, quantity = op.quantity ?: existing.quantity.takeIf { !existing.done })
-        ?: Item(op.itemId, op.storeId, product.id, op.quantity, version = 0)
+    val item = existing?.copy(
+        done = false, doneAt = null, quantity = op.quantity ?: existing.quantity.takeIf { !existing.done }, note = op.note ?: existing.note,
+    ) ?: Item(op.itemId, op.storeId, product.id, op.quantity, op.note, version = 0)
     return state.copy(items = state.items + (item.id to item))
 }
 

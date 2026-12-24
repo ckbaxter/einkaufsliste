@@ -9,6 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -89,6 +92,15 @@ class Prefs(context: Context) {
             sp.edit { putString("duplicates", value) }
         }
 
+    /** Den Bildschirm anlassen, solange eine Liste offen ist. */
+    private var keepScreenOnState by mutableStateOf(sp.getBoolean("keep_screen_on", true))
+    var keepScreenOn: Boolean
+        get() = keepScreenOnState
+        set(value) {
+            keepScreenOnState = value
+            sp.edit { putBoolean("keep_screen_on", value) }
+        }
+
     /** Eigene Gangfolge je Laden (Laden-ID → Kategorie-IDs). Fehlt ein Laden, gilt die gemeinsame. */
     private var walkOrdersState by mutableStateOf(
         sp.getString("walk_orders", null)
@@ -105,6 +117,19 @@ class Prefs(context: Context) {
     var lastStore: String?
         get() = sp.getString("last_store", null)
         set(value) = sp.edit { putString("last_store", value) }
+
+    /** Zuletzt geöffnete Listen (Laden-IDs, neueste zuerst) für das lange Drücken auf das App-Symbol. */
+    private val _recentStores = MutableStateFlow(sp.getString("recent_stores", null)?.split(' ').orEmpty())
+    val recentStores: StateFlow<List<String>> = _recentStores.asStateFlow()
+
+    fun openedStore(id: String) = saveRecent((listOf(id) + _recentStores.value).distinct().take(10))
+
+    fun forgetRecentStores() = saveRecent(emptyList())
+
+    private fun saveRecent(ids: List<String>) {
+        _recentStores.value = ids
+        sp.edit { putString("recent_stores", ids.joinToString(" ").ifEmpty { null }) }
+    }
 
     /** Beim Start einmal am Tag auf GitHub nach einer neuen App-Version suchen. */
     var autoUpdateCheck: Boolean
