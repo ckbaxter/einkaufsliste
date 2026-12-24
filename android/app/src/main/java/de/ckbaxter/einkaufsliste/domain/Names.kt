@@ -44,20 +44,36 @@ private const val UNITS =
     "g|kg|mg|ml|cl|l|liter|stk|stück|st|pck|pkg|packung|packungen|päckchen|dose|dosen|flasche|flaschen|" +
         "glas|gläser|kiste|kisten|kasten|kästen|bund|becher|beutel|tüte|tüten|rolle|rollen|x|mal"
 private const val NUMBER = "\\d{1,4}(?:[.,]\\d{1,2})?"
-private val LEADING = Regex("^($NUMBER)\\s*(?:($UNITS)\\s)?\\s*(\\D.*)$", RegexOption.IGNORE_CASE)
-private val TRAILING = Regex("^(.*\\D)\\s($NUMBER)\\s*($UNITS)$", RegexOption.IGNORE_CASE)
+
+private class Patterns(units: String) {
+    val leading = Regex("^($NUMBER)\\s*(?:($units)\\s)?\\s*(\\D.*)$", RegexOption.IGNORE_CASE)
+    val trailing = Regex("^(.*\\D)\\s($NUMBER)\\s*($units)$", RegexOption.IGNORE_CASE)
+}
+
+private val TYPED = Patterns(UNITS)
+
+// Nur für geteilte Texte: Beim Eintippen rechnet die Weboberfläche genauso und kennt diese Einheiten nicht
+private val RECIPE = Patterns(
+    "$UNITS|el|tl|esslöffel|teelöffel|prise|prisen|msp|zehe|zehen|scheibe|scheiben|stange|stangen|zweig|zweige|" +
+        "blatt|blätter|handvoll|würfel|tasse|tassen|knolle|knollen|kopf|köpfe",
+)
 
 /**
  * Trennt eine eingetippte Menge vom Namen: „2 Paprika“, „500 g Hack“, „Milch 1,5 l“.
  * „Milch 3,5%“ und „7up“ bleiben ganz, weil dort keine Menge gemeint ist.
  */
-fun parseEntry(text: String): Entry {
+fun parseEntry(text: String): Entry = parse(text, TYPED)
+
+/** Wie [parseEntry], kennt aber auch die Einheiten aus Rezepten: „2 EL Öl“, „1 Prise Salz“. */
+fun parseIngredient(text: String): Entry = parse(text, RECIPE)
+
+private fun parse(text: String, patterns: Patterns): Entry {
     val clean = cleanName(text)
-    TRAILING.matchEntire(clean)?.let { m ->
+    patterns.trailing.matchEntire(clean)?.let { m ->
         val (name, number, unit) = m.destructured
         return Entry(name.trim(), quantityOf(number, unit))
     }
-    LEADING.matchEntire(clean)?.let { m ->
+    patterns.leading.matchEntire(clean)?.let { m ->
         val (number, unit, name) = m.destructured
         val separated = unit.isNotEmpty() || clean.getOrNull(number.length) == ' '
         if (separated && name.first().isLetter()) return Entry(name.trim(), quantityOf(number, unit))

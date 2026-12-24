@@ -35,6 +35,11 @@ class AppScope(
         stack.value = listOf("stores", "list/$storeId")
     }
 
+    /** Öffnet die Seite für den gerade geteilten Text, höchstens einmal. */
+    fun openShared() {
+        stack.value = stack.value - "teilen" + "teilen"
+    }
+
     fun back() {
         if (stack.value.size > 1) stack.value = stack.value.dropLast(1)
     }
@@ -91,6 +96,11 @@ private fun Main(c: Container) {
         }
         c.startStore = null
     }
+    LaunchedEffect(c.shared) {
+        val shared = c.shared ?: return@LaunchedEffect
+        if (!shared.shown) app.openShared()
+        shared.shown = true
+    }
     UpdateHost()
     BackHandler(enabled = stack.value.size > 1) { app.back() }
 
@@ -107,6 +117,11 @@ private fun Main(c: Container) {
             "categories" -> CategoriesScreen(app, data)
             "products" -> ProductsScreen(app, data)
             "devices" -> DevicesScreen(app)
+            "teilen" -> {
+                // Nach einem Neustart durch Android ist der Text weg
+                val shared = c.shared
+                if (shared != null) ShareScreen(app, data, shared) else LaunchedEffect(Unit) { app.back() }
+            }
             "suche" -> SearchScreen(app, data)
             else -> StoresScreen(app, data)
         }

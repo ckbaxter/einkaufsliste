@@ -19,6 +19,7 @@ Stand 23.12.2026: App 1.0.0, Server mit Weboberfläche 0.1.0. Beide haben eigene
 - Sichtbar, wann zuletzt aktualisiert wurde. Ab 10 Minuten steht „evtl. veraltet“ dabei
 - Der Bildschirm bleibt an, solange eine Liste offen ist (abschaltbar)
 - Langes Drücken auf das App-Symbol: die drei zuletzt genutzten Läden, sie öffnen die Liste mit offener Tastatur
+- Geteilten Text aus anderen Apps übernehmen, eine Zeile je Artikel mit Menge und Auswahl vor dem Eintragen
 - Design hell, dunkel oder automatisch
 - Geräte von jedem Handy aus sperren, Token laufen nicht ab
 - Export als JSON
