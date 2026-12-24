@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
 - Nach dem Abhaken lässt sich der letzte Artikel über „Rückgängig“ unten zurückholen, auch auf allen Listen, auf denen er mit abgehakt wurde.
 - Der Bildschirm bleibt an, solange eine Liste offen ist. Abschaltbar unter Einstellungen → Beim Einkaufen.
 - Artikel in einen anderen Laden verschieben: lange drücken und den Laden wählen. Menge und Notiz ziehen mit um. Geht auch offline.
