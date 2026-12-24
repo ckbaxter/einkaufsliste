@@ -60,6 +60,14 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
             Choice(listOf("system" to "Automatisch", "hell" to "Hell", "dunkel" to "Dunkel"), prefs.theme) { prefs.theme = it }
             Hint("Automatisch folgt der Einstellung deines Handys.")
 
+            Heading("Beim Einkaufen")
+            Panel {
+                SwitchRow(
+                    "Bildschirm anlassen", "Solange eine Liste offen ist, geht das Handy nicht von selbst aus. Gilt nur auf diesem Handy.",
+                    prefs.keepScreenOn,
+                ) { prefs.keepScreenOn = it }
+            }
+
             Heading("Artikel steht auf mehreren Listen")
             Choice(listOf("ask" to "Fragen", "all" to "Überall", "never" to "Nur hier"), prefs.duplicates) { prefs.duplicates = it }
             Hint(

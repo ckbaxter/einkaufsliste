@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import de.ckbaxter.einkaufsliste.domain.*
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,7 +56,8 @@ private fun SheetWithFooter(
     }
 }
 
-/** Eintrag bearbeiten: Name, Menge, Notiz und Kategorie. Geht auch offline. */
+/** Eintrag bearbeiten: Name, Menge, Notiz, Laden und Kategorie. Geht auch offline. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
     val item = row.item
@@ -65,6 +67,7 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
     var savedNote by remember { mutableStateOf(item.note.orEmpty()) }
     var noteFocused by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf(row.category) }
+    var storeId by remember { mutableStateOf(item.storeId) }
     val focus = LocalFocusManager.current
 
     // Die Notiz wird gespeichert, sobald das Feld verlassen wird (auch über „Fertig“ der Tastatur).
@@ -76,8 +79,25 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
     }
 
     val product = data.productByName(nameKey(name))
-    val taken = product != null && product.id != row.product.id &&
+    val target = data.stores[storeId]?.takeIf { it.id != item.storeId } // anderer Laden: verschieben
+    val taken = target == null && product != null && product.id != row.product.id &&
         data.items.values.any { it.storeId == item.storeId && it.productId == product.id }
+    val alreadyThere = target != null && product != null &&
+        data.items.values.any { it.storeId == target.id && it.productId == product.id && !it.done }
+
+    fun move(to: Store) {
+        savedNote = note.trim() // zieht mit um, das Feld muss sie nicht mehr selbst speichern
+        app.c.repo.change(
+            Op.Move(
+                item.id, item.version, UUID.randomUUID().toString(), to.id, cleanName(name),
+                quantity = quantity.trim().ifEmpty { null },
+                note = note.trim().ifEmpty { null },
+                // Ein bekannter Artikel behält seine Kategorie, wenn sie hier niemand geändert hat
+                categoryId = category.id.takeIf { it != row.category.id || product == null },
+            ),
+        )
+        app.notify("${cleanName(name)} steht jetzt auf der Liste ${to.name}.")
+    }
 
     SheetWithFooter(onDismiss, footer = {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -85,7 +105,12 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
                 app.c.repo.change(Op.Remove(item.id, item.version))
                 onDismiss()
             }, Modifier.weight(1f)) { Text("Entfernen") }
-            Button({
+            if (target != null) {
+                Button({
+                    move(target)
+                    onDismiss()
+                }, Modifier.weight(1f), enabled = name.isNotBlank() && !alreadyThere) { Text("Verschieben") }
+            } else Button({
                 val edit = Op.Edit(
                     item.id, item.version, item,
                     name = cleanName(name).takeIf { nameKey(it) != nameKey(row.product.name) },
@@ -116,6 +141,19 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
                 keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
             )
         }
+        if (data.stores.size > 1) {
+            Text("Laden", style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                data.storeList().forEach { FilterChip(it.id == storeId, { storeId = it.id }, { Text(it.name) }) }
+            }
+            if (target != null) {
+                val from = data.stores[item.storeId]?.name.orEmpty()
+                Hint(
+                    if (alreadyThere) "Steht bei ${target.name} schon auf der Liste. Willst du ihn hier nicht mehr, wähle „Entfernen“."
+                    else "Wird von $from zu ${target.name} verschoben. Menge und Notiz ziehen mit um.",
+                )
+            }
+        }
         CategoryPicker(data, category) { category = it }
         Hint("Die Kategorie gilt für diesen Artikel in allen Läden.")
     }
@@ -142,9 +180,13 @@ fun CategoryPicker(data: Snapshot, selected: Category, onSelect: (Category) -> U
     }
 }
 
-/** Der Artikel ist hier schon abgehakt und steht noch auf anderen Listen: dort auch abhaken? */
+/**
+ * Der Artikel ist hier schon abgehakt und steht noch auf anderen Listen: dort auch abhaken?
+ * [onClose] bekommt die Einträge, die dabei zusätzlich abgehakt wurden.
+ */
 @Composable
-fun DuplicateSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
+fun DuplicateSheet(app: AppScope, data: Snapshot, row: Line, onClose: (List<Item>) -> Unit) {
+    val onDismiss = { onClose(emptyList()) }
     val repo = app.c.repo
     // Immer den aktuellen Stand nehmen: Jemand anderes kann inzwischen auch abgehakt haben
     val others = row.alsoIn.mapNotNull { data.items[it.id] }.filter { !it.done }
@@ -177,8 +219,9 @@ fun DuplicateSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Un
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onDismiss, Modifier.weight(1f)) { Text("Nur hier") }
             Button({
-                repo.change(*others.filter { it.id in chosen }.map { repo.setDone(it, true) }.toTypedArray())
-                onDismiss()
+                val also = others.filter { it.id in chosen }
+                repo.change(*also.map { repo.setDone(it, true) }.toTypedArray())
+                onClose(also)
             }, Modifier.weight(1f), enabled = others.any { it.id in chosen }) { Text("Auch abhaken") }
         }
         Hint("Immer überall oder nie abhaken: in den Einstellungen festlegen.")

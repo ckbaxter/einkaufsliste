@@ -25,6 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -52,7 +57,29 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf<Line?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
-    LaunchedEffect(store.id) { app.c.prefs.lastStore = store.id }
+    LaunchedEffect(store.id) {
+        app.c.prefs.lastStore = store.id
+        app.c.prefs.openedStore(store.id)
+    }
+
+    val window = LocalView.current
+    if (app.c.prefs.keepScreenOn) {
+        DisposableEffect(window) {
+            window.keepScreenOn = true
+            onDispose { window.keepScreenOn = false }
+        }
+    }
+
+    // Über das App-Symbol geöffnet: gleich lostippen. Die Tastatur erscheint erst, wenn das Fenster den Fokus hat.
+    val entryFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(app.c.typeInto, windowFocused) {
+        if (app.c.typeInto != store.id || !windowFocused) return@LaunchedEffect
+        entryFocus.requestFocus()
+        keyboard?.show()
+        app.c.typeInto = null
+    }
 
     val sections = data.sections(store.id, app.c.prefs.walkOrders[store.id] ?: store.categoryOrder)
     val recent = data.recentlyDone(store.id)
@@ -87,15 +114,26 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         }
     }
 
+    /** Meldung nach dem Abhaken. „Rückgängig“ öffnet alles wieder, was damit abgehakt wurde. */
+    fun offerUndo(row: Line, others: List<Item>) {
+        val also = if (others.isEmpty()) "" else ", auch bei ${data.storeNames(others)}"
+        app.notify("${row.product.name} abgehakt$also", "Rückgängig") {
+            // Der Stand von jetzt: Inzwischen kann ein Eintrag seine ID vom Server bekommen haben oder wieder offen sein
+            val items = repo.view.value.data.items
+            val done = (listOf(row.item) + others).mapNotNull { old ->
+                items[old.id] ?: items.values.firstOrNull { it.storeId == old.storeId && it.productId == old.productId }
+            }.filter { it.done }
+            repo.change(*done.map { repo.setDone(it, false) }.toTypedArray())
+        }
+    }
+
     fun check(row: Line) {
         val others = row.alsoIn
         val everywhere = app.c.prefs.duplicates == "all"
         repo.change(*(listOf(row.item) + if (everywhere) others else emptyList()).map { repo.setDone(it, true) }.toTypedArray())
-        if (others.isEmpty()) return
-        when (app.c.prefs.duplicates) {
-            "ask" -> asking = row
-            "all" -> app.notify("${row.product.name} auch abgehakt bei ${data.storeNames(others)}.")
-        }
+        // Mit Nachfrage kommt die Meldung erst nach der Antwort, das Blatt würde sie verdecken
+        if (others.isNotEmpty() && app.c.prefs.duplicates == "ask") asking = row
+        else offerUndo(row, if (everywhere) others else emptyList())
     }
 
     Screen(
@@ -109,13 +147,13 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
             }
         },
     ) {
-        EntryField(entryState, ::add)
+        EntryField(entryState, entryFocus, ::add)
         if (text.isNotBlank()) {
             AlsoOn(data.storeList().filter { it.id != store.id }, also) { also = if (it in also) also - it else also + it }
             Suggestions(data, store, text, ::add)
         }
         Refreshable(app) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp)) { // Platz für die Meldung
                 if (sections.isEmpty()) {
                     item(key = "leer") { Text("Alles erledigt.", Modifier.padding(vertical = 24.dp)) }
                 }
@@ -143,7 +181,12 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         val row = data.items[id]?.let(data::row)
         if (row != null) ItemSheet(app, data, row) { editing = null } else LaunchedEffect(id) { editing = null }
     }
-    asking?.let { row -> DuplicateSheet(app, data, row) { asking = null } }
+    asking?.let { row ->
+        DuplicateSheet(app, data, row) { also ->
+            asking = null
+            offerUndo(row, also)
+        }
+    }
     if (confirmClear) {
         ConfirmDialog(
             "Abgehakte entfernen?", "Der Bereich „Zuletzt abgehakt“ wird für alle Handys geleert. Die Artikel bleiben als Vorschläge erhalten.",
@@ -157,9 +200,9 @@ fun Snapshot.storeNames(items: List<Item>): String = items.mapNotNull { stores[i
 private fun List<Store>.names(): String = joinToString(", ") { it.name }
 
 @Composable
-private fun EntryField(state: TextFieldState, onAdd: (String) -> Unit) = OutlinedTextField(
+private fun EntryField(state: TextFieldState, focus: FocusRequester, onAdd: (String) -> Unit) = OutlinedTextField(
     state,
-    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp),
+    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp).focusRequester(focus),
     placeholder = { Text("Artikel eintippen, z. B. Milch 2 l") },
     lineLimits = TextFieldLineLimits.SingleLine,
     // Bei 48 dp Höhe braucht der Text keinen Innenabstand oben und unten, sonst wird er abgeschnitten

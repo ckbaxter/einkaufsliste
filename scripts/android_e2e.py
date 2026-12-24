@@ -312,12 +312,32 @@ def main():
     wait("Butter ist auf beiden Listen abgehakt",
          lambda: server_items(rewe)["Butter"]["done"] and server_items(aldi)["Butter"]["done"])
 
+    print("Abhaken rückgängig machen")
+    tap("Vollkornbrot abhaken")
+    see("Vollkornbrot abgehakt")
+    shot("05-rueckgaengig")
+    tap("Rückgängig", exact=True)
+    see("Vollkornbrot abhaken")
+    wait("Vollkornbrot ist am Server wieder offen", lambda: not server_items(rewe)["Vollkornbrot"]["done"])
+    if "KEEP_SCREEN_ON" not in adb("shell", "dumpsys", "window", "windows"):
+        sys.exit("✗ Der Bildschirm bleibt bei offener Liste nicht an")
+
     print("Bearbeiten")
     long_press("Zwiebeln", exact=True)
     see("Artikel bearbeiten")
     shot("06-bearbeiten")
     key(4)
     gone("Artikel bearbeiten")
+
+    print("In einen anderen Laden verschieben")
+    long_press("Zwiebeln", exact=True)
+    see("Artikel bearbeiten")
+    tap("Aldi", exact=True)
+    see("Wird von Rewe zu Aldi verschoben")
+    shot("06-verschieben")
+    tap("Verschieben", exact=True)
+    wait("Zwiebeln stehen mit Menge bei Aldi",
+         lambda: server_items(aldi).get("Zwiebeln", {}).get("quantity") == "1 kg" and "Zwiebeln" not in server_items(rewe))
 
     print("Offline abhaken und hinzufügen, auch über einen Neustart der App hinweg")
     server.stop()
@@ -413,6 +433,21 @@ def main():
     see("Artikel eintippen")
     scroll_to("Zuletzt abgehakt")
     shot("12-liste-dunkel")
+
+    print("Laden über das App-Symbol öffnen und gleich lostippen")
+    wait("Die Läden sind beim App-Symbol hinterlegt", lambda: aldi["id"] in adb("shell", "dumpsys", "shortcut"))
+    for running in (True, False):
+        key(3)
+        if not running:
+            adb("shell", "am", "force-stop", APP)
+        adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity", "-a", "android.intent.action.VIEW", "--es", "store", aldi["id"])
+        wait("Die Tastatur ist offen", lambda: "mInputShown=true" in adb("shell", "dumpsys", "input_method"))
+        name = "Salami" if running else "Ketchup"  # die Tastatur im Emulator verbessert auf Englisch
+        type_text(name)
+        key(66)
+        wait(f"{name} kommt bei Aldi an", lambda: name in server_items(aldi))
+    shot("12-app-symbol")
+    hide_keyboard()
 
     print("Unterkategorie macht die Zeile nicht höher")
     key(4)

@@ -59,6 +59,23 @@ class OpsTest {
     }
 
     @Test
+    fun verschiebenNimmtMengeUndNotizMit() {
+        val move = Op.Move("1", 3, "neu", "aldi", "Butter", "250 g", "Bio")
+        val data = snapshot(butter).applyOps(listOf(move))
+        assertEquals(listOf(Item("neu", "aldi", "p-butter", "250 g", "Bio", version = 0)), data.items.values.toList())
+        assertEquals("Butter bleibt bei Milchprodukten", snapshot().products, data.products)
+        val gone = snapshot(butter).applyOps(listOf(move.copy(storeId = "weg")))
+        assertEquals("Den Laden gibt es nicht mehr, der Artikel bleibt hier", listOf(butter), gone.items.values.toList())
+    }
+
+    @Test
+    fun verschiebenOeffnetAbgehaktenImAnderenLaden() {
+        val old = Item("2", "aldi", "p-butter", quantity = "2×", note = "gesalzen", done = true, doneAt = "x", version = 5)
+        val data = snapshot(butter, old).applyOps(listOf(Op.Move("1", 3, "neu", "aldi", "Butter")))
+        assertEquals(listOf(old.copy(quantity = null, done = false, doneAt = null)), data.items.values.toList())
+    }
+
+    @Test
     fun umbenennenInVorhandenenEintragBleibtBeimAlten() {
         val data = snapshot(butter, Item("2", "rewe", "p-bier")).applyOps(listOf(Op.Edit("1", 3, butter, name = "Bier")))
         assertEquals("p-butter", data.items.getValue("1").productId)
@@ -83,7 +100,7 @@ class OpsTest {
 
     @Test
     fun warteschlangeUeberstehtDasSpeichern() {
-        val ops = listOf(Op.Add("a", "rewe", "Brot", "2×"), Op.SetDone("1", 3, true, "t"), Op.Edit("1", 3, butter, note = ""), Op.Remove("1", 3))
+        val ops = listOf(Op.Add("a", "rewe", "Brot", "2×"), Op.SetDone("1", 3, true, "t"), Op.Edit("1", 3, butter, note = ""), Op.Remove("1", 3), Op.Move("1", 3, "n", "aldi", "Butter"))
         val text = Json.encodeToString(ops)
         assertEquals(ops, Json.decodeFromString<List<Op>>(text))
         assertEquals("b", ops[0].withItemId("b").itemId)

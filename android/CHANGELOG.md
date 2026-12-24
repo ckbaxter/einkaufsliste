@@ -4,6 +4,11 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Nach dem Abhaken lässt sich der letzte Artikel über „Rückgängig“ unten zurückholen, auch auf allen Listen, auf denen er mit abgehakt wurde.
+- Der Bildschirm bleibt an, solange eine Liste offen ist. Abschaltbar unter Einstellungen → Beim Einkaufen.
+- Artikel in einen anderen Laden verschieben: lange drücken und den Laden wählen. Menge und Notiz ziehen mit um. Geht auch offline.
+- App-Symbol lange drücken zeigt die drei zuletzt genutzten Läden. Antippen öffnet die Liste mit offener Tastatur.
+
 ## [1.3.2] - 2026-12-23
 
 - Behoben: Auf manchen Handys fehlten die Logos dauerhaft, wenn sie schon vor dem Update der App eingestellt waren. Die App holt nach dem Update einmal den ganzen Stand neu.

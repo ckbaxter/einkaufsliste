@@ -171,9 +171,13 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
         val data = view.value.data
         val name = when (op) {
             is Op.Add -> op.name
+            is Op.Move -> op.name
             is Op.Edit -> data.products[op.before.productId]?.name
             else -> data.items[op.itemId]?.let { data.products[it.productId]?.name }
         } ?: "Eintrag"
+        if (op is Op.Move && e.code == "version_conflict") {
+            return "„$name“ steht jetzt auf beiden Listen, weil jemand anderes den Eintrag inzwischen geändert hat."
+        }
         return "„$name“ nicht übernommen: " + when (e.code) {
             "version_conflict" -> "Jemand anderes hat den Eintrag inzwischen geändert."
             "not_found" -> "Den Eintrag oder Laden gibt es nicht mehr."
@@ -186,16 +190,14 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
         // Eigene, gerade bestätigte Änderungen am selben Eintrag haben dessen Version schon erhöht
         fun version(known: Int) = maxOf(known, versions[id] ?: 1)
         when (op) {
-            is Op.Add -> {
-                val item = item(api.post("/items", buildJsonObject {
-                    put("id", op.itemId)
-                    put("storeId", op.storeId)
-                    put("name", op.name)
-                    op.quantity?.let { put("quantity", it) }
-                    op.categoryId?.let { put("categoryId", it) }
-                }))
-                if (item.id != op.itemId) aliases.update { it + (op.itemId to item.id) }
-                versions[item.id] = item.version
+            is Op.Add -> sendAdd(op)
+            is Op.Move -> {
+                sendAdd(op.add)
+                try {
+                    api.delete("/items/$id?version=${version(op.version)}")
+                } catch (e: ApiException) {
+                    if (e.code != "not_found") throw e // sonst ist er hier schon weg
+                }
             }
             is Op.SetDone -> versions[id] = item(api.post("/items/$id/done", buildJsonObject {
                 put("version", version(op.version))
@@ -204,6 +206,19 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
             is Op.Remove -> api.delete("/items/$id?version=${version(op.version)}")
             is Op.Edit -> sendEdit(op, id, version(op.version))
         }
+    }
+
+    private suspend fun sendAdd(op: Op.Add) {
+        val item = item(api.post("/items", buildJsonObject {
+            put("id", op.itemId)
+            put("storeId", op.storeId)
+            put("name", op.name)
+            op.quantity?.let { put("quantity", it) }
+            op.note?.let { put("note", it) }
+            op.categoryId?.let { put("categoryId", it) }
+        }))
+        if (item.id != op.itemId) aliases.update { it + (op.itemId to item.id) }
+        versions[item.id] = item.version
     }
 
     private suspend fun sendEdit(op: Op.Edit, id: String, firstVersion: Int) {

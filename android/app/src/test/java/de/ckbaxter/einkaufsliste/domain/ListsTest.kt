@@ -75,6 +75,13 @@ class ListsTest {
     }
 
     @Test
+    fun zuletztGenutzteLaedenZuerst() {
+        val data = snapshot()
+        assertEquals(listOf("aldi", "rewe"), data.quickStores(listOf("weg", "aldi")).map { it.id })
+        assertEquals(listOf("rewe"), data.quickStores(emptyList(), limit = 1).map { it.id })
+    }
+
+    @Test
     fun vorschlaegeBeimTippen() {
         val data = snapshot()
         assertEquals(listOf("Butter"), data.matchProducts("bu").map { it.name })
