@@ -2,6 +2,12 @@
 
 Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine Liste, auf mehreren Handys, auch ohne Empfang.
 
+![Server](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fckbaxter%2Feinkaufsliste%2Fmain%2FVERSION&search=%5B0-9.%5D%2B&label=Server&prefix=v&color=blue)
+![Android](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fckbaxter%2Feinkaufsliste%2Fmain%2Fandroid%2FCHANGELOG.md&search=%23%23%20%5C%5B%28%5B0-9.%5D%2B%29%5C%5D&replace=%241&label=Android&prefix=v&color=blue)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
+![Lizenz](https://img.shields.io/badge/Lizenz-MIT-green)
+![Entwickelt mit Claude](https://img.shields.io/badge/Entwickelt%20mit-Claude%20(Anthropic)-blueviolet)
+
 ## Screenshots
 
 **Android-App**
@@ -40,6 +46,7 @@ Server auf dem Docker-Host starten:
 git clone https://github.com/ckbaxter/einkaufsliste.git
 cd einkaufsliste
 mkdir -p data && sudo chown -R 10001:10001 data   # Container läuft als Benutzer 10001, sonst startet er nicht
+cp .env.example .env   # Einstellungen, siehe „Konfiguration“; die Standardwerte genügen zum Start
 make deploy
 docker logs einkaufsliste   # zeigt den Kopplungscode
 ```
@@ -55,6 +62,31 @@ Der Code gilt 5 Minuten. Ein neuer Code für weitere Geräte:
 ```bash
 make new-code
 ```
+
+## Konfiguration
+
+Die Einstellungen stehen in der Datei `.env` im Projektordner, Vorlage ist `.env.example`. Die Datei bleibt lokal und wird nicht committet. Änderungen wirken nach `make deploy`.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `EINKAUFSLISTE_PORT` | `8081` | Port auf dem Docker-Host |
+| `HOST_BIND` | leer | `127.0.0.1`, wenn der HTTPS-Proxy direkt auf dem Docker-Host läuft: Der Port ist dann nur über den Proxy erreichbar. Sonst leer lassen. |
+| `TZ` | `Europe/Berlin` | Zeitzone für die Zeitstempel im Log |
+| `EINKAUFSLISTE_IMAGE` | `ghcr.io/ckbaxter/einkaufsliste` | Image für `make deploy` |
+| `EINKAUFSLISTE_IMAGE_TAG` | `latest` | Version des Images |
+
+## Aktualisieren und Sichern
+
+Server und Weboberfläche im Projektordner aktualisieren:
+
+```bash
+git pull --ff-only
+make deploy
+```
+
+Die Android-App findet neue Versionen über die GitHub-Releases, zu sehen unter Einstellungen → Updates.
+
+Alle Daten liegen im Ordner `data/`. Für ein Backup diesen Ordner kopieren, am besten bei gestopptem Container.
 
 ## Lizenz
 
