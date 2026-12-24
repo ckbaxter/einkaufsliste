@@ -442,7 +442,7 @@ def main():
             adb("shell", "am", "force-stop", APP)
         adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity", "-a", "android.intent.action.VIEW", "--es", "store", aldi["id"])
         wait("Die Tastatur ist offen", lambda: "mInputShown=true" in adb("shell", "dumpsys", "input_method"))
-        name = "Senf" if running else "Ketchup"
+        name = "Salami" if running else "Ketchup"  # die Tastatur im Emulator verbessert auf Englisch
         type_text(name)
         key(66)
         wait(f"{name} kommt bei Aldi an", lambda: name in server_items(aldi))
