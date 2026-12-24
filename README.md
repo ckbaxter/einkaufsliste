@@ -24,7 +24,7 @@ Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine L
 - Ein Artikel auf mehreren Listen gleichzeitig
 - „Zuletzt abgehakt“ zum erneuten Eintragen
 - Weboberfläche zum Eintragen, Ändern und Löschen am iPad
-- [Frostock](https://github.com/[GITHUB-OWNER]/frostock) kann entnommene oder gelöschte Artikel auf eine Liste setzen
+- [Frostock](https://github.com/ckbaxter/frostock) kann entnommene oder gelöschte Artikel auf eine Liste setzen
 
 ## Schnellstart
 
@@ -37,9 +37,9 @@ Voraussetzungen:
 Server auf dem Docker-Host starten:
 
 ```bash
-git clone https://github.com/[GITHUB-OWNER]/einkaufsliste.git
+git clone https://github.com/ckbaxter/einkaufsliste.git
 cd einkaufsliste
-mkdir -p data && sudo chown 10001 data
+mkdir -p data && sudo chown -R 10001:10001 data   # Container läuft als Benutzer 10001, sonst startet er nicht
 make deploy
 docker logs einkaufsliste   # zeigt den Kopplungscode
 ```
@@ -47,7 +47,7 @@ docker logs einkaufsliste   # zeigt den Kopplungscode
 Danach:
 
 1. Im HTTPS-Proxy einen Host auf Port 8081 leiten. `/api/v1/events` darf nicht gepuffert werden und muss mindestens 60 Sekunden offen bleiben können.
-2. Für Android die APK unter [Releases](https://github.com/[GITHUB-OWNER]/einkaufsliste/releases) laden, installieren, HTTPS-Adresse und Code eingeben.
+2. Für Android die APK unter [Releases](https://github.com/ckbaxter/einkaufsliste/releases) laden, installieren, HTTPS-Adresse und Code eingeben.
 3. Am iPad die HTTPS-Adresse in Safari öffnen, über „Teilen“ zum Home-Bildschirm hinzufügen und dort koppeln.
 
 Der Code gilt 5 Minuten. Ein neuer Code für weitere Geräte:
