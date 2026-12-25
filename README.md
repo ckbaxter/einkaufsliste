@@ -27,22 +27,27 @@ Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine L
 ## Funktionen
 
 - Eine Liste je Laden, mit Farbe und auf Wunsch mit Logo
-- Änderungen erscheinen live auf allen gekoppelten Geräten
-- Abhaken ohne Empfang, der Abgleich folgt später (Android-App)
+- Alle Personen sehen alle Listen, Änderungen erscheinen live auf allen gekoppelten Geräten
+- Offline lesen, eintragen, ändern und abhaken (Android-App). Änderungen werden gesendet, sobald der Server erreichbar ist
 - Mengen direkt bei der Eingabe, z. B. „Milch 2 l“
-- Automatischer Vorschlag der Kategorie, Sortierung nach der Gangfolge des Ladens
-- Ein Artikel auf mehreren Listen gleichzeitig
+- Automatischer Vorschlag der Kategorie, Kategorien mit Symbol und Unterkategorien, frei änderbar
+- Sortierung nach der Gangfolge des Ladens, die sich pro Laden per Ziehen einstellen lässt (Android-App)
+- Notizen zu Artikeln, Suche über Artikel und Notizen aller Läden (Android-App)
+- Ein Artikel auf mehreren Listen gleichzeitig. Beim Abhaken wird gefragt, ob er auf den anderen Listen auch abgehakt wird
 - Artikel als „im Angebot“ markieren, für diese oder nächste Woche. Verpasste Angebote bleiben sichtbar
-- „Zuletzt abgehakt“ zum erneuten Eintragen
+- „Zuletzt abgehakt“ zum erneuten Eintragen, „Rückgängig“ nach dem Abhaken (Android-App)
 - Artikel in einen anderen Laden verschieben, Zutaten aus anderen Apps per „Teilen“ übernehmen (Android-App)
-- Weboberfläche zum Eintragen, Ändern und Löschen am iPad
+- Bildschirm bleibt an, solange eine Liste offen ist, abschaltbar (Android-App)
+- Helles, dunkles oder automatisches Design (Android-App)
+- Geräte koppeln und einzeln sperren
+- Weboberfläche am iPad zum Eintragen, Ändern, Löschen und Markieren von Angeboten. Abhaken geht dort nicht, nur auf dem Handy
 - [Frostock](https://github.com/ckbaxter/frostock) kann entnommene oder gelöschte Artikel auf eine Liste setzen
 
 ## Schnellstart
 
 Voraussetzungen:
 
-- Server: Docker mit Compose, `git`, `make`
+- Server: Docker mit Compose, `git`, `make`. Für die Logos der Läden braucht der Server Internetzugang
 - App: Android ab Version 16
 - Reverse-Proxy mit HTTPS (ohne HTTPS funktioniert die Anmeldung nicht)
 
@@ -69,6 +74,8 @@ Der Code gilt 5 Minuten. Ein neuer Code für weitere Geräte:
 make new-code
 ```
 
+Frostock anbinden: `make frostock-token` erzeugt einen Token für die `.env` von Frostock. Er wird nur einmal angezeigt.
+
 ## Konfiguration
 
 Die Einstellungen stehen in der Datei `.env` im Projektordner, Vorlage ist `.env.example`. Die Datei bleibt lokal und wird nicht committet. Änderungen wirken nach `make deploy`.
@@ -93,6 +100,8 @@ make deploy
 Die Android-App findet neue Versionen über die GitHub-Releases, zu sehen unter Einstellungen → Updates.
 
 Alle Daten liegen im Ordner `data/`. Für ein Backup diesen Ordner kopieren, am besten bei gestopptem Container.
+
+Die Android-App kann alle Listen zusätzlich als JSON-Datei exportieren (Einstellungen → Verwalten → Exportieren). Diese Datei ist unverschlüsselt. Lege sie nur dort ab, wo niemand sonst mitliest.
 
 ## Lizenz
 
