@@ -22,8 +22,6 @@ Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine L
 
 ![Einkaufsliste in der Weboberfläche](docs/screenshots/liste-weboberflaeche.png)
 
-*Alle Daten sind erfunden.*
-
 ## Funktionen
 
 - Eine Liste je Laden, mit Farbe und auf Wunsch mit Logo
