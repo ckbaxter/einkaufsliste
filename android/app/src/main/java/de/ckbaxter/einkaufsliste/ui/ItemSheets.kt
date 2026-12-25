@@ -56,7 +56,7 @@ private fun SheetWithFooter(
     }
 }
 
-/** Eintrag bearbeiten: Name, Menge, Notiz, Laden und Kategorie. Geht auch offline. */
+/** Eintrag bearbeiten: Name, Menge, Notiz, Angebot, Laden und Kategorie. Geht auch offline. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
@@ -68,6 +68,8 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
     var noteFocused by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf(row.category) }
     var storeId by remember { mutableStateOf(item.storeId) }
+    var offer by remember { mutableStateOf(item.offer) }
+    val today = rememberToday()
     val focus = LocalFocusManager.current
 
     // Die Notiz wird gespeichert, sobald das Feld verlassen wird (auch über „Fertig“ der Tastatur).
@@ -94,6 +96,7 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
                 note = note.trim().ifEmpty { null },
                 // Ein bekannter Artikel behält seine Kategorie, wenn sie hier niemand geändert hat
                 categoryId = category.id.takeIf { it != row.category.id || product == null },
+                offer = offer,
             ),
         )
         app.notify("${cleanName(name)} steht jetzt auf der Liste ${to.name}.")
@@ -117,8 +120,9 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
                     quantity = quantity.trim().takeIf { it != item.quantity.orEmpty() },
                     note = note.trim().takeIf { it != savedNote },
                     categoryId = category.id.takeIf { it != row.category.id },
+                    offer = offer.orEmpty().takeIf { it != item.offer.orEmpty() },
                 )
-                if (listOf(edit.name, edit.quantity, edit.note, edit.categoryId).any { it != null }) app.c.repo.change(edit)
+                if (listOf(edit.name, edit.quantity, edit.note, edit.categoryId, edit.offer).any { it != null }) app.c.repo.change(edit)
                 onDismiss()
             }, Modifier.weight(1f), enabled = name.isNotBlank() && !taken) { Text("Speichern") }
         }
@@ -141,16 +145,28 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
                 keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
             )
         }
+        Text("Angebot", style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(offer == null, { offer = null }, { Text("Kein Angebot") })
+            offerChoices(today).forEach { (value, label) -> FilterChip(offer == value, { offer = value }, { Text(label) }) }
+        }
+        offerHint(offer, today)?.let { Hint(it) }
         if (data.stores.size > 1) {
             Text("Laden", style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                data.storeList().forEach { FilterChip(it.id == storeId, { storeId = it.id }, { Text(it.name) }) }
+                data.storeList().forEach {
+                    FilterChip(it.id == storeId, {
+                        // Ein Angebot gilt nur in seinem Laden
+                        if (it.id != storeId) offer = item.offer.takeIf { _ -> it.id == item.storeId }
+                        storeId = it.id
+                    }, { Text(it.name) })
+                }
             }
             if (target != null) {
                 val from = data.stores[item.storeId]?.name.orEmpty()
                 Hint(
                     if (alreadyThere) "Steht bei ${target.name} schon auf der Liste. Willst du ihn hier nicht mehr, wähle „Entfernen“."
-                    else "Wird von $from zu ${target.name} verschoben. Menge und Notiz ziehen mit um.",
+                    else "Wird von $from zu ${target.name} verschoben. Menge und Notiz ziehen mit um, ein Angebot nicht.",
                 )
             }
         }

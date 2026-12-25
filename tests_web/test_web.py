@@ -193,6 +193,63 @@ def test_aendern_loeschen_zuruecknehmen(open_page):
     expect(row(page, "Hafermilch")).to_contain_text("ohne Zucker")
 
 
+def test_angebote(open_page):
+    page = open_page()
+    page.clock.set_fixed_time("2026-12-25T12:00:00")
+    new_store(page, "Aldi")
+    new_store(page, "Rewe")
+    entry = page.locator("#offer")
+    badge = lambda name: row(page, name).locator(".badge")
+
+    page.locator("#name").fill("Butter")
+    entry.get_by_role("button", name="Diese Woche").click()
+    expect(page.locator("#offer-hint")).to_contain_text("Bis Sonntag, 27.12.")
+    page.locator("#also").get_by_role("button", name="Aldi").click()
+    page.get_by_role("button", name="Hinzufügen").click()
+    expect(badge("Butter")).to_have_text("% bis So")
+    expect(entry.get_by_role("button", name="Kein Angebot")).to_have_attribute("aria-pressed", "true")  # nur für einen Artikel
+    offers = {i["storeId"]: i["offer"] for i in api(page, "GET", "/sync?since=0")["items"]}
+    assert sorted(map(str, offers.values())) == ["2026-12-21", "None"]  # nicht für „Auch auf“
+
+    # Nachtragen, wenn der Artikel schon auf der Liste steht
+    type_item(page, "Brot")
+    expect(row(page, "Brot")).to_be_visible()
+    expect(badge("Brot")).to_have_count(0)
+    page.locator("#name").fill("Brot")
+    entry.get_by_role("button", name="Ohne Ende").click()
+    page.get_by_role("button", name="Hinzufügen").click()
+    expect(page.locator("#message")).to_have_text("Brot steht schon auf: Rewe. Angebot übernommen.")
+    expect(badge("Brot")).to_have_text("%")
+
+    # Ändern, von der Liste nehmen und zurückholen
+    dialog = page.locator("#item-dialog")
+    page.get_by_role("button", name="Brot ändern").click()
+    dialog.get_by_role("button", name="Nächste Woche").click()
+    expect(dialog).to_contain_text("Von Montag, 28.12. bis Sonntag, 3.1.")
+    if folder := os.environ.get("WEB_SCREENSHOTS"):
+        page.screenshot(path=f"{folder}/angebot-aendern.png")
+    dialog.get_by_role("button", name="Speichern").click()
+    expect(badge("Brot")).to_have_text("% ab Mo")
+    page.get_by_role("button", name="Brot von der Liste nehmen").click()
+    page.get_by_role("button", name="Rückgängig").click()
+    expect(badge("Brot")).to_have_text("% ab Mo")
+
+    # In der Woche darauf, ohne dass jemand etwas ändert
+    page.clock.set_fixed_time("2026-12-28T08:00:00")
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(badge("Butter")).to_have_text("% vorbei")
+    expect(badge("Brot")).to_have_text("% bis So")
+    page.locator("#name").fill("Milch")
+    entry.get_by_role("button", name="Diese Woche").click()
+    if folder := os.environ.get("WEB_SCREENSHOTS"):
+        page.screenshot(path=f"{folder}/angebot.png")
+    page.get_by_role("button", name="Butter ändern").click()
+    expect(dialog).to_contain_text("Das Angebot galt bis Sonntag, 27.12.")
+    dialog.get_by_role("button", name="Kein Angebot").click()
+    dialog.get_by_role("button", name="Speichern").click()
+    expect(badge("Butter")).to_have_count(0)
+
+
 def test_zwei_geraete_gleichzeitig(open_page):
     a, b = open_page("iPad"), open_page("Zweites")
     new_store(a, "Rewe")

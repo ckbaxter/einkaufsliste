@@ -37,10 +37,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.ckbaxter.einkaufsliste.domain.*
+import java.time.LocalDate
 import java.util.UUID
 
 private const val RECENT_LIMIT = 12
@@ -52,6 +54,8 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     val entryState = rememberTextFieldState()
     val text = entryState.text.toString()
     var also by rememberSaveable { mutableStateOf(listOf<String>()) } // weitere Läden, gilt nur für den nächsten Artikel
+    var offer by rememberSaveable { mutableStateOf<String?>(null) } // Angebot, gilt nur für den nächsten Artikel in diesem Laden
+    val today = rememberToday()
     var menu by remember { mutableStateOf(false) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -91,11 +95,14 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         if (entry.name.isEmpty()) return
         val known = data.productByName(nameKey(entry.name))
         val name = known?.name ?: entry.name
-        val (added, present) = data.place(entry.name, entry.quantity, listOf(store.id) + also)
+        val (added, present) = data.place(entry.name, entry.quantity, listOf(store.id) + also, offerIn = store.id.takeIf { offer != null })
         val several = added.size + present.size > 1
         entryState.edit { replace(0, length, "") }
         also = emptyList()
-        val ops = added.map { Op.Add(UUID.randomUUID().toString(), it.id, entry.name, entry.quantity) }
+        val ops = added.map {
+            Op.Add(UUID.randomUUID().toString(), it.id, entry.name, entry.quantity, offer = offer.takeIf { _ -> it.id == store.id })
+        }
+        offer = null
         if (ops.isNotEmpty()) repo.change(*ops.toTypedArray())
 
         val where = listOfNotNull(
@@ -149,7 +156,10 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     ) {
         EntryField(entryState, entryFocus, ::add)
         if (text.isNotBlank()) {
-            AlsoOn(data.storeList().filter { it.id != store.id }, also) { also = if (it in also) also - it else also + it }
+            EntryOptions(
+                data.storeList().filter { it.id != store.id }, also, { also = if (it in also) also - it else also + it },
+                offer, today, { offer = it },
+            )
             Suggestions(data, store, text, ::add)
         }
         Refreshable(app) {
@@ -160,13 +170,18 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
                 sections.forEach { section ->
                     item(key = "k-${section.category.id}") { SectionHeader(section.category) }
                     items(section.rows, key = { it.item.id }) { row ->
-                        OpenRow(data, row, section.category, onCheck = { check(row) }, onEdit = { editing = row.item.id })
+                        OpenRow(data, row, section.category, today, onCheck = { check(row) }, onEdit = { editing = row.item.id })
                     }
                 }
                 if (recent.isNotEmpty()) {
                     item(key = "abgehakt") { Heading("Zuletzt abgehakt", Modifier.padding(top = 16.dp, bottom = 4.dp)) }
                     items(if (showAll) recent else recent.take(RECENT_LIMIT), key = { it.item.id }) { row ->
-                        DoneRow(row) { repo.change(repo.setDone(row.item, false)) }
+                        DoneRow(row) {
+                            // Ein abgelaufenes Angebot gehört zum vorigen Einkauf und ist hier nicht verpasst
+                            val old = Op.Edit(row.item.id, row.item.version, row.item, offer = "")
+                                .takeIf { offerState(row.item.offer, today) == OfferState.PAST }
+                            repo.change(*listOfNotNull(repo.setDone(row.item, false), old).toTypedArray())
+                        }
                     }
                     if (!showAll && recent.size > RECENT_LIMIT) {
                         item(key = "alle") { TextButton({ showAll = true }) { Text("Alle ${recent.size} anzeigen") } }
@@ -223,25 +238,42 @@ private fun EntryField(state: TextFieldState, focus: FocusRequester, onAdd: (Str
     },
 )
 
-/** Weitere Läden, auf deren Listen der eingetippte Artikel auch kommt. Eine Zeile, damit Platz für die Vorschläge bleibt. */
+/**
+ * Angaben zum eingetippten Artikel: ob er hier im Angebot ist und auf welche weiteren Listen er kommt. Je eine Zeile
+ * zum Wischen, damit Platz für die Vorschläge bleibt. Der Zeitraum erscheint erst, wenn „% Angebot“ gewählt ist.
+ */
 @Composable
-private fun AlsoOn(stores: List<Store>, chosen: List<String>, onToggle: (String) -> Unit) {
-    if (stores.isEmpty()) return
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Hint("Auch auf")
-        stores.forEach { store ->
-            val on = store.id in chosen
-            FilterChip(
-                on, { onToggle(store.id) }, { Text(store.name) },
-                leadingIcon = if (on) { { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) } } else null,
-            )
-        }
+private fun EntryOptions(
+    stores: List<Store>, chosen: List<String>, onToggle: (String) -> Unit,
+    offer: String?, today: LocalDate, onOffer: (String?) -> Unit,
+) {
+    val choices = offerChoices(today)
+    ChipRow {
+        OptionChip("% Angebot", offer != null, offerChipColors()) { onOffer(if (offer == null) choices.first().first else null) }
+        if (stores.isNotEmpty()) Hint("Auch auf")
+        stores.forEach { store -> OptionChip(store.name, store.id in chosen) { onToggle(store.id) } }
+    }
+    if (offer != null) {
+        ChipRow { choices.forEach { (value, label) -> OptionChip(label, offer == value) { onOffer(value) } } }
+        offerHint(offer, today)?.let { Hint(it, Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) }
     }
 }
+
+@Composable
+private fun ChipRow(content: @Composable RowScope.() -> Unit) = Row(
+    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    content = content,
+)
+
+@Composable
+private fun OptionChip(
+    label: String, on: Boolean, colors: SelectableChipColors = FilterChipDefaults.filterChipColors(), onClick: () -> Unit,
+) = FilterChip(
+    on, onClick, { Text(label) }, colors = colors,
+    leadingIcon = if (on) { { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) } } else null,
+)
 
 /** Bekannte Artikel zum eingetippten Text. Antippen setzt sie mit der eingetippten Menge auf die Liste. */
 @Composable
@@ -285,17 +317,19 @@ private fun SectionHeader(category: Category) = Row(
  * Der Hintergrund kommt von der Hauptkategorie [section], damit ein Block auch mit Unterkategorien einfarbig bleibt.
  * Die Unterkategorie steht unter dem Namen, ohne die Zeile höher zu machen: allein etwas kleiner und enger, sonst in
  * der Zeile der Notiz oder neben „auch bei“.
+ * Ein Angebot steht als Schild hinter dem Namen, ein langer Name wird dafür gekürzt.
  * Antippen hakt den Artikel über die ganze Breite ab, langes Drücken öffnet das Bearbeiten. Das Kästchen zeigt nur an.
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-private fun OpenRow(data: Snapshot, row: Line, section: Category, onCheck: () -> Unit, onEdit: () -> Unit) = Panel(
+private fun OpenRow(data: Snapshot, row: Line, section: Category, today: LocalDate, onCheck: () -> Unit, onEdit: () -> Unit) = Panel(
     Modifier.padding(bottom = 4.dp), color = tintOf(section.color),
 ) {
+    val offer = offerState(row.item.offer, today)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .combinedClickable(onClickLabel = "Abhaken", onLongClickLabel = "Bearbeiten", onClick = onCheck, onLongClick = onEdit)
-            .semantics { contentDescription = "${row.product.name} abhaken" },
+            .semantics { contentDescription = listOfNotNull("${row.product.name} abhaken", offer?.spoken).joinToString(", ") },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Ohne Klick-Handler ist das Kästchen nur eine Anzeige, die Zeile darum herum nimmt die Eingabe an
@@ -308,7 +342,14 @@ private fun OpenRow(data: Snapshot, row: Line, section: Category, onCheck: () ->
             verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 2.dp),
         ) {
             // 22 + 14 sp ergeben genau die 36 dp einer Zeile mit Unterkategorie und passen in die 48 dp
-            Text(row.product.name, fontSize = 17.sp, lineHeight = if (compact) 22.sp else TextUnit.Unspecified)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    row.product.name, Modifier.weight(1f, fill = false), fontSize = 17.sp,
+                    lineHeight = if (compact) 22.sp else TextUnit.Unspecified,
+                    maxLines = if (offer == null) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
+                )
+                offer?.let { OfferBadge(it, Modifier.clearAndSetSemantics {}) } // die Zeile sagt es schon an
+            }
             if (compact) {
                 Text(sub!!, fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

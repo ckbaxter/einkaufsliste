@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import unicodedata
 from typing import Annotated
 
@@ -15,6 +16,19 @@ def _no_control_characters(value: str) -> str:
     return value
 
 
+def _offer(value: str) -> str:
+    """„open“, der Montag der Angebotswoche oder leer (kein Angebot)."""
+    if value in ("", "open"):
+        return value
+    try:
+        day = dt.date.fromisoformat(value)
+    except ValueError:
+        day = None
+    if day is None or day.isoformat() != value or day.weekday() != 0:
+        raise ValueError("Ein Angebot ist „open“ oder der Montag einer Woche")
+    return value
+
+
 def _text(max_length: int, min_length: int = 1):
     return Annotated[str, StringConstraints(strip_whitespace=True, min_length=min_length, max_length=max_length),
                      AfterValidator(_no_control_characters)]
@@ -24,6 +38,7 @@ Name40 = _text(40)
 Name80 = _text(80)
 Quantity = _text(20, min_length=0)
 Note = _text(200, min_length=0)
+Offer = Annotated[str, StringConstraints(max_length=10), AfterValidator(_offer)]
 Icon = _text(16)
 Color = Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")]
 Code6 = Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]
@@ -83,6 +98,7 @@ class ItemIn(Base):
     name: Name80
     quantity: Quantity | None = None
     note: Note | None = None
+    offer: Offer | None = None
     category_id: Id | None = None
 
 
@@ -91,6 +107,7 @@ class ItemPatch(Base):
     name: Name80 | None = None
     quantity: Quantity | None = None
     note: Note | None = None
+    offer: Offer | None = None
     category_id: Id | None = None
 
 

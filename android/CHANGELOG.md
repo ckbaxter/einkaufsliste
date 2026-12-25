@@ -4,6 +4,9 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Artikel als „im Angebot“ markieren: beim Eintippen „% Angebot“ wählen, für diese Woche, nächste Woche oder ohne Ende. In der Liste steht hinter dem Namen „% bis So“, „% ab Mo“ oder „%“. Dafür braucht es die nächste Server-Version nach 0.3.1.
+- Wurde ein Artikel in der Angebotswoche nicht gekauft, steht ab Montag „% vorbei“ dahinter. Langes Drücken ändert oder entfernt das Angebot.
+
 ## [1.4.0] - 2026-12-24
 
 - Nach dem Abhaken lässt sich der letzte Artikel über „Rückgängig“ unten zurückholen, auch auf allen Listen, auf denen er mit abgehakt wurde.

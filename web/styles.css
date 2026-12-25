@@ -4,12 +4,14 @@
   --bg: #F6F7F4; --card: #FFFFFF; --text: #1B1F1C; --muted: #4A524C; --line: #DDE2DB; --border: #727A74;
   --accent: #2E7D5B; --on-accent: #FFFFFF; --accent-text: #1E5E3E; --soft: #D3EBDE; --on-soft: #0E3B28;
   --error: #B3261E; --warn: #7A5D00; --offline: #A34A08;
+  --offer: #9A4A00; --on-offer: #FFFFFF; --offer-past: #5F6561; --on-offer-past: #FFFFFF;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #121412; --card: #1E211F; --text: #EEF1EC; --muted: #B4BDB6; --line: #333834; --border: #8A938C;
   --accent: #7FD3A8; --on-accent: #00391F; --accent-text: #7FD3A8; --soft: #1F5A40; --on-soft: #C9F0DB;
   --error: #FFB4AB; --warn: #F2D35E; --offline: #FFB068;
+  --offer: #FFB77A; --on-offer: #3B1D00; --offer-past: #4A524C; --on-offer-past: #EEF1EC;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -17,6 +19,7 @@
     --bg: #121412; --card: #1E211F; --text: #EEF1EC; --muted: #B4BDB6; --line: #333834; --border: #8A938C;
     --accent: #7FD3A8; --on-accent: #00391F; --accent-text: #7FD3A8; --soft: #1F5A40; --on-soft: #C9F0DB;
     --error: #FFB4AB; --warn: #F2D35E; --offline: #FFB068;
+    --offer: #FFB77A; --on-offer: #3B1D00; --offer-past: #4A524C; --on-offer-past: #EEF1EC;
   }
 }
 
@@ -98,6 +101,16 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .chip.toggle { border: 1.5px solid var(--border); background: transparent; color: var(--text); font-weight: 400; }
 .chip.toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .chip.toggle[aria-pressed="true"]::before { content: "✓ "; }
+.chip.toggle.offer[aria-pressed="true"] { border-color: var(--offer); background: var(--offer); color: var(--on-offer); }
+.offer-choice { display: flex; flex-wrap: wrap; gap: 8px; }
+.offer-hint { font-size: 14px; color: var(--muted); }
+.offer-hint:empty { display: none; }
+.entry .offer-hint { margin: -6px 0 0 136px; }
+fieldset .offer-hint { margin-top: 8px; }
+.badge { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1.5px solid transparent; border-radius: 10px; font-size: 12px; font-weight: 700; line-height: 17px; white-space: nowrap; vertical-align: 2px; }
+.badge[data-offer="open"], .badge[data-offer="now"] { background: var(--offer); color: var(--on-offer); }
+.badge[data-offer="next"] { border-color: var(--muted); color: var(--muted); }
+.badge[data-offer="past"] { background: var(--offer-past); color: var(--on-offer-past); }
 .message { min-height: 44px; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--accent-text); }
 .message .error { color: var(--error); }
 
@@ -135,5 +148,6 @@ dialog form { display: grid; gap: 16px; }
   nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .bottom { margin-top: 0; }
   .chips { display: grid; gap: 6px; }
+  .entry .offer-hint { margin-left: 0; }
   .app > main { padding-inline: 16px; }
 }

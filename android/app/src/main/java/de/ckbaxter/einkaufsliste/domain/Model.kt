@@ -50,7 +50,7 @@ data class Product(
     override val deletedAt: String? = null,
 ) : Record
 
-/** Ein Artikel auf der Liste eines Ladens. */
+/** Ein Artikel auf der Liste eines Ladens. [offer]: Angebot in diesem Laden, siehe [offerState]. */
 @Serializable
 data class Item(
     override val id: String,
@@ -58,6 +58,7 @@ data class Item(
     val productId: String,
     val quantity: String? = null,
     val note: String? = null,
+    val offer: String? = null,
     val done: Boolean = false,
     val doneAt: String? = null,
     val version: Int = 1,
@@ -78,9 +79,9 @@ data class SyncResponse(
 /**
  * Erhöhen, wenn ein Datensatz ein neues Feld bekommt. Eine ältere App hat das Feld beim Abgleich verworfen, und der
  * Server schickt unveränderte Datensätze nicht noch einmal. Deshalb holt die neue App dann einmal alles.
- * 1: Logo und Webseite der Läden.
+ * 1: Logo und Webseite der Läden. 2: Angebote.
  */
-const val SNAPSHOT_FORMAT = 1
+const val SNAPSHOT_FORMAT = 2
 
 /**
  * Kopie des Server-Stands auf dem Gerät. [syncedAt]: letzter erfolgreicher Abgleich in Millisekunden, [format]: siehe
