@@ -14,11 +14,15 @@ Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine L
 
 <img src="docs/screenshots/liste-android.png" alt="Einkaufsliste in der Android-App" width="300">
 
+| Läden | Läden mit Angeboten | Einstellungen |
+|---|---|---|
+| <img src="docs/screenshots/laeden-android.png" alt="Läden-Übersicht in der Android-App" width="250"> | <img src="docs/screenshots/angebote-android.png" alt="Läden-Übersicht mit Angeboten in der Android-App" width="250"> | <img src="docs/screenshots/einstellungen-android.png" alt="Einstellungen der Android-App" width="250"> |
+
 **Weboberfläche (iPad, Browser)**
 
 ![Einkaufsliste in der Weboberfläche](docs/screenshots/liste-weboberflaeche.png)
 
-*Alle Daten sind erfunden. Die Android-Ansicht ist aus dem Quellcode nachgebaut und kein Gerätefoto.*
+*Alle Daten sind erfunden. Die Android-Ansicht ist aus dem Quellcode nachgebaut und kein Gerätefoto. Die Ansichten Läden, Angebote und Einstellungen sind aus den Entwürfen (Mockups) gerendert; die App kann im Detail davon abweichen.*
 
 ## Funktionen
 
