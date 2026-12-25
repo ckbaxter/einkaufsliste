@@ -131,7 +131,7 @@ class Prefs(context: Context) {
         sp.edit { putString("recent_stores", ids.joinToString(" ").ifEmpty { null }) }
     }
 
-    /** Beim Start einmal am Tag auf GitHub nach einer neuen App-Version suchen. */
+    /** Beim Öffnen einmal am Tag auf GitHub nach einer neuen App-Version suchen. */
     var autoUpdateCheck: Boolean
         get() = sp.getBoolean("update_auto", true)
         set(value) = sp.edit { putBoolean("update_auto", value) }

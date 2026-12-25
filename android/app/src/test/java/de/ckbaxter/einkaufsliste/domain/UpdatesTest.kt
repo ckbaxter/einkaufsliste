@@ -96,4 +96,17 @@ class UpdatesTest {
         assertTrue(updateCheckDue(10_000, 10_000 + tag))
         assertTrue(updateCheckDue(10_000, 5_000)) // Uhr zurückgestellt
     }
+
+    @Test
+    fun beimOeffnenErstNachEinemTagAuchImSelbenProgrammlauf() {
+        val tag = 24L * 60 * 60 * 1000
+        assertFalse(autoCheckDue(knownUpdate = false, checkedThisRun = false, 10_000, 10_000 + tag - 1))
+        assertTrue(autoCheckDue(knownUpdate = false, checkedThisRun = true, 10_000, 10_000 + tag))
+    }
+
+    @Test
+    fun bekanntesUpdateEinmalJeProgrammlaufFrueher() {
+        assertTrue(autoCheckDue(knownUpdate = true, checkedThisRun = false, 10_000, 11_000))
+        assertFalse(autoCheckDue(knownUpdate = true, checkedThisRun = true, 10_000, 11_000))
+    }
 }
