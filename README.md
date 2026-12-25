@@ -22,7 +22,7 @@ Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine L
 
 ![Einkaufsliste in der Weboberfläche](docs/screenshots/liste-weboberflaeche.png)
 
-*Alle Daten sind erfunden. Die Android-Ansicht ist aus dem Quellcode nachgebaut und kein Gerätefoto. Die Ansichten Markt, Angebote und Einstellungen sind aus den Entwürfen (Mockups) und dem Quellcode gerendert; die App kann im Detail davon abweichen.*
+*Alle Daten sind erfunden.*
 
 ## Funktionen
 
