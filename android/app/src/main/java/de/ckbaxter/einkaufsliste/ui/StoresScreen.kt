@@ -17,11 +17,15 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import de.ckbaxter.einkaufsliste.data.Api
 import de.ckbaxter.einkaufsliste.data.ApiException
@@ -32,12 +36,14 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.IOException
+import java.time.LocalDate
 
-/** Übersicht aller Läden mit der Zahl offener Artikel. */
+/** Übersicht aller Läden mit der Zahl offener Artikel und den Angeboten, die gerade gelten. */
 @Composable
 fun StoresScreen(app: AppScope, data: Snapshot) {
     var editing by remember { mutableStateOf<StoreForm?>(null) }
     val stores = data.storeList()
+    val today = rememberToday()
     LaunchedEffect(Unit) { app.c.prefs.lastStore = null }
 
     Screen(
@@ -59,7 +65,7 @@ fun StoresScreen(app: AppScope, data: Snapshot) {
                         Modifier.padding(top = 24.dp),
                     )
                 }
-                stores.forEach { StoreCard(data, it) { app.open("list/${it.id}") } }
+                stores.forEach { StoreCard(data, it, today) { app.open("list/${it.id}") } }
                 Spacer(Modifier.height(72.dp)) // Platz für den Knopf
             }
         }
@@ -87,8 +93,10 @@ fun Refreshable(app: AppScope, content: @Composable BoxScope.() -> Unit) {
 }
 
 @Composable
-private fun StoreCard(data: Snapshot, store: Store, onClick: () -> Unit) {
+private fun StoreCard(data: Snapshot, store: Store, today: LocalDate, onClick: () -> Unit) {
     val open = data.sections(store.id, store.categoryOrder).flatMap { it.rows }
+    val (offers, others) = open.offersFirst(today)
+    val offerStyle = SpanStyle(color = if (offers.isEmpty()) Color.Unspecified else offerColors().first, fontWeight = FontWeight.Bold)
     Panel {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
@@ -97,9 +105,21 @@ private fun StoreCard(data: Snapshot, store: Store, onClick: () -> Unit) {
         ) {
             StoreTile(store)
             Column(Modifier.weight(1f)) {
-                Text(store.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        store.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = if (offers.isEmpty()) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (offers.isNotEmpty()) OfferCount(offers.size)
+                }
                 Text(
-                    if (open.isEmpty()) "Alles erledigt" else open.joinToString(", ") { it.product.name },
+                    buildAnnotatedString {
+                        if (open.isEmpty()) append("Alles erledigt")
+                        withStyle(offerStyle) { append(offers.joinToString(", ") { it.product.name }) }
+                        if (offers.isNotEmpty() && others.isNotEmpty()) append(", ")
+                        append(others.joinToString(", ") { it.product.name })
+                    },
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

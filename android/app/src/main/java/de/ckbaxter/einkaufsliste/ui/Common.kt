@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -75,7 +76,7 @@ fun rememberToday(): LocalDate {
 
 /** Hintergrund und Schrift für „im Angebot“. */
 @Composable
-private fun offerColors(): Pair<Color, Color> =
+fun offerColors(): Pair<Color, Color> =
     if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFFFFB77A) to Color(0xFF3B1D00) else Color(0xFF9A4A00) to Color.White
 
 /** Farben der Auswahl „% Angebot“ beim Eintippen, passend zum Schild. */
@@ -95,11 +96,26 @@ fun OfferBadge(state: OfferState, modifier: Modifier = Modifier) {
         OfferState.NEXT -> Color.Transparent to scheme.onSurfaceVariant
         OfferState.PAST -> if (dark) Color(0xFF4A524C) to Color(0xFFEEF1EC) else Color(0xFF5F6561) to Color.White
     }
-    val shape = RoundedCornerShape(10.dp)
+    BadgeText(
+        state.badge, back, front,
+        modifier.border(1.5.dp, if (state == OfferState.NEXT) front else Color.Transparent, BadgeShape),
+        if (state == OfferState.OPEN) 5.dp else 8.dp,
+    )
+}
+
+/** Schild in der Übersicht, z. B. „3 Angebote“. */
+@Composable
+fun OfferCount(count: Int) {
+    val (back, front) = offerColors()
+    BadgeText(if (count == 1) "1 Angebot" else "$count Angebote", back, front)
+}
+
+private val BadgeShape = RoundedCornerShape(10.dp)
+
+@Composable
+private fun BadgeText(text: String, back: Color, front: Color, modifier: Modifier = Modifier, side: Dp = 8.dp) {
     Text(
-        state.badge,
-        modifier.background(back, shape).border(1.5.dp, if (state == OfferState.NEXT) front else Color.Transparent, shape)
-            .padding(horizontal = if (state == OfferState.OPEN) 5.dp else 8.dp, vertical = 2.dp),
+        text, Modifier.background(back, BadgeShape).then(modifier).padding(horizontal = side, vertical = 2.dp),
         color = front, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
     )
 }

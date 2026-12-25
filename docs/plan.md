@@ -13,7 +13,7 @@ Stand 23.12.2026: App 1.0.0, Server mit Weboberfläche 0.1.0. Beide haben eigene
 - Gangfolge: Reihenfolge der Kategorien je Laden, auf jedem Handy eigen, auf Wunsch für alle übernommen
 - Abhaken durch Antippen der ganzen Zeile, danach kurz „Rückgängig“. Bearbeiten (Name, Menge, Notiz, Kategorie) und in einen anderen Laden verschieben durch langes Drücken. Eine Notiz wird gespeichert, sobald das Feld verlassen wird
 - Steht ein Artikel auf mehreren Listen, fragt die App beim Abhaken, ob er dort auch abgehakt werden soll. Einstellbar: immer fragen, immer überall, nie
-- Artikel als „im Angebot“ markieren, für diese Woche, nächste Woche oder ohne Ende, je Laden. In der Liste steht „% bis So“, „% ab Mo“ oder „%“, nach Ablauf „% vorbei“, bis der Artikel abgehakt oder das Angebot geändert wird
+- Artikel als „im Angebot“ markieren, für diese Woche, nächste Woche oder ohne Ende, je Laden. In der Liste steht „% bis So“, „% ab Mo“ oder „%“, nach Ablauf „% vorbei“, bis der Artikel abgehakt oder das Angebot geändert wird. Die Übersicht der App zeigt je Laden die Zahl der gerade geltenden Angebote und nennt diese Artikel zuerst
 - „Zuletzt abgehakt“ mit + zum Wiederhinzufügen
 - Suche in Artikelnamen und Notizen aller Läden, auch offline
 - Offline lesen, hinzufügen, ändern und abhaken. Änderungen warten und werden gesendet, sobald der Server erreichbar ist, auch wenn die App geschlossen ist
