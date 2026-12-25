@@ -44,10 +44,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import de.ckbaxter.einkaufsliste.data.ApiException
 import de.ckbaxter.einkaufsliste.domain.Connection
+import de.ckbaxter.einkaufsliste.domain.OfferState
 import de.ckbaxter.einkaufsliste.domain.Store
 import de.ckbaxter.einkaufsliste.domain.freshness
 import de.ckbaxter.einkaufsliste.domain.whiteTextOn
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 
 fun colorOf(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color.Gray)
 
@@ -56,6 +58,50 @@ fun colorOf(hex: String): Color = runCatching { Color(android.graphics.Color.par
 fun tintOf(hex: String): Color {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     return colorOf(hex).copy(alpha = if (dark) 0.26f else 0.18f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+}
+
+/** Das heutige Datum. Läuft weiter, damit am Montag aus „% bis So“ von selbst „% vorbei“ wird. */
+@Composable
+fun rememberToday(): LocalDate {
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            today = LocalDate.now()
+            delay(20_000)
+        }
+    }
+    return today
+}
+
+/** Hintergrund und Schrift für „im Angebot“. */
+@Composable
+private fun offerColors(): Pair<Color, Color> =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFFFFB77A) to Color(0xFF3B1D00) else Color(0xFF9A4A00) to Color.White
+
+/** Farben der Auswahl „% Angebot“ beim Eintippen, passend zum Schild. */
+@Composable
+fun offerChipColors(): SelectableChipColors {
+    val (back, front) = offerColors()
+    return FilterChipDefaults.filterChipColors(selectedContainerColor = back, selectedLabelColor = front, selectedLeadingIconColor = front)
+}
+
+/** Schild hinter dem Namen, z. B. „% bis So“. Höchstens 20 dp hoch, damit die Zeile gleich hoch bleibt. */
+@Composable
+fun OfferBadge(state: OfferState, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.luminance() < 0.5f
+    val (back, front) = when (state) {
+        OfferState.OPEN, OfferState.NOW -> offerColors()
+        OfferState.NEXT -> Color.Transparent to scheme.onSurfaceVariant
+        OfferState.PAST -> if (dark) Color(0xFF4A524C) to Color(0xFFEEF1EC) else Color(0xFF5F6561) to Color.White
+    }
+    val shape = RoundedCornerShape(10.dp)
+    Text(
+        state.badge,
+        modifier.background(back, shape).border(1.5.dp, if (state == OfferState.NEXT) front else Color.Transparent, shape)
+            .padding(horizontal = if (state == OfferState.OPEN) 5.dp else 8.dp, vertical = 2.dp),
+        color = front, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+    )
 }
 
 fun Throwable.userMessage(): String = when {

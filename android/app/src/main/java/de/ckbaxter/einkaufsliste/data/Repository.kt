@@ -215,6 +215,7 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
             put("name", op.name)
             op.quantity?.let { put("quantity", it) }
             op.note?.let { put("note", it) }
+            op.offer?.let { put("offer", it) }
             op.categoryId?.let { put("categoryId", it) }
         }))
         if (item.id != op.itemId) aliases.update { it + (op.itemId to item.id) }
@@ -230,6 +231,7 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
                     op.name?.let { put("name", it) }
                     op.quantity?.let { put("quantity", it) }
                     op.note?.let { put("note", it) }
+                    op.offer?.let { put("offer", it) }
                     op.categoryId?.let { put("categoryId", it) }
                 })).version
                 return

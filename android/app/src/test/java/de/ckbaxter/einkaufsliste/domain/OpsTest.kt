@@ -76,6 +76,22 @@ class OpsTest {
     }
 
     @Test
+    fun angebotGiltFuerEinenEinkauf() {
+        val offered = butter.copy(offer = "2026-12-21")
+        fun add(item: Item, offer: String?) =
+            snapshot(item).applyOps(listOf(Op.Add("neu", "rewe", "Butter", offer = offer))).items.values.single().offer
+        assertEquals("offen: bleibt", "2026-12-21", add(offered, null))
+        assertEquals("offen: neu gesetzt", OFFER_OPEN, add(offered, OFFER_OPEN))
+        assertNull("abgehakt: neuer Einkauf", add(offered.copy(done = true), null))
+        val removed = snapshot(offered).applyOps(listOf(Op.Edit("1", 3, offered, offer = "")))
+        assertEquals(butter, removed.items.getValue("1"))
+        val edit = Op.Edit("1", 3, butter, offer = OFFER_OPEN)
+        assertEquals(Conflict.RETRY, resolveEdit(edit, butter.copy(quantity = "1 kg")))
+        assertEquals(Conflict.ALREADY_DONE, resolveEdit(edit, butter.copy(offer = OFFER_OPEN)))
+        assertEquals(Conflict.GIVE_UP, resolveEdit(edit, offered))
+    }
+
+    @Test
     fun umbenennenInVorhandenenEintragBleibtBeimAlten() {
         val data = snapshot(butter, Item("2", "rewe", "p-bier")).applyOps(listOf(Op.Edit("1", 3, butter, name = "Bier")))
         assertEquals("p-butter", data.items.getValue("1").productId)

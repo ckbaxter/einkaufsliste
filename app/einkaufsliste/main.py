@@ -223,7 +223,7 @@ def create_item(body: ItemIn, response: Response, db: Db, _: AnyDevice) -> dict:
 
 @api.patch("/items/{item_id}")
 def patch_item(item_id: str, body: ItemPatch, db: Db, _: AppDevice) -> dict:
-    return service.update_item(db, item_id, body.version, _changes(body, nullable=frozenset({"quantity", "note"})))
+    return service.update_item(db, item_id, body.version, _changes(body, nullable=frozenset({"quantity", "note", "offer"})))
 
 
 @api.post("/items/{item_id}/done")

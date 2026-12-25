@@ -21,6 +21,7 @@ import time
 import urllib.request
 import zlib
 import xml.etree.ElementTree as ET
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -246,6 +247,11 @@ def launch():
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 
 
+def offer_weeks(monday):
+    """„Diese Woche“ aus Sicht des Emulators. Seine Zeitzone kann um den Wochenwechsel eine Woche daneben liegen."""
+    return [str(monday + timedelta(days=7 * n)) for n in (-1, 0, 1)]
+
+
 def main():
     global TOKEN
     make_certificates()
@@ -329,15 +335,45 @@ def main():
     key(4)
     gone("Artikel bearbeiten")
 
+    print("Angebote")
+    today = date.today()
+    monday = today - timedelta(days=today.weekday())
+    tap("Artikel eintippen")
+    type_text("Honey")
+    tap("% Angebot", exact=True)
+    see("Diese Woche")
+    shot("06-angebot-eintippen")
+    key(66)
+    wait("Das Angebot kommt am Server an",
+         lambda: server_items(rewe).get("Honey", {}).get("offer") in offer_weeks(monday))
+    hide_keyboard()
+    gone("Kategorie ändern")
+    call("POST", "/items", {"storeId": rewe["id"], "name": "Paprika rot", "offer": str(monday - timedelta(days=14))})
+    call("POST", "/items", {"storeId": rewe["id"], "name": "Zwiebeln", "offer": str(monday + timedelta(days=14))})
+    see("Paprika rot abhaken, Angebot abgelaufen")
+    see("Zwiebeln abhaken, Angebot ab Montag")
+    shot("06-angebot-liste")
+    long_press("Paprika rot abhaken")
+    see("Das Angebot galt bis Sonntag")
+    shot("06-angebot-bearbeiten")
+    tap("Kein Angebot", exact=True)
+    tap("Speichern", exact=True)
+    wait("Das Angebot ist am Server entfernt", lambda: server_items(rewe)["Paprika rot"]["offer"] is None)
+    honey = server_items(rewe)["Honey"]
+    call("DELETE", f"/items/{honey['id']}?version={honey['version']}")
+
     print("In einen anderen Laden verschieben")
     long_press("Zwiebeln", exact=True)
     see("Artikel bearbeiten")
+    scroll_to("Aldi", exact=True)
     tap("Aldi", exact=True)
-    see("Wird von Rewe zu Aldi verschoben")
+    scroll_to("Wird von Rewe zu Aldi verschoben")
     shot("06-verschieben")
     tap("Verschieben", exact=True)
     wait("Zwiebeln stehen mit Menge bei Aldi",
          lambda: server_items(aldi).get("Zwiebeln", {}).get("quantity") == "1 kg" and "Zwiebeln" not in server_items(rewe))
+    if server_items(aldi)["Zwiebeln"]["offer"]:
+        sys.exit("✗ Das Angebot ist mit in den anderen Laden umgezogen")
 
     print("Offline abhaken und hinzufügen, auch über einen Neustart der App hinweg")
     server.stop()

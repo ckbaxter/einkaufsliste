@@ -70,6 +70,8 @@ class ListsTest {
             data.place(name, quantity, stores.toList()).let { p -> p.add.map { it.id } to p.present.map { it.id } }
         assertEquals("Abgehaktes kommt wieder auf die Liste", listOf("aldi") to listOf("rewe"), place(" butter", null, "rewe", "aldi"))
         assertEquals("Menge nachtragen", listOf("rewe", "aldi") to emptyList<String>(), place("Butter", "2×", "rewe", "aldi"))
+        val offered = snapshot(Item("1", "rewe", "p-butter"), Item("2", "aldi", "p-butter")).place("Butter", null, listOf("rewe", "aldi"), offerIn = "rewe")
+        assertEquals("Angebot nachtragen, nur in diesem Laden", listOf("rewe") to listOf("aldi"), offered.add.map { it.id } to offered.present.map { it.id })
         assertEquals("neuer Artikel", listOf("rewe", "aldi") to emptyList<String>(), place("Brot", null, "rewe", "aldi"))
         assertEquals("gelöschter Laden", listOf("aldi") to emptyList<String>(), place("Brot", null, "weg", "aldi", "aldi"))
     }

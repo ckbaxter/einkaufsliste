@@ -52,11 +52,14 @@ fun Snapshot.openCount(storeId: String): Int = items.values.count { it.storeId =
 /** Wohin ein eingetippter Artikel kommt: neu auf die Listen von [add], auf denen von [present] steht er schon. */
 data class Placement(val add: List<Store>, val present: List<Store>)
 
-/** Mit einer Menge wird auch gesetzt, was schon auf der Liste steht: So lässt sie sich nachtragen. */
-fun Snapshot.place(name: String, quantity: String?, storeIds: List<String>): Placement {
+/**
+ * Mit einer Menge wird auch gesetzt, was schon auf der Liste steht: So lässt sie sich nachtragen. Ein Angebot gilt nur
+ * im Laden [offerIn] und lässt sich dort genauso nachtragen.
+ */
+fun Snapshot.place(name: String, quantity: String?, storeIds: List<String>, offerIn: String? = null): Placement {
     val product = productByName(nameKey(name))
     val (present, add) = storeIds.distinct().mapNotNull { stores[it] }.partition { store ->
-        quantity == null && product != null && items.values.any { it.storeId == store.id && it.productId == product.id && !it.done }
+        quantity == null && store.id != offerIn && product != null && items.values.any { it.storeId == store.id && it.productId == product.id && !it.done }
     }
     return Placement(add, present)
 }

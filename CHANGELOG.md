@@ -4,6 +4,9 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+- Artikel lassen sich als „im Angebot“ speichern: diese Woche, nächste Woche oder ohne Ende. Das Angebot gilt nur im jeweiligen Laden und nur für einen Einkauf. Die App braucht dafür diese Server-Version.
+- Weboberfläche: Angebot beim Eintragen und beim Ändern wählen. Hinter dem Namen steht „% bis So“, „% ab Mo“ oder „%“, nach Ablauf „% vorbei“.
+
 ## [0.3.1] - 2026-12-23
 
 - Weboberfläche: Das Logo steht auch über der Liste, links neben dem Namen des Ladens.

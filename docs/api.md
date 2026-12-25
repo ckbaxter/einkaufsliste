@@ -42,14 +42,15 @@ Token laufen nicht ab. Jedes Handy kann jeden Zugang sperren (`DELETE /devices/{
 | `store` (Laden, je eine Liste) | `name` (1–40), `color` (`#RRGGBB`), `sortOrder`, `categoryOrder` (gemeinsame Gangfolge: IDs von Hauptkategorien), `logo` (Prüfsumme des Bildes oder null), `website` (Webseite, von der das Logo kommt, sonst null) |
 | `category` | `name` (1–40), `icon` (Emoji), `color`, `parentId` (null = Hauptkategorie), `sortOrder`, `keywords` (für Vorschläge), `fallback` (true nur bei „Sonstiges“) |
 | `product` (Artikel) | `name` (1–80), `categoryId` |
-| `item` (Eintrag auf einer Liste) | `storeId`, `productId`, `quantity` (freier Text, ≤ 20), `note` (≤ 200), `done`, `doneAt` |
+| `item` (Eintrag auf einer Liste) | `storeId`, `productId`, `quantity` (freier Text, ≤ 20), `note` (≤ 200), `offer` (Angebot: null, `open` oder der Montag der Angebotswoche, z. B. `2026-12-21`), `done`, `doneAt` |
 | `device` | `id`, `name`, `role`, `createdAt`, `lastSeenAt`, `current` (das anfragende Gerät) |
 
 ### Regeln
 
 - Ein Artikel gilt als derselbe, wenn der Name ohne Groß-/Kleinschreibung und doppelte Leerzeichen gleich ist. Er hat genau eine Kategorie, sie gilt in allen Läden.
 - Je Laden gibt es höchstens einen Eintrag pro Artikel. Steht derselbe Artikel in mehreren Läden, haben die Einträge dieselbe `productId`. Daran erkennt die App, wann sie beim Abhaken nachfragt.
-- Abgehakte Einträge bleiben für „Zuletzt abgehakt“ stehen. Wird der Artikel wieder hinzugefügt (`POST /items`), öffnet der Server den vorhandenen Eintrag. Die Notiz bleibt, die alte Menge entfällt. Wird nur der Haken entfernt (`POST /items/{id}/done`), bleibt auch die Menge.
+- Abgehakte Einträge bleiben für „Zuletzt abgehakt“ stehen. Wird der Artikel wieder hinzugefügt (`POST /items`), öffnet der Server den vorhandenen Eintrag. Die Notiz bleibt, Menge und Angebot vom letzten Mal entfallen. Wird nur der Haken entfernt (`POST /items/{id}/done`), bleiben auch sie.
+- Ein Angebot gehört zum Eintrag und gilt deshalb nur in diesem Laden: `open` ohne Ende, sonst von Montag bis Sonntag der genannten Woche. Der Server speichert es nur. Ob es gilt, bevorsteht oder vorbei ist, rechnen die Clients aus dem Datum des Geräts. Abgelaufene Angebote bleiben stehen, damit man sie sieht.
 - Neue Artikel bekommen die Kategorie mit dem am besten passenden Stichwort (ganzes Wort vor Wortende vor Wortanfang), sonst „Sonstiges“. Wählt jemand eine Kategorie, merkt sich der Artikel diese.
 - Kategorien haben höchstens zwei Ebenen. „Sonstiges“ und Kategorien mit Unterkategorien lassen sich nicht löschen. Beim Löschen wandern die Artikel zur Hauptkategorie, sonst zu „Sonstiges“.
 - `categoryOrder` ist die gemeinsame Gangfolge eines Ladens. Nicht genannte Kategorien folgen in ihrer normalen Reihenfolge, „Sonstiges“ steht immer am Ende. Eine eigene Gangfolge speichert die App nur auf dem Gerät.
@@ -101,8 +102,8 @@ Ohne gekoppeltes Handy schreibt der Server beim Start einen Code ins Log. Späte
 
 | Methode | Pfad | Zweck |
 |---|---|---|
-| POST | `/items` | `{"storeId": "…", "name": "Milch", "quantity": "1 l", "note": null, "categoryId": null, "id": null}`. `201` neu, `200` schon vorhanden oder wieder geöffnet. Die Antwort enthält zusätzlich `alreadyOpen`: true, wenn der Artikel vorher schon offen auf der Liste stand. Frostock fragt dann, ob die Menge steigen soll |
-| PATCH | `/items/{id}` | `name` (wechselt den Artikel), `quantity`, `note`, `categoryId` (gilt für den Artikel), mit `version` |
+| POST | `/items` | `{"storeId": "…", "name": "Milch", "quantity": "1 l", "note": null, "offer": null, "categoryId": null, "id": null}`. `201` neu, `200` schon vorhanden oder wieder geöffnet. Die Antwort enthält zusätzlich `alreadyOpen`: true, wenn der Artikel vorher schon offen auf der Liste stand. Frostock fragt dann, ob die Menge steigen soll |
+| PATCH | `/items/{id}` | `name` (wechselt den Artikel), `quantity`, `note`, `offer` (leerer Text entfernt es), `categoryId` (gilt für den Artikel), mit `version` |
 | POST | `/items/{id}/done` | `{"version": 3, "done": true}`, siehe unten |
 | DELETE | `/items/{id}?version=…` | Von der Liste nehmen, ohne abzuhaken |
 

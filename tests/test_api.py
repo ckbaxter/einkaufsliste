@@ -232,3 +232,42 @@ def test_neustart_behaelt_den_stand(tmp_path):
     second = Database(tmp_path / "x.db")
     assert second.current_seq() == seq, "Kategorien dürfen nicht doppelt angelegt werden"
     assert second.conn.execute("SELECT value FROM meta WHERE key='epoch'").fetchone()[0] == first_epoch
+
+
+# ---------- Angebote ----------
+
+def test_angebot_gehoert_zum_eintrag(api):
+    rewe, aldi = api.store("Rewe"), api.store("Aldi")
+    item = api.add(rewe, "Butter", offer="2026-12-21")
+    assert item["offer"] == "2026-12-21" and api.add(aldi, "Butter")["offer"] is None
+    assert api.add(rewe, "Butter")["offer"] == "2026-12-21", "ohne Angabe bleibt es"
+    assert api.add(rewe, "Butter", offer="open")["offer"] == "open"
+    current = next(i for i in api.sync()["items"] if i["id"] == item["id"])
+    for empty in ("", None):
+        api("PATCH", f"/items/{item['id']}", {"version": current["version"], "offer": "2026-12-28"})
+        current = api("PATCH", f"/items/{item['id']}", {"version": current["version"] + 1, "offer": empty})
+        assert current["offer"] is None
+
+
+def test_angebot_gilt_nicht_fuer_den_naechsten_einkauf(api):
+    rewe = api.store()
+    item = api.done(api.add(rewe, "Butter", offer="open"))
+    reopened = api.done(item, done=False)
+    assert reopened["offer"] == "open", "Rückgängig behält das Angebot"
+    api.done(reopened)
+    assert api.add(rewe, "Butter")["offer"] is None
+
+
+@pytest.mark.parametrize("offer", ["2026-12-22", "2026-02-30", "20261221", "2026-W52-1", "immer", 5])
+def test_ungueltiges_angebot(api, offer):
+    rewe = api.store()
+    api("POST", "/items", {"storeId": rewe["id"], "name": "Butter", "offer": offer}, 422)
+
+
+def test_alte_datenbank_bekommt_die_spalte(tmp_path):
+    from einkaufsliste.db import Database
+    old = Database(tmp_path / "x.db")
+    old.conn.execute("ALTER TABLE item DROP COLUMN offer")
+    old.conn.close()
+    columns = {r["name"] for r in Database(tmp_path / "x.db").conn.execute("PRAGMA table_info(item)")}
+    assert "offer" in columns

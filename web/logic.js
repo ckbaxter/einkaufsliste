@@ -63,6 +63,47 @@ export function parseEntry(text) {
   return { name: clean, quantity: null };
 }
 
+// ---------- Angebote ----------
+// Gespeichert wird „open“ oder der Montag der Angebotswoche. Was heute gilt, rechnet jedes Gerät selbst aus, genau wie
+// die Android-App (domain/Offers.kt).
+
+export const OFFER_OPEN = "open";
+
+/** Montag dieser Woche als JJJJ-MM-TT, mit weeks = 1 der nächsten. */
+export function weekStart(today = new Date(), weeks = 0) {
+  const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) + 7 * weeks);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+}
+
+/** open, now, next, past oder null (kein Angebot). */
+export function offerState(offer, today = new Date()) {
+  if (!offer) return null;
+  if (offer === OFFER_OPEN) return "open";
+  const week = weekStart(today);
+  return offer === week ? "now" : offer > week ? "next" : "past";
+}
+
+/** Text im Schild und was Vorleseprogramme dazu sagen. */
+export const OFFER_BADGES = {
+  open: ["%", "im Angebot"], now: ["% bis So", "im Angebot bis Sonntag"], next: ["% ab Mo", "Angebot ab Montag"],
+  past: ["% vorbei", "Angebot abgelaufen"],
+};
+
+export const offerChoices = (today = new Date()) => [["", "Kein Angebot"], [weekStart(today), "Diese Woche"],
+  [weekStart(today, 1), "Nächste Woche"], [OFFER_OPEN, "Ohne Ende"]];
+
+/** Erklärung unter der Auswahl. */
+export function offerHint(offer, today = new Date()) {
+  const state = offerState(offer, today);
+  if (!state) return "";
+  if (state === "open") return "Das % bleibt, bis der Artikel abgehakt wird.";
+  const [y, m, d] = offer.split("-").map(Number);
+  const day = (plus) => { const x = new Date(y, m - 1, d + plus); return `${x.getDate()}.${x.getMonth() + 1}.`; };
+  if (state === "past") return `Das Angebot galt bis Sonntag, ${day(6)}`;
+  if (state === "next") return `Von Montag, ${day(0)} bis Sonntag, ${day(6)}`;
+  return `Bis Sonntag, ${day(6)} Nicht gekauft? Dann steht ab Montag „% vorbei“ dran.`;
+}
+
 // ---------- Kopie des Server-Stands ----------
 
 export const emptySnapshot = () => ({ cursor: 0, epoch: null, stores: new Map(), categories: new Map(), products: new Map(), items: new Map() });
