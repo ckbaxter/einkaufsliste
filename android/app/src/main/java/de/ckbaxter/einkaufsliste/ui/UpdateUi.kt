@@ -35,6 +35,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import de.ckbaxter.einkaufsliste.data.UpdatePrompt
 import de.ckbaxter.einkaufsliste.data.UpdateState
 import de.ckbaxter.einkaufsliste.domain.ReleaseNotes
@@ -60,9 +61,11 @@ fun UpdateHost() {
     val prompt by u.prompt.collectAsState()
     val news by u.news.collectAsState()
 
-    LaunchedEffect(Unit) {
-        u.checkNews()
-        u.checkOnStart()
+    LaunchedEffect(Unit) { u.checkNews() }
+    // Bei jedem Öffnen: Android hält die App oft tagelang im Hintergrund, ohne sie neu zu starten
+    LifecycleStartEffect(Unit) {
+        u.checkOnOpen()
+        onStopOrDispose {}
     }
 
     val shown = prompt
@@ -210,7 +213,7 @@ fun UpdateSection() {
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Einmal am Tag beim Start nach Updates suchen", modifier = Modifier.weight(1f))
+            Text("Einmal am Tag beim Öffnen nach Updates suchen", modifier = Modifier.weight(1f))
             Switch(
                 checked = auto,
                 onCheckedChange = {

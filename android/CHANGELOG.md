@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Behoben: Die automatische Update-Suche lief nur, wenn die App neu gestartet wurde. Jetzt sucht sie auch, wenn du sie aus dem Hintergrund wieder öffnest und die letzte Prüfung einen Tag her ist.
+
 ## [1.5.0] - 2026-12-25
 
 - Artikel als „im Angebot“ markieren: beim Eintippen „% Angebot“ wählen, für diese Woche, nächste Woche oder ohne Ende. In der Liste steht hinter dem Namen „% bis So“, „% ab Mo“ oder „%“. Dafür braucht es die nächste Server-Version nach 0.3.1.

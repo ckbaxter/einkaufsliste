@@ -93,6 +93,13 @@ fun pickUpdate(releases: List<GhRelease>, installed: String): UpdateInfo? {
     )
 }
 
+/**
+ * Ob beim Öffnen der App automatisch geprüft wird: wenn die tägliche Prüfung fällig ist, oder früher,
+ * wenn ein Update bekannt ist und in diesem Programmlauf noch nicht geprüft wurde.
+ */
+fun autoCheckDue(knownUpdate: Boolean, checkedThisRun: Boolean, lastCheckMillis: Long, nowMillis: Long): Boolean =
+    (knownUpdate && !checkedThisRun) || updateCheckDue(lastCheckMillis, nowMillis)
+
 /** Ob die tägliche automatische Prüfung wieder fällig ist. */
 fun updateCheckDue(lastCheckMillis: Long, nowMillis: Long, intervalMillis: Long = 24L * 60 * 60 * 1000): Boolean =
     lastCheckMillis <= 0 || nowMillis - lastCheckMillis >= intervalMillis || nowMillis < lastCheckMillis

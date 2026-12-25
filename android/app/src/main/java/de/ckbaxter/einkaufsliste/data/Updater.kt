@@ -5,6 +5,7 @@ import de.ckbaxter.einkaufsliste.domain.GhRelease
 import de.ckbaxter.einkaufsliste.domain.ReleaseNotes
 import de.ckbaxter.einkaufsliste.domain.UPDATE_REPO
 import de.ckbaxter.einkaufsliste.domain.UpdateInfo
+import de.ckbaxter.einkaufsliste.domain.autoCheckDue
 import de.ckbaxter.einkaufsliste.domain.compareVersions
 import de.ckbaxter.einkaufsliste.domain.newSince
 import de.ckbaxter.einkaufsliste.domain.parseChangelog
@@ -48,7 +49,7 @@ class Updater(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var startChecked = false
+    private var checkedThisRun = false
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
@@ -100,14 +101,13 @@ class Updater(
     }
 
     /**
-     * Automatische Prüfung beim Start, höchstens einmal pro Prozess. Geprüft wird einmal am Tag,
-     * oder früher, wenn bei der letzten Prüfung schon ein Update gefunden wurde.
+     * Automatische Prüfung bei jedem Öffnen der App, auch aus dem Hintergrund. Geprüft wird einmal am Tag,
+     * oder einmal je Programmlauf früher, wenn schon ein Update gefunden wurde.
      */
-    fun checkOnStart() {
-        if (startChecked || !prefs.autoUpdateCheck) return
-        startChecked = true
+    fun checkOnOpen() {
+        if (!prefs.autoUpdateCheck) return
         val knownUpdate = prefs.lastFoundVersion?.let { compareVersions(it, installedVersion) > 0 } == true
-        if (!knownUpdate && !updateCheckDue(prefs.lastUpdateCheck, System.currentTimeMillis())) return
+        if (!autoCheckDue(knownUpdate, checkedThisRun, prefs.lastUpdateCheck, System.currentTimeMillis())) return
         check(automatic = true)
     }
 
@@ -116,7 +116,9 @@ class Updater(
 
     private fun check(automatic: Boolean) {
         if (busy) return
+        checkedThisRun = true
         scope.launch {
+            val before = _state.value
             _state.value = UpdateState.Checking
             try {
                 val info = fetchUpdate()
@@ -127,13 +129,15 @@ class Updater(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.value = UpdateState.CheckFailed(
+                val failed = UpdateState.CheckFailed(
                     when (e) {
                         is UpdateException -> e.message.orEmpty()
                         is IOException -> "Keine Verbindung zu GitHub."
                         else -> "Fehler: ${e.message ?: e.javaClass.simpleName}"
                     },
                 )
+                // Scheitert nur die automatische Prüfung, bleibt ein schon gefundenes Update stehen
+                _state.value = if (automatic && before is UpdateState.Available) before else failed
             }
         }
     }
