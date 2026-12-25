@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- In der Übersicht steht neben dem Laden, wie viele Artikel dort gerade im Angebot sind, z. B. „3 Angebote“. Darunter kommen diese Artikel zuerst, farbig hervorgehoben.
+
 ## [1.5.1] - 2026-12-25
 
 - Behoben: Die automatische Update-Suche lief nur, wenn die App neu gestartet wurde. Jetzt sucht sie auch, wenn du sie aus dem Hintergrund wieder öffnest und die letzte Prüfung einen Tag her ist.

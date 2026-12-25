@@ -2,6 +2,7 @@ package de.ckbaxter.einkaufsliste.domain
 
 import java.text.Collator
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import java.time.format.DateTimeFormatter
@@ -74,6 +75,10 @@ fun Snapshot.sections(storeId: String, order: List<String>): List<Section> {
         }
     }
 }
+
+/** Offene Einträge für die Übersicht: erst, was gerade im Angebot ist, dann der Rest. */
+fun List<Line>.offersFirst(today: LocalDate): Pair<List<Line>, List<Line>> =
+    partition { offerState(it.item.offer, today).let { state -> state == OfferState.NOW || state == OfferState.OPEN } }
 
 /** Zuletzt abgehakte zuerst. */
 fun Snapshot.recentlyDone(storeId: String): List<Line> = items.values
