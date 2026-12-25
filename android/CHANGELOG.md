@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-25
+
 - In der Übersicht steht neben dem Laden, wie viele Artikel dort gerade im Angebot sind, z. B. „3 Angebote“. Darunter kommen diese Artikel zuerst, farbig hervorgehoben.
 
 ## [1.5.1] - 2026-12-25
