@@ -32,8 +32,8 @@ android {
         versionName = appVersion
     }
 
-    // Zwei Apps aus demselben Code: „server“ ist die bestehende App, „solo“ kommt ohne Server aus (in Arbeit, wird noch
-    // nicht veröffentlicht). An „server“ hängen die installierten Apps: Kennung und Name dürfen sich nie ändern.
+    // Zwei Apps aus demselben Code: „server“ ist die bestehende App, „solo“ kommt ohne Server aus.
+    // An „server“ hängen die installierten Apps: Kennung und Name dürfen sich nie ändern.
     flavorDimensions += "betrieb"
     productFlavors {
         create("server") {

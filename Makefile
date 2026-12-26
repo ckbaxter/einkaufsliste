@@ -121,10 +121,11 @@ release: ## Server-Release: make release [V=X.Y.Z] (ohne V: Version aus VERSION)
 	echo "✓ v$$new gepusht – Image und GitHub-Release werden in GitHub Actions gebaut."
 
 # App-Release: git pull --ff-only, danach [Unreleased] in android/CHANGELOG.md zu [X.Y.Z] machen,
-# committen, Tag android-vX.Y.Z setzen und pushen. Der Tag startet den Workflow android-release.yml.
+# committen, Tag android-vX.Y.Z setzen und pushen. Der Tag startet den Workflow android-release.yml, der beide Apps
+# veröffentlicht (mit Server als android-vX.Y.Z, „Einkaufsliste Solo“ als solo-vX.Y.Z).
 # Die App-Version ist von der Server-Version (VERSION) unabhängig; V ist Pflicht.
 android-release: export V := $(V)
-android-release: ## App-Release: make android-release V=X.Y.Z (Tag android-vX.Y.Z, signierte APK)
+android-release: ## App-Release: make android-release V=X.Y.Z (beide Apps, signiert)
 	@set -eu; \
 	[ -n "$$V" ] || { echo "Fehler: Version angeben, z. B. make android-release V=0.1.0"; exit 1; }; \
 	echo "$$V" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$$' \
@@ -161,7 +162,7 @@ android-release: ## App-Release: make android-release V=X.Y.Z (Tag android-vX.Y.
 		|| { echo "Fehler: git tag fehlgeschlagen"; exit 1; }; \
 	git push --follow-tags origin main \
 		|| { echo "Fehler beim Push. Lokalen Tag zurücknehmen mit: git tag -d android-v$$V"; exit 1; }; \
-	echo "✓ android-v$$V gepusht – die APK wird in GitHub Actions signiert und als Release veröffentlicht."
+	echo "✓ android-v$$V gepusht – beide Apps werden in GitHub Actions signiert und veröffentlicht (android-v$$V und solo-v$$V)."
 
 # Icon-PNGs aus den SVG-Dateien in assets/icon erzeugen (braucht rsvg-convert, Paket librsvg2-bin)
 icon: ## Icon-PNGs aus assets/icon/*.svg erzeugen

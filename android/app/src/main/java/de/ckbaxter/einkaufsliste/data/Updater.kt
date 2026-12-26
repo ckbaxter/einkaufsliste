@@ -1,6 +1,7 @@
 package de.ckbaxter.einkaufsliste.data
 
 import android.app.Application
+import de.ckbaxter.einkaufsliste.Variant
 import de.ckbaxter.einkaufsliste.domain.GhRelease
 import de.ckbaxter.einkaufsliste.domain.ReleaseNotes
 import de.ckbaxter.einkaufsliste.domain.UPDATE_REPO
@@ -70,10 +71,11 @@ class Updater(
     val busy: Boolean
         get() = _state.value is UpdateState.Checking
 
-    /** Alle Versionen aus android/CHANGELOG.md, das beim Bauen in die App kopiert wird. */
+    /** Alle Versionen dieser App aus android/CHANGELOG.md, das beim Bauen in die App kopiert wird. */
     suspend fun changelog(): List<ReleaseNotes> = withContext(Dispatchers.IO) {
         try {
             parseChangelog(app.assets.open("CHANGELOG.md").bufferedReader().use { it.readText() })
+                .filter { compareVersions(it.version, Variant.FIRST_VERSION) >= 0 }
         } catch (_: IOException) {
             emptyList()
         }
@@ -179,7 +181,7 @@ class Updater(
                 !resp.isSuccessful -> throw UpdateException("GitHub antwortet mit Fehler ${resp.code}.")
             }
             val releases = json.decodeFromString<List<GhRelease>>(resp.body!!.string())
-            pickUpdate(releases, installedVersion)
+            pickUpdate(releases, installedVersion, Variant.TAG_PREFIX)
         }
     }
 }

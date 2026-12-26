@@ -1,7 +1,9 @@
 name: Android-App veröffentlichen
 
-# Ein Git-Tag android-vX.Y.Z baut die signierte APK und hängt sie an ein GitHub-Release
-# (einkaufsliste-X.Y.Z.apk und einkaufsliste-X.Y.Z.apk.sha256 zum Prüfen von Hand).
+# Ein Git-Tag android-vX.Y.Z baut beide Apps signiert und legt zwei GitHub-Releases mit demselben Text an:
+#   android-vX.Y.Z   einkaufsliste-X.Y.Z.apk        App für den Serverbetrieb
+#   solo-vX.Y.Z      einkaufsliste-solo-X.Y.Z.apk   „Einkaufsliste Solo“, ohne Server
+# Zu jeder APK gibt es eine Datei .sha256 zum Prüfen von Hand.
 #
 #   make android-release V=0.1.0      (oder von Hand: git tag android-v0.1.0 && git push origin android-v0.1.0)
 #
@@ -64,7 +66,7 @@ jobs:
           cache-disabled: true # signierte Builds nehmen nichts aus dem Cache anderer Läufe
 
       - name: Tests ausführen
-        run: scripts/gradle_retry.sh -p android testServerDebugUnitTest --stacktrace
+        run: scripts/gradle_retry.sh -p android testServerDebugUnitTest testSoloDebugUnitTest --stacktrace
 
       # Erst nach den Tests, damit der Schlüssel so kurz wie möglich auf dem Runner liegt
       - name: Keystore bereitstellen
@@ -77,37 +79,43 @@ jobs:
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
 
-      - name: Release-APK bauen und signieren
+      - name: Release-APKs bauen und signieren
         env:
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: >
-          scripts/gradle_retry.sh -p android assembleServerRelease --stacktrace
+          scripts/gradle_retry.sh -p android assembleServerRelease assembleSoloRelease --stacktrace
           -PappVersion=${{ steps.ver.outputs.version }}
           -PappVersionCode=${{ steps.ver.outputs.code }}
 
-      - name: APK umbenennen
+      - name: APKs umbenennen, Prüfsummen erzeugen
+        env:
+          V: ${{ steps.ver.outputs.version }}
         run: |
-          apk="$(ls android/app/build/outputs/apk/server/release/*.apk | head -n 1)"
-          cp "$apk" "einkaufsliste-${{ steps.ver.outputs.version }}.apk"
+          cp "$(ls android/app/build/outputs/apk/server/release/*.apk | head -n 1)" "einkaufsliste-$V.apk"
+          cp "$(ls android/app/build/outputs/apk/solo/release/*.apk | head -n 1)" "einkaufsliste-solo-$V.apk"
+          # Prüfsummen zum Nachprüfen von Hand (Format von sha256sum)
+          for name in "einkaufsliste-$V.apk" "einkaufsliste-solo-$V.apk"; do sha256sum "$name" > "$name.sha256"; done
 
-      # Prüfsumme zum Nachprüfen von Hand (Format von sha256sum).
-      - name: Prüfsumme erzeugen
-        run: sha256sum "einkaufsliste-${{ steps.ver.outputs.version }}.apk" > "einkaufsliste-${{ steps.ver.outputs.version }}.apk.sha256"
-
-      - name: Release anlegen
+      # Zwei Releases, denn installierte Apps nehmen die erste APK aus einem android-v-Release (siehe domain/Updates.kt).
+      # Das zweite Tag legt gh auf demselben Commit an.
+      - name: Releases anlegen
         env:
           GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.ver.outputs.version }}
         run: |
-          title="Einkaufsliste für Android ${{ steps.ver.outputs.version }}"
-          # Wurde der Tag auf der GitHub-Seite über „Releases“ angelegt, gibt es das Release schon, nur ohne APK
-          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$title" --notes-file "$RUNNER_TEMP/notes.md" \
-              "einkaufsliste-${{ steps.ver.outputs.version }}.apk" "einkaufsliste-${{ steps.ver.outputs.version }}.apk.sha256"
-          else
-            gh release upload "$GITHUB_REF_NAME" --clobber \
-              "einkaufsliste-${{ steps.ver.outputs.version }}.apk" "einkaufsliste-${{ steps.ver.outputs.version }}.apk.sha256"
-            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
-          fi
+          # publish <Tag> <Titel> <APK> [weitere Angaben beim Anlegen]
+          publish() {
+            local tag="$1" title="$2" apk="$3"; shift 3
+            # Gibt es das Release schon (von Hand angelegt oder Lauf wiederholt), nur die Dateien und den Text ergänzen
+            if ! gh release view "$tag" >/dev/null 2>&1; then
+              gh release create "$tag" --title "$title" --notes-file "$RUNNER_TEMP/notes.md" "$@" "$apk" "$apk.sha256"
+            else
+              gh release upload "$tag" --clobber "$apk" "$apk.sha256"
+              gh release edit "$tag" --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
+            fi
+          }
+          publish "$GITHUB_REF_NAME" "Einkaufsliste für Android $V" "einkaufsliste-$V.apk" --verify-tag
+          publish "solo-v$V" "Einkaufsliste Solo $V (ohne Server)" "einkaufsliste-solo-$V.apk" --target "$GITHUB_SHA" --latest=false

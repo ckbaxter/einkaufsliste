@@ -31,6 +31,21 @@ class UpdatesTest {
     }
 
     @Test
+    fun jedeAppFindetNurIhreEigenenReleases() {
+        val releases = listOf(
+            release("solo-v1.7.0", "einkaufsliste-solo-1.7.0.apk", "einkaufsliste-solo-1.7.0.apk.sha256"),
+            release("android-v1.6.0", "einkaufsliste-1.6.0.apk"),
+            release("solo-v1.6.0", "einkaufsliste-solo-1.6.0.apk"),
+            release("v1.8.0"),
+        )
+        val server = pickUpdate(releases, "1.5.2")!!
+        assertEquals("1.6.0" to "einkaufsliste-1.6.0.apk", server.version to server.apkName)
+        val solo = pickUpdate(releases, "1.6.0", SOLO_TAG_PREFIX)!!
+        assertEquals("1.7.0" to "einkaufsliste-solo-1.7.0.apk", solo.version to solo.apkName)
+        assertNull(pickUpdate(releases, "1.6.0"))
+    }
+
+    @Test
     fun nurAndroidReleasesZaehlen() {
         val releases = listOf(
             release("v2.0.0"),
