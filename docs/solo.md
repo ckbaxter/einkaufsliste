@@ -12,7 +12,7 @@ Du möchtest Listen mit mehreren Personen oder Geräten teilen? Dafür gibt es d
 
 Du brauchst ein Handy mit Android 16 oder neuer. Alle Schritte gehen direkt am Handy.
 
-1. Die [Releases auf GitHub](https://github.com/ckbaxter/einkaufsliste/releases) öffnen und das oberste mit dem Titel „Einkaufsliste Solo“ suchen. Dazwischen stehen auch Releases für den Server und die App mit Server.
+1. Das [neueste Release von Einkaufsliste Solo](https://github.com/ckbaxter/einkaufsliste/releases/latest) öffnen.
 2. Dort unter „Assets“ die Datei `einkaufsliste-solo-X.Y.Z.apk` antippen und herunterladen.
 3. Die heruntergeladene Datei öffnen. Beim ersten Mal fragt Android, ob der Browser Apps installieren darf: In den Einstellungen erlauben, zurückgehen und „Installieren“ antippen.
 4. „Einkaufsliste Solo“ öffnen.

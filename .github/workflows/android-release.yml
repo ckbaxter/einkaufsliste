@@ -100,7 +100,7 @@ jobs:
           for name in "einkaufsliste-$V.apk" "einkaufsliste-solo-$V.apk"; do sha256sum "$name" > "$name.sha256"; done
 
       # Zwei Releases, denn installierte Apps nehmen die erste APK aus einem android-v-Release (siehe domain/Updates.kt).
-      # Das zweite Tag legt gh auf demselben Commit an.
+      # Das zweite Tag legt gh auf demselben Commit an. Nur Solo gilt als „Latest“: docs/solo.md verlinkt releases/latest.
       - name: Releases anlegen
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,5 +117,5 @@ jobs:
               gh release edit "$tag" --title "$title" --notes-file "$RUNNER_TEMP/notes.md"
             fi
           }
-          publish "$GITHUB_REF_NAME" "Einkaufsliste für Android $V" "einkaufsliste-$V.apk" --verify-tag
-          publish "solo-v$V" "Einkaufsliste Solo $V (ohne Server)" "einkaufsliste-solo-$V.apk" --target "$GITHUB_SHA" --latest=false
+          publish "$GITHUB_REF_NAME" "Einkaufsliste für Android $V" "einkaufsliste-$V.apk" --latest=false --verify-tag
+          publish "solo-v$V" "Einkaufsliste Solo $V (ohne Server)" "einkaufsliste-solo-$V.apk" --latest --target "$GITHUB_SHA"
