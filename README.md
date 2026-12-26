@@ -83,7 +83,7 @@ docker logs einkaufsliste   # zeigt den Kopplungscode
 Danach:
 
 1. Im HTTPS-Proxy einen Host auf Port 8081 leiten. `/api/v1/events` darf nicht gepuffert werden und muss mindestens 60 Sekunden offen bleiben können.
-2. Für Android die APK unter [Releases](https://github.com/ckbaxter/einkaufsliste/releases?q=android-v) laden (neuestes Release „Einkaufsliste für Android“), installieren, HTTPS-Adresse und Code eingeben.
+2. Für Android die APK unter [Releases](https://github.com/ckbaxter/einkaufsliste/releases) laden (neuestes Release „Einkaufsliste für Android“), installieren, HTTPS-Adresse und Code eingeben.
 3. Am iPad die HTTPS-Adresse in Safari öffnen, über „Teilen“ zum Home-Bildschirm hinzufügen und dort koppeln.
 
 Der Code gilt 5 Minuten. Ein neuer Code für weitere Geräte:
