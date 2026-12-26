@@ -66,9 +66,9 @@ def main():
     see("Milchprodukte & Eier")
     add("Mehl")
     see("Mehl abhaken")
-    add("Honig")
-    see("Honig abhaken")
-    tap("Honig abhaken")
+    add("Ketchup")  # die Tastatur im Emulator verbessert auf Englisch
+    see("Ketchup abhaken")
+    tap("Ketchup abhaken")
     see("Zuletzt abgehakt")
     shot("solo-02-liste")
 
@@ -76,7 +76,7 @@ def main():
     restart()
     see("Milch abhaken")
     see("Zuletzt abgehakt")
-    if find("Honig abhaken"):
+    if find("Ketchup abhaken"):
         sys.exit("✗ Der Haken ist nach dem Neustart weg")
 
     print("Beschädigte Datei: Der Stand davor kommt zurück")
