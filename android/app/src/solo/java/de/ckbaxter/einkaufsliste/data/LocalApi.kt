@@ -179,7 +179,6 @@ class LocalApi(
         val p = Path(path)
         return when (p.route) {
             "sync" -> read { sync(p.since) }
-            "export" -> read { export() }
             else -> throw unknown()
         }
     }
@@ -242,7 +241,7 @@ class LocalApi(
 
     private fun <T : Record> json(table: Table<T>, value: T): String = FullJson.encodeToString(table.serializer, value)
 
-    // ---------- Abgleich und Export ----------
+    // ---------- Abgleich ----------
 
     private fun <T : Record> array(table: Table<T>, rows: Collection<Row<T>>) = JsonArray(
         rows.sortedBy { it.seq }.map { row ->
@@ -264,17 +263,6 @@ class LocalApi(
             put("items", changed(ITEMS))
         }.toString()
     }
-
-    /** Aufgebaut wie der Export des Servers. */
-    private fun LocalRules.export(): String = buildJsonObject {
-        put("format", "einkaufsliste")
-        put("formatVersion", 1)
-        put("exportedAt", now())
-        put("stores", array(STORES, live(STORES)))
-        put("categories", array(CATEGORIES, live(CATEGORIES)))
-        put("products", array(PRODUCTS, live(PRODUCTS)))
-        put("items", array(ITEMS, live(ITEMS)))
-    }.toString()
 
     // ---------- Logos ----------
 

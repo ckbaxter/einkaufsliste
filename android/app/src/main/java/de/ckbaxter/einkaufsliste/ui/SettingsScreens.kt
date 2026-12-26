@@ -95,9 +95,9 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
                 LinkRow("Kategorien", "Symbole und Unterkategorien") { app.open("categories") }
                 LinkRow("Bekannte Artikel", "Vorschläge aufräumen") { app.open("products") }
                 if (!Variant.SOLO) LinkRow("Geräte", "Koppeln und sperren") { app.open("devices") }
-                LinkRow("Exportieren", "Alle Listen als JSON-Datei") { export.launch("einkaufsliste.json") }
+                if (!Variant.SOLO) LinkRow("Exportieren", "Alle Listen als JSON-Datei") { export.launch("einkaufsliste.json") }
             }
-            Hint("Der Export enthält alle Einträge unverschlüsselt. Lege ihn nur dort ab, wo niemand sonst mitliest.")
+            if (!Variant.SOLO) Hint("Der Export enthält alle Einträge unverschlüsselt. Lege ihn nur dort ab, wo niemand sonst mitliest.")
 
             if (!Variant.SOLO) {
                 Heading("Dieses Gerät")

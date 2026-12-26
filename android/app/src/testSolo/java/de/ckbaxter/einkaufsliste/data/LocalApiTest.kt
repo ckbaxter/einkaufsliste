@@ -7,14 +7,9 @@ import de.ckbaxter.einkaufsliste.domain.Snapshot
 import de.ckbaxter.einkaufsliste.domain.Store
 import de.ckbaxter.einkaufsliste.domain.SyncResponse
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.junit.Assert.assertArrayEquals
@@ -70,9 +65,6 @@ class LocalApiTest {
 
     private fun sync(since: Long = 0): SyncResponse =
         AppJson.decodeFromString(SyncResponse.serializer(), runBlocking { api.get("/sync?since=$since") })
-
-    private fun export(): JsonObject = Json.parseToJsonElement(runBlocking { api.get("/export") }).jsonObject
-    private fun JsonObject.records(key: String) = getValue(key).jsonArray.map { it.jsonObject }
 
     private fun store(name: String = "Rewe"): Store =
         AppJson.decodeFromString(Store.serializer(), post("/stores", "name" to name, "color" to "#C62828"))
@@ -277,7 +269,7 @@ class LocalApiTest {
         fails(409, "in_use") { delete(path) }
         done(item)
         delete(path)
-        assertTrue(export().records("items").isEmpty() && export().records("products").isEmpty())
+        assertTrue(sync().items.all { it.deletedAt != null } && sync().products.all { it.deletedAt != null })
     }
 
     @Test
@@ -305,22 +297,6 @@ class LocalApiTest {
         fails(422, "logo_not_found") { fetch("nichts.example") }
         listOf("rewe", "http://", "192.168.1.1", "a b.de").forEach { invalid { fetch(it) } }
         assertEquals("Das alte Logo bleibt", saved.logo, sync().stores.single().logo)
-    }
-
-    @Test
-    fun exportWieAmServer() {
-        val rewe = store()
-        add(rewe, "Milch", "quantity" to "1 l")
-        val data = export()
-        assertEquals("einkaufsliste", data.getValue("format").jsonPrimitive.content)
-        assertEquals(
-            setOf("id", "storeId", "productId", "quantity", "note", "offer", "done", "doneAt", "version", "seq", "updatedAt", "deletedAt"),
-            data.records("items").single().keys,
-        )
-        assertEquals(
-            setOf("id", "name", "color", "sortOrder", "categoryOrder", "website", "logo", "version", "seq", "updatedAt", "deletedAt"),
-            data.records("stores").single().keys,
-        )
     }
 
     // ---------- Abgleich und Datei ----------

@@ -33,7 +33,7 @@ Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine L
 | Mehrere Personen gleichzeitig | nein | ja |
 | Ohne Verbindung nutzbar | ja, immer | ja, Änderungen werden später gesendet |
 | Schnelleingabe, Suche, Kategorien, Gangfolge, Angebote | ja | ja |
-| Export als JSON | ja | ja |
+| Export als JSON | nein | ja |
 | Weboberfläche am iPad | nein | ja |
 | Anbindung an Frostock | nein | ja |
 | Logos der Läden | Holt die App, oder eigenes Bild | Holt der Server, oder eigenes Bild |

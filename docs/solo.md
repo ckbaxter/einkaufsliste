@@ -17,8 +17,6 @@ Du brauchst ein Handy mit Android 16 oder neuer. Alle Schritte gehen direkt am H
 3. Die heruntergeladene Datei öffnen. Beim ersten Mal fragt Android, ob der Browser Apps installieren darf: In den Einstellungen erlauben, zurückgehen und „Installieren“ antippen.
 4. „Einkaufsliste Solo“ öffnen.
 
-Zum Prüfen von Hand liegt neben jeder APK eine Datei `.sha256` mit der Prüfsumme.
-
 ## Erste Liste
 
 1. Unten auf „Neuer Laden“ tippen, einen Namen eingeben und speichern. Mit der Webseite des Ladens, z. B. „lidl.de“, holt die App auch das Logo.
@@ -45,7 +43,6 @@ Die App sucht einmal am Tag auf GitHub nach einer neuen Version und meldet sich 
 - **Wo sie liegen:** nur auf deinem Handy. Es gibt kein Konto und keine Auswertung.
 - **Wann die App ins Internet geht:** für die Update-Suche bei GitHub (abschaltbar) und wenn du ein Logo von einer Webseite holst. Dann fragt sie die Webseite des Ladens und, falls dort nichts Passendes ist, den Symboldienst von Google.
 - **Sicherung und neues Handy:** Ist die Sicherung von Android eingeschaltet, sind die Listen darin enthalten und kommen beim Einrichten auf ein neues Handy mit. Je nach Einstellung liegen sie dann auch in deinem Google-Konto. Ohne diese Sicherung sind sie weg, wenn das Handy verloren geht oder du die App deinstallierst.
-- **Export:** Einstellungen → Verwalten → Exportieren speichert alle Listen als JSON-Datei, unverschlüsselt. Die App kann diese Datei nicht wieder einlesen.
 
 ## Später doch ein Server?
 

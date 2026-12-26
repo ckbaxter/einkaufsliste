@@ -43,9 +43,9 @@ def new_store(name, website=None):
 
 
 def without_server_words(where):
-    """Texte, die nur mit Server einen Sinn ergeben."""
+    """Texte, die nur in die App mit Server gehören."""
     for n in e2e.nodes():
-        for word in ("synchron", "offline", "Server", "alle Handys", "allen Handys", "Abmelden", "Verbunden mit", "Geräte"):
+        for word in ("synchron", "offline", "Server", "alle Handys", "allen Handys", "Abmelden", "Exportieren", "Verbunden mit", "Geräte"):
             if word in n["text"]:
                 sys.exit(f"✗ {where}: „{n['text']}“ gehört nicht in die App ohne Server")
 
