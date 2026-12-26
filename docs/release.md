@@ -56,10 +56,11 @@ Neue Fassungen der Weboberfläche kommen mit jedem Server-Update von selbst.
 ## Releases
 
 - **Server:** `make release V=X.Y.Z` setzt den Tag `vX.Y.Z`. GitHub Actions testet, baut das Image `ghcr.io/ckbaxter/einkaufsliste` und legt das GitHub-Release an.
-- **App:** `make android-release V=X.Y.Z` setzt den Tag `android-vX.Y.Z`. GitHub Actions baut die signierte APK und hängt sie mit Prüfsumme an das Release.
+- **Apps:** `make android-release V=X.Y.Z` setzt den Tag `android-vX.Y.Z`. GitHub Actions baut beide Apps signiert und legt zwei Releases mit demselben Text an, jeweils mit Prüfsumme: `android-vX.Y.Z` (App mit Server) und `solo-vX.Y.Z` („Einkaufsliste Solo“). Beide haben immer dieselbe Version.
+- **Nie zwei APKs in ein Release:** Installierte Apps bis 1.5.2 nehmen aus einem Release mit `android-v` die erste APK, die sie finden.
 - **Release-Notes** kommen aus `CHANGELOG.md` und `android/CHANGELOG.md`, Abschnitt `[Unreleased]`.
 - **Abhängigkeiten:** Dependabot öffnet montags Pull Requests. Gemergte Updates veröffentlichen die Workflows „Abhängigkeits-Release“ montagabends selbst, wenn sich sonst nichts geändert hat.
-- Die App findet Updates über die GitHub-Releases. Das klappt nur, wenn das Repository öffentlich ist. Das Fenster zum Update zeigt die Änderungen aller Versionen seit der installierten.
+- Jede App findet Updates über die GitHub-Releases mit ihrem eigenen Tag. Das klappt nur, wenn das Repository öffentlich ist. Das Fenster zum Update zeigt die Änderungen aller Versionen seit der installierten.
 - **Neuerungen in der App:** `android/CHANGELOG.md` wird beim Bauen in die App kopiert. Nach einem Update zeigt sie beim ersten Start einmal die neuen Abschnitte, außer es sind nur Einträge „Technische Komponenten im Hintergrund wurden aktualisiert …“. Alle Versionen stehen unter Einstellungen → Updates → „Was ist neu?“.
 
 ## Empfohlene Einstellungen im Repository

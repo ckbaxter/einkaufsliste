@@ -28,7 +28,7 @@ help: ## Diese Übersicht anzeigen
 	@echo "Beispiele:"
 	@echo "  make deploy                    Neues Image aus ghcr.io holen und einkaufsliste neu erstellen (auf dem Docker-Host)"
 	@echo "  make release V=0.2.0           Server-Release 0.2.0: Tag v0.2.0, Image und GitHub-Release entstehen in GitHub Actions"
-	@echo "  make android-release V=0.1.0   App-Release 0.1.0: Tag android-v0.1.0, signierte APK entsteht in GitHub Actions"
+	@echo "  make android-release V=0.1.0   App-Release 0.1.0: beide Apps werden in GitHub Actions gebaut und signiert"
 
 version: ## Server-Version aus der Datei VERSION ausgeben
 	@cat VERSION
