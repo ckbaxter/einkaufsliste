@@ -161,6 +161,6 @@ jobs:
             echo "Release ${GITHUB_REF_NAME} gibt es schon."
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag \
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
             --title "Einkaufsliste ${GITHUB_REF_NAME#v}" \
             --notes-file "$RUNNER_TEMP/notes.md"

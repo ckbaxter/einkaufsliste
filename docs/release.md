@@ -57,6 +57,7 @@ Neue Fassungen der Weboberfläche kommen mit jedem Server-Update von selbst.
 
 - **Server:** `make release V=X.Y.Z` setzt den Tag `vX.Y.Z`. GitHub Actions testet, baut das Image `ghcr.io/ckbaxter/einkaufsliste` und legt das GitHub-Release an.
 - **Apps:** `make android-release V=X.Y.Z` setzt den Tag `android-vX.Y.Z`. GitHub Actions baut beide Apps signiert und legt zwei Releases mit demselben Text an, jeweils mit Prüfsumme: `android-vX.Y.Z` (App mit Server) und `solo-vX.Y.Z` („Einkaufsliste Solo“). Beide haben immer dieselbe Version.
+- **„Latest“ ist immer Solo:** Die Workflows markieren nur `solo-vX.Y.Z` als neuestes Release, weil [`solo.md`](solo.md) auf `releases/latest` verlinkt.
 - **Nie zwei APKs in ein Release:** Installierte Apps bis 1.5.2 nehmen aus einem Release mit `android-v` die erste APK, die sie finden.
 - **Release-Notes** kommen aus `CHANGELOG.md` und `android/CHANGELOG.md`, Abschnitt `[Unreleased]`.
 - **Abhängigkeiten:** Dependabot öffnet montags Pull Requests. Gemergte Updates veröffentlichen die Workflows „Abhängigkeits-Release“ montagabends selbst, wenn sich sonst nichts geändert hat.
