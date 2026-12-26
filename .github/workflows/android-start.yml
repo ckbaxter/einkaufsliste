@@ -1,7 +1,8 @@
 name: Android-App starten
 
 # Baut die Release-Variante der App und prüft sie in einem Emulator: Sie muss starten (scripts/android_start_test.sh)
-# und wird danach gegen einen echten Server durchgespielt (scripts/android_e2e.py). Läuft bei Pull Requests, die App
+# und wird danach gegen einen echten Server durchgespielt (scripts/android_e2e.py), danach „Einkaufsliste Solo“ ohne Server
+# (scripts/android_solo_e2e.py). Läuft bei Pull Requests, die App
 # oder Server berühren, vor jedem automatischen App-Release (dependency-release-android.yml) und per Knopf (Actions ->
 # Run workflow).
 # Signiert wird mit einem Wegwerf-Schlüssel, der echte Schlüssel wird hier nie gebraucht.
@@ -13,6 +14,7 @@ on:
       - "app/**"
       - "scripts/android_start_test.sh"
       - "scripts/android_e2e.py"
+      - "scripts/android_solo_e2e.py"
       - ".github/workflows/android-start.yml"
   workflow_dispatch:
   workflow_call:
@@ -55,8 +57,9 @@ jobs:
           # Höher als jede echte Version, sonst verdeckt der Hinweis auf ein Update die App im Durchlauf
           # Eintrag für die Testversion, damit der Durchlauf das Fenster „Neu in Version …“ zu sehen bekommt
           sed -i '0,/^## \[Unreleased\]/s//&\n\n## [999.0.0] - 2026-01-02\n\n- **Testlauf:** Neuerung nur im Test/' android/CHANGELOG.md
-          gradle -p android testServerDebugUnitTest assembleServerRelease assembleSoloRelease --stacktrace -PappVersion=999.0.0 -PappVersionCode=9990000
+          gradle -p android testServerDebugUnitTest testSoloDebugUnitTest assembleServerRelease assembleSoloRelease --stacktrace -PappVersion=999.0.0 -PappVersionCode=9990000
           cp "$(ls android/app/build/outputs/apk/server/release/*.apk | head -n 1)" test.apk
+          cp "$(ls android/app/build/outputs/apk/solo/release/*.apk | head -n 1)" solo.apk
 
       - name: Python einrichten
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -90,6 +93,7 @@ jobs:
           script: |
             scripts/android_start_test.sh test.apk
             python -u scripts/android_e2e.py test.apk
+            python -u scripts/android_solo_e2e.py solo.apk
 
       - name: Bildschirmfotos bereitstellen
         if: always()

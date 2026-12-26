@@ -50,18 +50,48 @@ fun serverUrlOrNull(input: String): String? {
     return url.toString().trimEnd('/').takeIf { url.isHttps }
 }
 
-/** Dünner HTTP-Client um die API. Fehlerhafte Antworten werden als [ApiException] geworfen. */
-class Api(
+/**
+ * Die Schnittstelle aus docs/api.md. In der Server-App spricht dahinter der Server ([ServerApi]), in „Einkaufsliste
+ * Solo“ das Handy selbst (LocalApi). Fehlerhafte Antworten werden als [ApiException] geworfen.
+ */
+interface Api {
+    suspend fun get(path: String): String
+    suspend fun post(path: String, body: JsonObject? = null): String
+    suspend fun patch(path: String, body: JsonObject): String
+    suspend fun delete(path: String): String
+
+    /** Lädt eine Datei, z. B. das Logo eines Ladens. */
+    suspend fun bytes(path: String): ByteArray
+    suspend fun putImage(path: String, image: ByteArray): String
+
+    /** Version des Servers, für die Anzeige in den Einstellungen. */
+    suspend fun serverVersion(): String
+
+    /** Koppelt mit einem Code und liefert den Token. */
+    suspend fun pair(server: String, body: JsonObject): String
+
+    /** Sperrt den eigenen Zugang. True, wenn der Token danach sicher ungültig ist. */
+    suspend fun revokeSelf(server: String, token: String): Boolean
+
+    /**
+     * Hört den Ereignisstrom ab und ruft [onChanged] bei jeder gemeldeten Änderung auf. Kehrt zurück, wenn der Server
+     * die Verbindung beendet. Ein Abbruch der Coroutine schließt die Verbindung sofort.
+     */
+    suspend fun listen(onChanged: suspend () -> Unit)
+}
+
+/** Dünner HTTP-Client um die API. */
+class ServerApi(
     private val prefs: Prefs,
     private val client: OkHttpClient,
     private val streamClient: OkHttpClient,
-) {
+) : Api {
     private val jsonType = "application/json; charset=utf-8".toMediaType()
 
-    suspend fun get(path: String): String = send("GET", path)
-    suspend fun post(path: String, body: JsonObject? = null): String = send("POST", path, body ?: JsonObject(emptyMap()))
-    suspend fun patch(path: String, body: JsonObject): String = send("PATCH", path, body)
-    suspend fun delete(path: String): String = send("DELETE", path)
+    override suspend fun get(path: String): String = send("GET", path)
+    override suspend fun post(path: String, body: JsonObject?): String = send("POST", path, body ?: JsonObject(emptyMap()))
+    override suspend fun patch(path: String, body: JsonObject): String = send("PATCH", path, body)
+    override suspend fun delete(path: String): String = send("DELETE", path)
 
     private fun request(path: String, server: String? = prefs.serverUrl, token: String? = prefs.token): Request.Builder {
         val url = server?.let { "$it/api/v1$path" }?.toHttpUrlOrNull()
@@ -74,10 +104,9 @@ class Api(
         return execute(request(path).method(method, content).build())
     }
 
-    /** Lädt eine Datei, z. B. das Logo eines Ladens. */
-    suspend fun bytes(path: String): ByteArray = executeRaw(request(path).build())
+    override suspend fun bytes(path: String): ByteArray = executeRaw(request(path).build())
 
-    suspend fun putImage(path: String, image: ByteArray): String =
+    override suspend fun putImage(path: String, image: ByteArray): String =
         execute(request(path).put(image.toRequestBody("image/webp".toMediaType())).build())
 
     private suspend fun execute(request: Request): String = executeRaw(request).decodeToString()
@@ -99,17 +128,14 @@ class Api(
         }
     }
 
-    /** Version des Servers, für die Anzeige in den Einstellungen. */
-    suspend fun serverVersion(): String = AppJson.decodeFromString(Health.serializer(), get("/health")).version
+    override suspend fun serverVersion(): String = AppJson.decodeFromString(Health.serializer(), get("/health")).version
 
-    /** Koppelt mit einem Code und liefert den Token. */
-    suspend fun pair(server: String, body: JsonObject): String {
+    override suspend fun pair(server: String, body: JsonObject): String {
         val request = request("/devices/pair", server, token = null).post(body.toString().toRequestBody(jsonType)).build()
         return AppJson.decodeFromString(PairResponse.serializer(), execute(request)).token
     }
 
-    /** Sperrt den eigenen Zugang. True, wenn der Token danach sicher ungültig ist. */
-    suspend fun revokeSelf(server: String, token: String): Boolean = try {
+    override suspend fun revokeSelf(server: String, token: String): Boolean = try {
         execute(request("/devices/me", server, token).delete().build())
         true
     } catch (e: ApiException) {
@@ -118,11 +144,7 @@ class Api(
         false
     }
 
-    /**
-     * Hört den Ereignisstrom ab und ruft [onChanged] bei jeder gemeldeten Änderung auf. Kehrt zurück, wenn der Server
-     * die Verbindung beendet. Ein Abbruch der Coroutine schließt die Verbindung sofort.
-     */
-    suspend fun listen(onChanged: suspend () -> Unit) = coroutineScope {
+    override suspend fun listen(onChanged: suspend () -> Unit) = coroutineScope {
         val call = streamClient.newCall(request("/events").header("Accept", "text/event-stream").build())
         val closer = launch {
             try {

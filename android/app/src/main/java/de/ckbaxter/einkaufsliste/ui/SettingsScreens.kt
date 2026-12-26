@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.ckbaxter.einkaufsliste.Variant
 import de.ckbaxter.einkaufsliste.data.AppJson
 import de.ckbaxter.einkaufsliste.data.Device
 import de.ckbaxter.einkaufsliste.data.PairingCode
@@ -39,6 +40,7 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
     /** null = wird noch abgefragt. */
     var serverVersion by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
+        if (Variant.SOLO) return@LaunchedEffect
         serverVersion = try {
             app.c.api.serverVersion().ifBlank { "unbekannt" }
         } catch (e: CancellationException) {
@@ -92,29 +94,31 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
                 LinkRow("Läden", "Name, Farbe, Logo, Reihenfolge") { app.open("manage") }
                 LinkRow("Kategorien", "Symbole und Unterkategorien") { app.open("categories") }
                 LinkRow("Bekannte Artikel", "Vorschläge aufräumen") { app.open("products") }
-                LinkRow("Geräte", "Koppeln und sperren") { app.open("devices") }
+                if (!Variant.SOLO) LinkRow("Geräte", "Koppeln und sperren") { app.open("devices") }
                 LinkRow("Exportieren", "Alle Listen als JSON-Datei") { export.launch("einkaufsliste.json") }
             }
             Hint("Der Export enthält alle Einträge unverschlüsselt. Lege ihn nur dort ab, wo niemand sonst mitliest.")
 
-            Heading("Dieses Gerät")
-            Panel {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text("Verbunden mit")
-                    Text(
-                        prefs.serverUrl.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            if (!Variant.SOLO) {
+                Heading("Dieses Gerät")
+                Panel {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text("Verbunden mit")
+                        Text(
+                            prefs.serverUrl.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                OutlinedButton({ confirmLogout = true }) { Text("Abmelden") }
             }
-            OutlinedButton({ confirmLogout = true }) { Text("Abmelden") }
 
             Heading("Version")
             Panel {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                     VersionRow("App", app.c.updater.installedVersion)
-                    VersionRow("Server", serverVersion ?: "wird abgefragt …")
+                    if (!Variant.SOLO) VersionRow("Server", serverVersion ?: "wird abgefragt …")
                 }
             }
 
