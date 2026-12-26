@@ -55,8 +55,8 @@ jobs:
           # Höher als jede echte Version, sonst verdeckt der Hinweis auf ein Update die App im Durchlauf
           # Eintrag für die Testversion, damit der Durchlauf das Fenster „Neu in Version …“ zu sehen bekommt
           sed -i '0,/^## \[Unreleased\]/s//&\n\n## [999.0.0] - 2026-01-02\n\n- **Testlauf:** Neuerung nur im Test/' android/CHANGELOG.md
-          gradle -p android testDebugUnitTest assembleRelease --stacktrace -PappVersion=999.0.0 -PappVersionCode=9990000
-          cp "$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)" test.apk
+          gradle -p android testServerDebugUnitTest assembleServerRelease assembleSoloRelease --stacktrace -PappVersion=999.0.0 -PappVersionCode=9990000
+          cp "$(ls android/app/build/outputs/apk/server/release/*.apk | head -n 1)" test.apk
 
       - name: Python einrichten
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

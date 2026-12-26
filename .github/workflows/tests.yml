@@ -158,7 +158,7 @@ jobs:
           gradle-version: "9.6.0"
 
       - name: Unit-Tests ausführen
-        run: gradle -p android testDebugUnitTest --stacktrace
+        run: gradle -p android testServerDebugUnitTest testSoloDebugUnitTest --stacktrace
 
   ci:
     name: CI

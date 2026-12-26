@@ -32,6 +32,20 @@ android {
         versionName = appVersion
     }
 
+    // Zwei Apps aus demselben Code: „server“ ist die bestehende App, „solo“ kommt ohne Server aus (in Arbeit, wird noch
+    // nicht veröffentlicht). An „server“ hängen die installierten Apps: Kennung und Name dürfen sich nie ändern.
+    flavorDimensions += "betrieb"
+    productFlavors {
+        create("server") {
+            dimension = "betrieb"
+            isDefault = true
+        }
+        create("solo") {
+            dimension = "betrieb"
+            applicationIdSuffix = ".solo"
+        }
+    }
+
     signingConfigs {
         create("release") {
             val storePath = signingValue("ANDROID_KEYSTORE_FILE", "storeFile")

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ohne Ausnahmen: Listen, Logos und Einstellungen kommen in die Sicherung und auf ein neues Handy. -->
+<data-extraction-rules>
+    <cloud-backup />
+    <device-transfer />
+</data-extraction-rules>
