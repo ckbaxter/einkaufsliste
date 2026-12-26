@@ -9,11 +9,16 @@ import sys
 import time
 
 import android_e2e as e2e
-from android_e2e import adb, find, hide_keyboard, key, launch, see, shot, tap, type_text, wait
+from android_e2e import adb, find, hide_keyboard, key, see, shot, tap, type_text, wait
 
 SERVER_APP = e2e.APP
 APP = e2e.APP = f"{SERVER_APP}.solo"
 DATA = f"/data/data/{APP}/files/solo/daten.json"
+
+
+def launch():
+    # Die Klassen heißen in beiden Apps gleich, nur die Kennung der App ist anders
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/{SERVER_APP}.MainActivity")
 
 
 def restart():
