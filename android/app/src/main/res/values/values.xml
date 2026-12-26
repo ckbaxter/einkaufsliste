@@ -5,5 +5,16 @@
     <style name="Theme.Einkaufsliste" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+    <style name="Theme.Einkaufsliste.Sheet">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+    </style>
+    <string name="widget_label">Liste eines Ladens</string>
+    <string name="widget_description">Offene Artikel sehen, abhaken und neue eintragen</string>
+    <string name="widget_add">Artikel hinzufügen</string>
+    <string name="widget_refresh">Aktualisieren</string>
+    <string name="widget_loading">Einkaufsliste</string>
+    <!-- 30 Minuten, kürzer erlaubt Android nicht -->
+    <integer name="widget_update_millis">1800000</integer>
     <color name="window_background">#F6F7F4</color>
 </resources>

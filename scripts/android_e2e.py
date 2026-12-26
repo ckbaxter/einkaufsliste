@@ -247,6 +247,44 @@ def launch():
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 
 
+def kill_app():
+    """Beendet die App im Hintergrund so, wie Android es bei Speichermangel tut. Aufträge und Widgets bleiben."""
+    def killed():
+        adb("shell", "am", "kill", APP)
+        return not adb("shell", "pidof", APP, check=False).strip()
+    wait("Die App ist beendet", killed)
+
+
+def add_widget(app_name, store):
+    """Legt das Widget über die Auswahl des Startbildschirms ab. Der ist im Emulator auf Englisch."""
+    key(3)
+    time.sleep(2)
+    for y in ("500", "700", "350"):  # eine freie Stelle suchen
+        adb("shell", "input", "swipe", "270", y, "270", y, "1200")
+        time.sleep(1.5)
+        if find("Widgets", exact=True):
+            break
+        key(3)
+    tap("Widgets", exact=True)
+    time.sleep(3)
+    for _ in range(12):
+        if find(app_name, exact=True):
+            break
+        adb("shell", "input", "swipe", "270", "950", "270", "600", "500")
+        time.sleep(1)
+    tap(app_name, exact=True)
+    time.sleep(2)
+    shot(f"widget-auswahl-{store}")
+    if not find("Add", exact=True):
+        tap("Liste eines Ladens")
+    tap("Add", exact=True)
+    see("Welcher Laden?")
+    tap(store, exact=True)
+    shot(f"widget-laden-{store}")
+    tap("Widget hinzufügen", exact=True)
+    time.sleep(2)
+
+
 def offer_weeks(monday):
     """„Diese Woche“ aus Sicht des Emulators. Seine Zeitzone kann um den Wochenwechsel eine Woche daneben liegen."""
     return [str(monday + timedelta(days=7 * n)) for n in (-1, 0, 1)]
@@ -409,16 +447,12 @@ def main():
     see("1 Änderung wartet")
     key(3)  # Startbildschirm
 
-    def killed():
-        adb("shell", "am", "kill", APP)
-        return not adb("shell", "pidof", APP, check=False).strip()
-
     def sent():
         # Sofort starten, statt auf den nächsten Versuch zu warten. Die 1 ist die JOB_ID aus SendJob.kt
         adb("shell", "cmd", "jobscheduler", "run", "-f", APP, "1", check=False)
         return server_items(rewe)["Eier"]["quantity"] == "10 stk"
 
-    wait("Die App ist beendet", killed)
+    kill_app()
     server.start()
     wait("Die Menge kommt ohne die App am Server an", sent)
     launch()
@@ -517,6 +551,55 @@ def main():
     if abs((middle - top) - (bottom - middle)) > 2:
         sys.exit(f"✗ Zeilen verschieden hoch: Abstände {middle - top} und {bottom - middle} Pixel")
 
+    print("Widget: ablegen, abhaken, rückgängig")
+    kiosk = call("POST", "/stores", {"name": "Kiosk", "color": "#0C8599", "sortOrder": 4})
+    for store, name in ((kiosk, "Reis"), (kiosk, "Salz"), (kiosk, "Tee"), (metro, "Salz")):
+        call("POST", "/items", {"storeId": store["id"], "name": name})
+    key(4)
+    see("Kiosk")
+    add_widget("Einkaufsliste", "Kiosk")
+    see("3 offen · Stand")
+    shot("15-widget")
+    tap("Salz abhaken")
+    wait("Salz ist am Server abgehakt", lambda: server_items(kiosk)["Salz"]["done"])
+    see("Salz abgehakt")
+    see("2 offen")
+    shot("15-widget-abgehakt")
+    tap("Auch bei Metro")
+    wait("Salz ist auch bei Metro abgehakt", lambda: server_items(metro)["Salz"]["done"])
+    see("auch bei Metro")
+    tap("Rückgängig", exact=True)
+    wait("Salz ist in beiden Läden wieder offen",
+         lambda: not server_items(kiosk)["Salz"]["done"] and not server_items(metro)["Salz"]["done"])
+    gone("Salz abgehakt")
+
+    print("Widget: offline abhaken, danach beendet Android die App")
+    server.stop()
+    tap("Tee abhaken")
+    see("Tee abgehakt")
+    kill_app()
+    server.start()
+
+    def tea_sent():
+        adb("shell", "cmd", "jobscheduler", "run", "-f", APP, "1", check=False)
+        return server_items(kiosk)["Tee"]["done"]
+
+    wait("Tee kommt ohne die App als abgehakt am Server an", tea_sent)
+
+    print("Widget: Aktualisieren holt Neues, + öffnet die Tastatur")
+    kill_app()
+    call("POST", "/items", {"storeId": kiosk["id"], "name": "Senf"})
+    tap("Aktualisieren", exact=True)
+    see("Senf abhaken")
+    shot("15-widget-aktualisiert")
+    tap("Artikel hinzufügen", exact=True)
+    wait("Die Tastatur ist offen", lambda: "mInputShown=true" in adb("shell", "dumpsys", "input_method"))
+    see("Kiosk")
+    hide_keyboard()
+    key(3)
+    gone("Tee abgehakt")  # „Rückgängig“ endet mit dem Öffnen der App
+    launch()
+
     print("Gerät von einem anderen Handy aus sperren")
     phone = next(d for d in call("GET", "/devices") if d["name"] == "Testhandy")
     call("DELETE", f"/devices/{phone['id']}")
@@ -524,6 +607,11 @@ def main():
     launch()
     see("Einkaufsliste einrichten")
     shot("14-gesperrt")
+    key(3)
+    see("Die App ist noch nicht eingerichtet")
+    if find("Senf abhaken"):
+        sys.exit("✗ Das Widget zeigt nach dem Sperren noch Artikel")
+    shot("15-widget-gesperrt")
 
     if f"Process: {APP}" in adb("logcat", "-d", "-b", "crash", check=False):
         sys.exit("✗ Die App ist zwischendurch abgestürzt")

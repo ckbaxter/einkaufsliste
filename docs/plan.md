@@ -20,6 +20,7 @@ Stand 23.12.2026: App 1.0.0, Server mit Weboberfläche 0.1.0. Beide haben eigene
 - Sichtbar, wann zuletzt aktualisiert wurde. Ab 10 Minuten steht „evtl. veraltet“ dabei
 - Der Bildschirm bleibt an, solange eine Liste offen ist (abschaltbar)
 - Langes Drücken auf das App-Symbol: die drei zuletzt genutzten Läden, sie öffnen die Liste mit offener Tastatur
+- Widget für den Startbildschirm mit der Liste eines Ladens: abhaken über die ganze Zeile, „Rückgängig“, „Auch bei …“, + öffnet die Liste mit offener Tastatur. Ohne „evtl. veraltet“, denn im Hintergrund wird nur etwa alle 30 Minuten abgeglichen
 - Geteilten Text aus anderen Apps übernehmen, eine Zeile je Artikel mit Menge und Auswahl vor dem Eintragen
 - Design hell, dunkel oder automatisch
 - Geräte von jedem Handy aus sperren, Token laufen nicht ab
@@ -49,6 +50,8 @@ scripts/    Starttests und Abhängigkeits-Releases
 
 Der Server ist die Quelle der Wahrheit. Die App hält eine Kopie auf dem Gerät und eine Warteschlange mit noch nicht gesendeten Änderungen. Angezeigt wird die Kopie mit den wartenden Änderungen darüber. Details stehen in [`api.md`](api.md).
 
+Das Widget (`android/.../widget/`) nutzt dieselbe Warteschlange wie die App. Android kann den Prozess gleich nach dem Antippen beenden, deshalb wartet das Widget mit `Repository.flush()`, bis die Änderung gespeichert ist. Gesendet wird sie über `SendJob`, in Solo sofort. Gezeichnet wird mit `RemoteViews`, ohne zusätzliche Bibliothek oder Berechtigung.
+
 ## Härtung
 
 | Bereich | Maßnahme |
@@ -57,6 +60,7 @@ Der Server ist die Quelle der Wahrheit. Die App hält eine Kopie auf dem Gerät 
 | Zugänge | 256-Bit-Token, auf dem Server nur als Hash. Kopplungscode 5 Minuten, einmalig, 5 Versuche. Limits gegen Durchprobieren |
 | Frostock | Eigener Zugang, der nur Listen lesen und Artikel anlegen darf |
 | Handy | Token mit einem Schlüssel aus dem Android Keystore verschlüsselt, keine Cloud-Sicherung, keine Übertragung beim Gerätewechsel, keine Logs, kein Installationsrecht |
+| Widget | Nicht auf dem Sperrbildschirm. Der Empfänger ist für andere Apps nicht erreichbar, alle Ziele sind feste Klassen der App. Nach dem Sperren des Geräts ist es leer |
 | Weboberfläche | Token nur im `HttpOnly`-Cookie, Schreiben nur von der eigenen Seite, Content-Security-Policy ohne Ausnahmen, Texte nie als HTML, keine Listen im Browser-Speicher |
 | Server | Strikte Eingabeprüfung, 64-KB-Grenze, parametrisierte Abfragen, Sicherheits-Header, Fehlermeldungen ohne Details |
 | Logos | Einzige Abrufe des Servers ins Internet: nur HTTPS, nur öffentliche IPv4-Adressen, auch nach Weiterleitungen, mit Grenzen für Größe, Zeit und Anzahl. Nur PNG, JPEG und WebP, kein SVG |
@@ -64,7 +68,7 @@ Der Server ist die Quelle der Wahrheit. Die App hält eine Kopie auf dem Gerät 
 | Lieferkette | Actions auf feste Commits gepinnt, minimale Rechte, Dependabot. Die Python-Pakete werden bei jeder Änderung am Server auf bekannte Lücken geprüft |
 | Tests | Jede Adresse wird ohne Token und mit dem Frostock-Zugang geprüft. Kommt eine neue Adresse dazu, schlägt der Test fehl, bis sie aufgenommen ist. Die fertige App wird im Emulator gegen einen echten Server durchgespielt |
 
-Ein Handy mit entsperrtem Bildschirm zeigt die Listen. Eine zusätzliche App-Sperre gibt es nicht.
+Ein Handy mit entsperrtem Bildschirm zeigt die Listen, auch im Widget. Eine zusätzliche App-Sperre gibt es nicht.
 
 ## Phasen
 

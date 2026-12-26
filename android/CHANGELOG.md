@@ -4,6 +4,10 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Neu: Widget für den Startbildschirm. Es zeigt die Liste eines Ladens in deiner Gangfolge, Antippen hakt ab, + öffnet die Liste mit offener Tastatur. Beim Ablegen wählst du den Laden, die Größe ist frei.
+- Nach dem Abhaken im Widget stehen dort „Rückgängig“ und, wenn der Artikel noch auf anderen Listen steht, „Auch bei …“.
+- App mit Server: Das Widget zeigt den letzten Stand, gleicht etwa alle 30 Minuten ab und auf Wunsch sofort über den Pfeil.
+
 ## [1.6.0] - 2026-12-26
 
 - Neu: „Einkaufsliste Solo“, eine eigene App, die ganz ohne Server auf einem einzelnen Handy läuft. Für die App mit Server ändert sich nichts.

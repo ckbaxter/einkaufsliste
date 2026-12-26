@@ -32,7 +32,7 @@ Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine L
 | Listen | Nur auf dem Gerät | Auf dem Server, alle Geräte sehen alle Listen |
 | Mehrere Personen gleichzeitig | nein | ja |
 | Ohne Verbindung nutzbar | ja, immer | ja, Änderungen werden später gesendet |
-| Schnelleingabe, Suche, Kategorien, Gangfolge, Angebote | ja | ja |
+| Schnelleingabe, Suche, Kategorien, Gangfolge, Angebote, Widget | ja | ja |
 | Export als JSON | nein | ja |
 | Weboberfläche am iPad | nein | ja |
 | Anbindung an Frostock | nein | ja |
@@ -55,6 +55,7 @@ Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht v
 - Artikel als „im Angebot“ markieren, für diese oder nächste Woche. Verpasste Angebote bleiben sichtbar
 - „Zuletzt abgehakt“ zum erneuten Eintragen, „Rückgängig“ nach dem Abhaken (Android-App)
 - Artikel in einen anderen Laden verschieben, Zutaten aus anderen Apps per „Teilen“ übernehmen (Android-App)
+- Widget für den Startbildschirm: die Liste eines Ladens sehen und abhaken, auch offline (Android-App)
 - Bildschirm bleibt an, solange eine Liste offen ist, abschaltbar (Android-App)
 - Helles, dunkles oder automatisches Design (Android-App)
 - Geräte koppeln und einzeln sperren

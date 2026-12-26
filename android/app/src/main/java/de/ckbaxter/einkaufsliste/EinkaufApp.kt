@@ -11,6 +11,7 @@ import de.ckbaxter.einkaufsliste.data.SendJob
 import de.ckbaxter.einkaufsliste.data.Shortcuts
 import de.ckbaxter.einkaufsliste.data.SyncEngine
 import de.ckbaxter.einkaufsliste.data.Updater
+import de.ckbaxter.einkaufsliste.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -65,6 +66,9 @@ class Container(private val app: Application) {
     /** Laden, dessen Liste nach dem Start über das App-Symbol aufgehen soll. */
     var startStore by mutableStateOf<String?>(null)
 
+    /** Ob dabei gleich die Tastatur aufgehen soll. Vor [startStore] zu setzen. */
+    var startTyping = true
+
     var shared by mutableStateOf<SharedText?>(null)
 
     /** Laden, in dessen Liste das Eingabefeld samt Tastatur aufgehen soll. */
@@ -73,6 +77,8 @@ class Container(private val app: Application) {
     /** Bereit für die Listen: mit einem Server gekoppelt. Ohne Server gibt es nichts zu koppeln. */
     var paired by mutableStateOf(Variant.SOLO || (prefs.token != null && prefs.serverUrl != null))
         private set
+
+    val widgets = Widgets(app, api, repo, logos, prefs, scope) { paired } // erst hier, denn es liest [paired] sofort
 
     /** Hinweis auf der Kopplungsseite, z. B. nachdem das Gerät gesperrt wurde. */
     var setupNotice by mutableStateOf<String?>(null)

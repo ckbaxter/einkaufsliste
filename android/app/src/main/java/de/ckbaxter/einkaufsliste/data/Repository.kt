@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
@@ -28,6 +27,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -50,7 +50,14 @@ data class View(val data: Snapshot, val waiting: Int)
 class Repository(private val api: Api, file: File, private val scope: CoroutineScope) {
     private val file = AtomicFile(file)
     private val saved = MutableStateFlow(load())
+
+    /** Zuletzt geschriebener Stand. Nur unter der Sperre von [save]. */
+    private var written = saved.value
+
     val view: StateFlow<View> = saved.map(::viewOf).stateIn(scope, SharingStarted.Eagerly, viewOf(saved.value))
+
+    /** Der Stand von jetzt. Anders als [view] auch unmittelbar nach [change] schon aktuell. */
+    fun now(): View = viewOf(saved.value)
 
     private val _connection = MutableStateFlow(Connection.CONNECTING)
     val connection: StateFlow<Connection> = _connection.asStateFlow()
@@ -84,7 +91,7 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
     private val aliases = MutableStateFlow<Map<String, String>>(emptyMap())
 
     init {
-        scope.launch(Dispatchers.IO) { saved.drop(1).conflate().collect(::write) }
+        scope.launch(Dispatchers.IO) { saved.conflate().collect { save() } }
     }
 
     private fun viewOf(s: Saved) = View(s.snapshot.applyOps(s.queue), s.queue.size)
@@ -97,13 +104,29 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
         Saved() // unlesbar, der Stand kommt neu vom Server
     }
 
-    private fun write(value: Saved) {
-        val out = file.startWrite()
+    /**
+     * Wartet, bis der Stand von jetzt auf dem Gerät gespeichert ist. Nötig, wenn Android die App gleich danach beenden
+     * kann, z. B. nach dem Abhaken im Widget. False: Das Speichern hat nicht geklappt.
+     */
+    suspend fun flush(): Boolean = withContext(Dispatchers.IO) { save() }
+
+    /** Schreibt immer den neuesten Stand und nie zwei gleichzeitig, sonst könnte ein älterer den neueren ersetzen. */
+    private fun save(): Boolean = synchronized(file) {
+        val value = saved.value
+        if (value === written) return true
+        val out = try {
+            file.startWrite()
+        } catch (_: IOException) {
+            return false
+        }
         try {
             out.write(AppJson.encodeToString(Saved.serializer(), value).toByteArray())
             file.finishWrite(out)
+            written = value
+            true
         } catch (_: IOException) {
             file.failWrite(out)
+            false
         }
     }
 

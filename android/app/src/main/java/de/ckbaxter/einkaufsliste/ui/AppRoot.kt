@@ -77,6 +77,7 @@ private fun Main(c: Container) {
     // Nur was beim Verlassen noch wartet, wird später gesendet.
     LifecycleStartEffect(Unit) {
         c.sync.start()
+        c.widgets.appOpened()
         onStopOrDispose { c.leave() }
     }
 
@@ -92,7 +93,7 @@ private fun Main(c: Container) {
         val id = c.startStore ?: return@LaunchedEffect
         if (id in c.repo.view.value.data.stores) {
             app.openList(id)
-            c.typeInto = id
+            if (c.startTyping) c.typeInto = id
         }
         c.startStore = null
     }

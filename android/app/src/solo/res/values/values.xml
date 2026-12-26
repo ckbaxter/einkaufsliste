@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">Einkaufsliste Solo</string>
     <color name="ic_launcher_background">#1F5FA8</color>
+    <!-- 6 Stunden: Abzugleichen gibt es nichts, nur die Schilder der Angebote ändern sich mit dem Tag -->
+    <integer name="widget_update_millis">21600000</integer>
 </resources>

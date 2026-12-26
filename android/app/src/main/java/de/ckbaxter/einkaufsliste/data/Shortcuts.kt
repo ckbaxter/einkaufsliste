@@ -48,7 +48,7 @@ class Shortcuts(private val app: Application, repo: Repository, logos: Logos, pr
             ShortcutInfo.Builder(app, target.id)
                 .setShortLabel(target.name)
                 .setLongLabel("${target.name}: Artikel hinzufügen")
-                .setIcon(Icon.createWithAdaptiveBitmap(icon(target)))
+                .setIcon(Icon.createWithAdaptiveBitmap(storeBitmap(target.name, target.color, target.logo, ICON_PIXELS, VISIBLE_PIXELS)))
                 .setRank(i)
                 .setIntent(
                     Intent(Intent.ACTION_VIEW, null, app, MainActivity::class.java)
@@ -58,27 +58,30 @@ class Shortcuts(private val app: Application, repo: Repository, logos: Logos, pr
                 .build()
         }
     }
+}
 
-    /** Wie in der App: das Logo auf Weiß, sonst der Anfangsbuchstabe auf der Farbe des Ladens. */
-    private fun icon(target: Target): Bitmap {
-        val bitmap = Bitmap.createBitmap(ICON_PIXELS, ICON_PIXELS, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val middle = ICON_PIXELS / 2f
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        if (target.logo != null) {
-            val logo = target.logo.asAndroidBitmap()
-            val scale = VISIBLE_PIXELS / maxOf(logo.width, logo.height)
-            val (halfWidth, halfHeight) = logo.width * scale / 2 to logo.height * scale / 2
-            canvas.drawColor(Color.WHITE)
-            canvas.drawBitmap(logo, null, RectF(middle - halfWidth, middle - halfHeight, middle + halfWidth, middle + halfHeight), paint)
-        } else {
-            canvas.drawColor(runCatching { Color.parseColor(target.color) }.getOrDefault(Color.GRAY))
-            paint.color = if (runCatching { whiteTextOn(target.color) }.getOrDefault(true)) Color.WHITE else Color.BLACK
-            paint.typeface = Typeface.DEFAULT_BOLD
-            paint.textAlign = Paint.Align.CENTER
-            paint.textSize = VISIBLE_PIXELS * 0.8f
-            canvas.drawText(target.name.take(1).uppercase(), middle, middle - (paint.ascent() + paint.descent()) / 2, paint)
-        }
-        return bitmap
+/**
+ * Bild eines Ladens außerhalb der App, wie dort: das Logo auf Weiß, sonst der Anfangsbuchstabe auf der Farbe des Ladens.
+ * [visible]: Kantenlänge des Logos in der Mitte.
+ */
+fun storeBitmap(name: String, color: String, logo: ImageBitmap?, pixels: Int, visible: Float): Bitmap {
+    val bitmap = Bitmap.createBitmap(pixels, pixels, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val middle = pixels / 2f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    if (logo != null) {
+        val image = logo.asAndroidBitmap()
+        val scale = visible / maxOf(image.width, image.height)
+        val (halfWidth, halfHeight) = image.width * scale / 2 to image.height * scale / 2
+        canvas.drawColor(Color.WHITE)
+        canvas.drawBitmap(image, null, RectF(middle - halfWidth, middle - halfHeight, middle + halfWidth, middle + halfHeight), paint)
+    } else {
+        canvas.drawColor(runCatching { Color.parseColor(color) }.getOrDefault(Color.GRAY))
+        paint.color = if (runCatching { whiteTextOn(color) }.getOrDefault(true)) Color.WHITE else Color.BLACK
+        paint.typeface = Typeface.DEFAULT_BOLD
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = pixels * 0.415f
+        canvas.drawText(name.take(1).uppercase(), middle, middle - (paint.ascent() + paint.descent()) / 2, paint)
     }
+    return bitmap
 }

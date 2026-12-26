@@ -44,11 +44,17 @@ class MainActivity : ComponentActivity() {
         if (intent.action == Intent.ACTION_SEND) {
             intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { container.shared = SharedText(it.toString()) }
         } else {
-            intent.getStringExtra(EXTRA_STORE)?.let { container.startStore = it }
+            intent.getStringExtra(EXTRA_STORE)?.let {
+                container.startTyping = intent.getBooleanExtra(EXTRA_TYPE, true)
+                container.startStore = it
+            }
         }
     }
 
     companion object {
         const val EXTRA_STORE = "store"
+
+        /** false: nur die Liste öffnen, ohne Tastatur. */
+        const val EXTRA_TYPE = "type"
     }
 }

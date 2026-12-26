@@ -37,6 +37,7 @@ class SendJob : JobService() {
             } catch (_: Exception) {
                 // Was noch wartet, kommt beim nächsten Versuch dran
             }
+            c.widgets.render() // danach kann Android die App sofort beenden
             jobFinished(params, c.repo.waiting > 0)
         }
         return true

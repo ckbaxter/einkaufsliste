@@ -23,6 +23,10 @@ Du brauchst ein Handy mit Android 16 oder neuer. Alle Schritte gehen direkt am H
 2. Den Laden öffnen und oben lostippen, gern mit Menge: „Milch 2 l“. Die Kategorie schlägt die App selbst vor.
 3. Beim Einkaufen eine Zeile antippen, um sie abzuhaken. Langes Drücken öffnet den Artikel zum Bearbeiten.
 
+## Widget
+
+Auf dem Startbildschirm eine freie Stelle lange drücken, „Widgets“ und dann „Einkaufsliste Solo“ wählen. Beim Ablegen fragt die App nach dem Laden. Für mehrere Läden legst du mehrere Widgets ab.
+
 ## Funktionen
 
 - Eine Liste je Laden, mit Farbe und auf Wunsch mit Logo
@@ -32,6 +36,7 @@ Du brauchst ein Handy mit Android 16 oder neuer. Alle Schritte gehen direkt am H
 - „Zuletzt abgehakt“ zum erneuten Eintragen, „Rückgängig“ nach dem Abhaken
 - Suche über alle Läden, Artikel in einen anderen Laden verschieben
 - Zutaten aus anderen Apps über „Teilen“ übernehmen
+- Widget für den Startbildschirm: die Liste eines Ladens sehen und abhaken
 - Helles, dunkles oder automatisches Design
 
 ## Updates
