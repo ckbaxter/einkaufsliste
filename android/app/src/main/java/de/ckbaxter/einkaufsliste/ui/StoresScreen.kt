@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import de.ckbaxter.einkaufsliste.Variant
 import de.ckbaxter.einkaufsliste.data.Api
 import de.ckbaxter.einkaufsliste.data.ApiException
 import de.ckbaxter.einkaufsliste.data.AppJson
@@ -76,6 +77,10 @@ fun StoresScreen(app: AppScope, data: Snapshot) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Refreshable(app: AppScope, content: @Composable BoxScope.() -> Unit) {
+    if (Variant.SOLO) { // nichts abzugleichen
+        Box(Modifier.fillMaxSize(), content = content)
+        return
+    }
     var refreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     PullToRefreshBox(
@@ -233,7 +238,7 @@ fun ManageStoresScreen(app: AppScope, data: Snapshot) {
 
     Screen(app, "Läden") {
         ScrollBody {
-            Hint("Die Reihenfolge gilt für alle Handys. Zum Ändern am Griff ziehen.")
+            Hint((if (Variant.SOLO) "" else "Die Reihenfolge gilt für alle Handys. ") + "Zum Ändern am Griff ziehen.")
             if (stores.isNotEmpty()) {
                 ReorderList(stores, { it.id }, { it.name }, onOrder = { order ->
                     app.online {
@@ -256,7 +261,7 @@ fun ManageStoresScreen(app: AppScope, data: Snapshot) {
         val open = data.openCount(store.id)
         ConfirmDialog(
             "„${store.name}“ löschen?",
-            (if (open == 0) "" else "Auf der Liste stehen noch $open offene Artikel. ") + "Die Liste verschwindet auf allen Handys.",
+            (if (open == 0) "" else "Auf der Liste stehen noch $open offene Artikel. ") + if (Variant.SOLO) "Die Liste wird gelöscht." else "Die Liste verschwindet auf allen Handys.",
             "Löschen", { deleting = null },
         ) { app.online { delete("/stores/${store.id}?version=${store.version}") } }
     }

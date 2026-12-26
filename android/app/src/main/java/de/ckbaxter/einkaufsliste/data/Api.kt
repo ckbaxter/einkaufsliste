@@ -55,6 +55,9 @@ fun serverUrlOrNull(input: String): String? {
  * Solo“ das Handy selbst (LocalApi). Fehlerhafte Antworten werden als [ApiException] geworfen.
  */
 interface Api {
+    /** Warum die letzte Anfrage scheiterte, wenn es nicht an der Verbindung lag. Nur in „Einkaufsliste Solo“. */
+    val problem: String? get() = null
+
     suspend fun get(path: String): String
     suspend fun post(path: String, body: JsonObject? = null): String
     suspend fun patch(path: String, body: JsonObject): String

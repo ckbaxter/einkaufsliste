@@ -65,7 +65,7 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
             Heading("Beim Einkaufen")
             Panel {
                 SwitchRow(
-                    "Bildschirm anlassen", "Solange eine Liste offen ist, geht das Handy nicht von selbst aus. Gilt nur auf diesem Handy.",
+                    "Bildschirm anlassen", "Solange eine Liste offen ist, geht das Handy nicht von selbst aus." + if (Variant.SOLO) "" else " Gilt nur auf diesem Handy.",
                     prefs.keepScreenOn,
                 ) { prefs.keepScreenOn = it }
             }
@@ -154,7 +154,9 @@ fun WalkOrderScreen(app: AppScope, data: Snapshot, store: Store) {
     Screen(app, "Gangfolge ${store.name}") {
         ScrollBody {
             Text("Ziehe die Kategorien am Griff in die Reihenfolge, in der du durch den Laden läufst.")
-            Hint(if (own == null) "Gerade gilt die gemeinsame Reihenfolge. Sobald du etwas verschiebst, bekommt dieses Handy seine eigene." else "Diese Reihenfolge gilt nur auf diesem Handy.")
+            if (!Variant.SOLO) {
+                Hint(if (own == null) "Gerade gilt die gemeinsame Reihenfolge. Sobald du etwas verschiebst, bekommt dieses Handy seine eigene." else "Diese Reihenfolge gilt nur auf diesem Handy.")
+            }
             ReorderList(
                 order, { it.id }, { it.name },
                 onOrder = { list -> prefs.walkOrders += store.id to list.filter { !it.fallback }.map { it.id } },
@@ -165,7 +167,7 @@ fun WalkOrderScreen(app: AppScope, data: Snapshot, store: Store) {
                 if (category.fallback) Hint("immer unten", Modifier.padding(end = 16.dp))
             }
             if (own != null) {
-                Button({
+                if (!Variant.SOLO) Button({
                     app.online(then = {
                         prefs.walkOrders -= store.id
                         app.notify("Gilt jetzt für alle Handys ohne eigene Reihenfolge.")
@@ -176,7 +178,7 @@ fun WalkOrderScreen(app: AppScope, data: Snapshot, store: Store) {
                         })
                     }
                 }, Modifier.fillMaxWidth()) { Text("Für alle Handys übernehmen") }
-                OutlinedButton({ prefs.walkOrders -= store.id }, Modifier.fillMaxWidth()) { Text("Zurück zur gemeinsamen Reihenfolge") }
+                OutlinedButton({ prefs.walkOrders -= store.id }, Modifier.fillMaxWidth()) { Text(if (Variant.SOLO) "Zurück zur Standardreihenfolge" else "Zurück zur gemeinsamen Reihenfolge") }
             }
         }
     }

@@ -89,6 +89,8 @@ private class Fields(private val body: JsonObject) {
 class LocalApi(
     private val dir: File,
     private val defaultCategories: () -> String,
+    /** Bild zur Webseite eines Ladens oder null. */
+    private val findLogo: (host: String) -> ByteArray?,
     private val now: () -> String = { Instant.now().truncatedTo(ChronoUnit.SECONDS).toString() },
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) : Api {
@@ -97,21 +99,28 @@ class LocalApi(
     private val lock = Mutex()
     private var book: Book? = null
 
+    @Volatile
+    override var problem: String? = null
+        private set
+
     // ---------- Speicher ----------
 
     private suspend fun <T> locked(block: () -> T): T = withContext(Dispatchers.IO) {
         lock.withLock {
             try {
-                block()
+                block().also { problem = null }
             } catch (_: DamagedException) {
-                throw ApiException(
-                    500, "damaged", "Die gespeicherten Listen sind beschädigt und lassen sich nicht lesen. Es wurde nichts gelöscht.",
-                )
+                throw storageProblem("damaged", "Die gespeicherten Listen sind beschädigt und lassen sich nicht lesen. Es wurde nichts gelöscht.")
             } catch (_: IOException) {
                 // Kein 4xx: Die Änderung soll warten und später noch einmal versucht werden
-                throw ApiException(500, "storage", "Die Listen ließen sich nicht speichern oder lesen. Ist der Speicher des Handys voll?")
+                throw storageProblem("storage", "Die Listen ließen sich nicht speichern oder lesen. Ist der Speicher des Handys voll?")
             }
         }
+    }
+
+    private fun storageProblem(code: String, message: String): ApiException {
+        problem = message
+        return ApiException(500, code, message)
     }
 
     private fun current(): Book = book ?: open().also { book = it }
@@ -181,9 +190,7 @@ class LocalApi(
         return when (p.route) {
             "stores" -> change { json(STORES, createStore(f.need(f.text("name", 40)), f.need(f.color()), f.int("sortOrder") ?: 0)) }
             "stores/*/clear-done" -> change { clearDone(p.id) }.let { "" }
-            "stores/*/logo" -> throw ApiException(
-                422, "logo_not_found", "Logos von einer Webseite holt diese App noch nicht. Du kannst ein eigenes Bild wählen.",
-            )
+            "stores/*/logo" -> fetchLogo(p.id, f.need(f.text("website", 200)))
             "categories" -> change {
                 json(CATEGORIES, createCategory(
                     f.need(f.text("name", 40)), f.need(f.text("icon", 16)), f.need(f.color()), f.id("parentId"), f.int("sortOrder") ?: 0,
@@ -285,15 +292,29 @@ class LocalApi(
         val p = Path(path)
         if (p.route != "stores/*/logo") throw unknown()
         if (image.isEmpty() || image.size > MAX_IMAGE_BYTES) throw invalid("Das ist kein passendes Bild.")
+        return saveLogo(p.id, image, website = null)
+    }
+
+    private suspend fun fetchLogo(id: String, website: String): String {
+        val host = WebLogos.hostOf(website) ?: throw invalid("Bitte eine Webseite wie „lidl.de“ eingeben.")
+        read { find(STORES, id) }
+        // Dauert einige Sekunden, die Listen bleiben dabei frei
+        val image = withContext(Dispatchers.IO) { findLogo(host) } ?: throw ApiException(
+            422, "logo_not_found", "Zu $host wurde kein Logo gefunden. Bist du online? Du kannst auch ein eigenes Bild wählen.",
+        )
+        return saveLogo(id, image, host)
+    }
+
+    private suspend fun saveLogo(id: String, image: ByteArray, website: String?): String {
         val name = MessageDigest.getInstance("SHA-256").digest(image).joinToString("") { "%02x".format(it) }.take(32)
         return changeLogo {
-            find(STORES, p.id)
+            find(STORES, id)
             // Erst das Bild, dann der Verweis darauf
             logos.mkdirs()
             val part = logos.resolve("$name.neu")
             part.writeBytes(image)
             if (!part.renameTo(logos.resolve(name))) throw IOException("Logo lässt sich nicht speichern")
-            json(STORES, setLogo(p.id, name, null))
+            json(STORES, setLogo(id, name, website))
         }
     }
 

@@ -42,7 +42,9 @@ class LocalApiTest {
     private lateinit var api: LocalApi
 
     /** Auch als Neustart der App. */
-    private fun open() = LocalApi(dir, { File("../../app/einkaufsliste/default_categories.json").readText() })
+    private fun open() = LocalApi(
+        dir, { File("../../app/einkaufsliste/default_categories.json").readText() }, { host -> byteArrayOf(9).takeIf { host == "laden.example" } },
+    )
 
     @Before
     fun start() {
@@ -294,6 +296,18 @@ class LocalApiTest {
     }
 
     @Test
+    fun logoVonDerWebseite() {
+        val rewe = store()
+        fun fetch(website: String) = post("/stores/${rewe.id}/logo", "website" to website)
+        val saved = AppJson.decodeFromString(Store.serializer(), fetch(" https://Laden.example/angebote?x=1 "))
+        assertEquals("laden.example", saved.website)
+        assertArrayEquals(byteArrayOf(9), runBlocking { api.bytes("/stores/${rewe.id}/logo") })
+        fails(422, "logo_not_found") { fetch("nichts.example") }
+        listOf("rewe", "http://", "192.168.1.1", "a b.de").forEach { invalid { fetch(it) } }
+        assertEquals("Das alte Logo bleibt", saved.logo, sync().stores.single().logo)
+    }
+
+    @Test
     fun exportWieAmServer() {
         val rewe = store()
         add(rewe, "Milch", "quantity" to "1 l")
@@ -366,6 +380,7 @@ class LocalApiTest {
             api = open()
             fails(500, "damaged") { sync() }
             fails(500, "damaged") { store("Aldi") }
+            assertTrue("beschädigt" in api.problem!!)
             assertEquals(broken to broken, current.readText() to before.readText())
         }
     }
@@ -377,6 +392,7 @@ class LocalApiTest {
         val block = dir.resolve("daten.neu.json").apply { mkdirs() } // lässt sich nicht beschreiben
         fails(500, "storage") { add(rewe, "Milch") }
         assertEquals(old, sync())
+        assertNull("Lesen klappt wieder", api.problem)
         block.delete()
         add(rewe, "Milch")
         assertEquals(1, sync().items.size)

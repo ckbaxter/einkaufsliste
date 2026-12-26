@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import de.ckbaxter.einkaufsliste.Variant
 import de.ckbaxter.einkaufsliste.data.ApiException
 import de.ckbaxter.einkaufsliste.domain.Connection
 import de.ckbaxter.einkaufsliste.domain.OfferState
@@ -123,6 +124,7 @@ private fun BadgeText(text: String, back: Color, front: Color, modifier: Modifie
 fun Throwable.userMessage(): String = when {
     this is ApiException && code == "version_conflict" -> "Das wurde inzwischen geändert und neu geladen. Bitte noch einmal versuchen."
     this is ApiException -> message.orEmpty()
+    Variant.SOLO -> "Das hat nicht geklappt. Bitte noch einmal versuchen."
     else -> "Keine Verbindung zum Server. Diese Änderung geht nur online."
 }
 
@@ -173,6 +175,12 @@ fun ScrollBody(content: @Composable ColumnScope.() -> Unit) = Column(
 fun StatusLine(app: AppScope, modifier: Modifier = Modifier) {
     val view by app.c.repo.view.collectAsState()
     val connection by app.c.repo.connection.collectAsState()
+    if (Variant.SOLO) {
+        // Ohne Server gibt es nichts abzugleichen. Zu melden ist nur, wenn das Speichern nicht klappt.
+        val problem = app.c.api.problem.takeIf { connection == Connection.OFFLINE } ?: return
+        Text(problem, modifier, fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.error)
+        return
+    }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(view, connection) {
         while (true) {

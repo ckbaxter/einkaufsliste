@@ -2,7 +2,7 @@
 """Spielt „Einkaufsliste Solo“ im laufenden Emulator ohne Netz durch: scripts/android_solo_e2e.py <apk>
 
 Geprüft wird, was Unit-Tests nicht sehen: Start ohne Kopplung, Speichern über einen Neustart hinweg, eine beschädigte
-Datei und dass die App neben der Server-App installiert ist. Läuft nach scripts/android_e2e.py und nutzt dessen
+Datei, Logos und dass die App neben der Server-App installiert ist. Läuft nach scripts/android_e2e.py und nutzt dessen
 Werkzeuge. Braucht Root, also ein Image ohne Play Store (google_apis). Bildschirmfotos landen in e2e/.
 """
 import sys
@@ -33,12 +33,21 @@ def add(text):
     hide_keyboard()
 
 
-def new_store(name):
+def new_store(name, website=None):
     tap("Neuer Laden")
     see("Webseite für das Logo")
     e2e.fill(0, name)
+    if website:
+        e2e.fill(1, website)
     tap("Speichern", exact=True)
-    see(name)
+
+
+def without_server_words(where):
+    """Texte, die nur mit Server einen Sinn ergeben."""
+    for n in e2e.nodes():
+        for word in ("synchron", "offline", "Server", "alle Handys", "allen Handys", "Abmelden", "Verbunden mit", "Geräte"):
+            if word in n["text"]:
+                sys.exit(f"✗ {where}: „{n['text']}“ gehört nicht in die App ohne Server")
 
 
 def main():
@@ -59,6 +68,8 @@ def main():
 
     print("Laden anlegen, eintragen, abhaken")
     new_store("Rewe")
+    see("Alles erledigt")
+    without_server_words("Übersicht")
     tap("Rewe")
     add("Milch 2 l")
     see("Milch abhaken")
@@ -71,6 +82,7 @@ def main():
     tap("Ketchup abhaken")
     see("Zuletzt abgehakt")
     shot("solo-02-liste")
+    without_server_words("Liste")
 
     print("Neustart behält alles")
     restart()
@@ -92,13 +104,33 @@ def main():
     tap("Einstellungen", exact=True)
     see("Verwalten")
     shot("solo-03-einstellungen")
-    for text in ("Geräte", "Abmelden", "Verbunden mit"):
-        if find(text):
-            sys.exit(f"✗ „{text}“ gehört nicht in die App ohne Server")
+    without_server_words("Einstellungen")
+    e2e.scroll_to("Version", exact=True)
+    without_server_words("Einstellungen, unten")
+    key(4)
+
+    print("Logo ohne Netz: Der Laden wird trotzdem gespeichert")
+    new_store("Lidl", "lidl.de")
+    see("wurde kein Logo gefunden")
+    see("Lidl")
+
+    print("Logo von einer echten Webseite")
+    adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+    time.sleep(15)
+    new_store("Github", "github.com")
+    for _ in range(20):
+        time.sleep(1)
+        if '"website":"github.com"' in adb("shell", "cat", DATA, check=False):
+            shot("solo-04-logo")
+            print("  Logo ist da")
+            break
+    else:
+        # Hängt vom Internet ab und soll den Durchlauf nicht anhalten
+        shot("solo-04-logo")
+        print("::warning::Solo hat kein Logo von github.com bekommen")
 
     if f"Process: {APP}" in adb("logcat", "-d", "-b", "crash", check=False):
         sys.exit("✗ Die App ist zwischendurch abgestürzt")
-    adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
     print("✓ Durchlauf ohne Server bestanden")
 
 
