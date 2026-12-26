@@ -28,6 +28,15 @@ Stand 23.12.2026: App 1.0.0, Server mit Weboberfläche 0.1.0. Beide haben eigene
 
 Bewusst nicht dabei: Rezepte, Angebote aus Prospekten, Preise, Fotos, Benutzerkonten, Namen an Einträgen, Import.
 
+## Einkaufsliste Solo
+
+Eigene App ohne Server, für Leute ohne Docker ([Anleitung](solo.md)). Sie entsteht als Variante `solo` aus demselben Code wie die App mit Server (`server`) und hat eine eigene Kennung, einen eigenen Namen und ein blaues Icon.
+
+- `LocalApi` beantwortet die Anfragen der App auf dem Handy selbst. Oberfläche, Warteschlange und Abgleich sind dadurch in beiden Apps gleich
+- Die Regeln aus `app/einkaufsliste/service.py` und `logos.py` gibt es deshalb auch in Kotlin (`LocalRules.kt`, `WebLogos.kt`). Änderungen am Server gehören auch dorthin
+- Die Daten liegen in einer Datei, der Stand davor bleibt als Kopie. Eine unlesbare Datei ist ein Fehler und nie eine leere Liste
+- Die Sicherung von Android ist erlaubt, denn es gibt keinen Gerätetoken zu schützen
+
 ## Aufbau
 
 ```

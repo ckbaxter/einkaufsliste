@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import de.ckbaxter.einkaufsliste.data.Api
 import de.ckbaxter.einkaufsliste.data.Logos
 import de.ckbaxter.einkaufsliste.data.Prefs
 import de.ckbaxter.einkaufsliste.data.Repository
@@ -53,7 +52,7 @@ class Container(private val app: Application) {
     // Der Server schickt etwa alle 25 Sekunden einen Ping. Bleibt er aus, ist die Verbindung tot.
     private val streamClient = client.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
 
-    val api = Api(prefs, client, streamClient)
+    val api = Variant.api(app, prefs, client, streamClient)
     val repo = Repository(api, app.filesDir.resolve("listen.json"), scope)
     val logos = Logos(api, repo, app.filesDir.resolve("logos"), scope)
     val sync = SyncEngine(api, repo, scope)
@@ -71,7 +70,8 @@ class Container(private val app: Application) {
     /** Laden, in dessen Liste das Eingabefeld samt Tastatur aufgehen soll. */
     var typeInto by mutableStateOf<String?>(null)
 
-    var paired by mutableStateOf(prefs.token != null && prefs.serverUrl != null)
+    /** Bereit für die Listen: mit einem Server gekoppelt. Ohne Server gibt es nichts zu koppeln. */
+    var paired by mutableStateOf(Variant.SOLO || (prefs.token != null && prefs.serverUrl != null))
         private set
 
     /** Hinweis auf der Kopplungsseite, z. B. nachdem das Gerät gesperrt wurde. */

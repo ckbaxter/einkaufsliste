@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.ckbaxter.einkaufsliste.Variant
 import de.ckbaxter.einkaufsliste.data.AppJson
 import de.ckbaxter.einkaufsliste.data.Device
 import de.ckbaxter.einkaufsliste.data.PairingCode
@@ -39,6 +40,7 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
     /** null = wird noch abgefragt. */
     var serverVersion by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
+        if (Variant.SOLO) return@LaunchedEffect
         serverVersion = try {
             app.c.api.serverVersion().ifBlank { "unbekannt" }
         } catch (e: CancellationException) {
@@ -63,7 +65,7 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
             Heading("Beim Einkaufen")
             Panel {
                 SwitchRow(
-                    "Bildschirm anlassen", "Solange eine Liste offen ist, geht das Handy nicht von selbst aus. Gilt nur auf diesem Handy.",
+                    "Bildschirm anlassen", "Solange eine Liste offen ist, geht das Handy nicht von selbst aus." + if (Variant.SOLO) "" else " Gilt nur auf diesem Handy.",
                     prefs.keepScreenOn,
                 ) { prefs.keepScreenOn = it }
             }
@@ -92,29 +94,31 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
                 LinkRow("Läden", "Name, Farbe, Logo, Reihenfolge") { app.open("manage") }
                 LinkRow("Kategorien", "Symbole und Unterkategorien") { app.open("categories") }
                 LinkRow("Bekannte Artikel", "Vorschläge aufräumen") { app.open("products") }
-                LinkRow("Geräte", "Koppeln und sperren") { app.open("devices") }
-                LinkRow("Exportieren", "Alle Listen als JSON-Datei") { export.launch("einkaufsliste.json") }
+                if (!Variant.SOLO) LinkRow("Geräte", "Koppeln und sperren") { app.open("devices") }
+                if (!Variant.SOLO) LinkRow("Exportieren", "Alle Listen als JSON-Datei") { export.launch("einkaufsliste.json") }
             }
-            Hint("Der Export enthält alle Einträge unverschlüsselt. Lege ihn nur dort ab, wo niemand sonst mitliest.")
+            if (!Variant.SOLO) Hint("Der Export enthält alle Einträge unverschlüsselt. Lege ihn nur dort ab, wo niemand sonst mitliest.")
 
-            Heading("Dieses Gerät")
-            Panel {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text("Verbunden mit")
-                    Text(
-                        prefs.serverUrl.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            if (!Variant.SOLO) {
+                Heading("Dieses Gerät")
+                Panel {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text("Verbunden mit")
+                        Text(
+                            prefs.serverUrl.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                OutlinedButton({ confirmLogout = true }) { Text("Abmelden") }
             }
-            OutlinedButton({ confirmLogout = true }) { Text("Abmelden") }
 
             Heading("Version")
             Panel {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                     VersionRow("App", app.c.updater.installedVersion)
-                    VersionRow("Server", serverVersion ?: "wird abgefragt …")
+                    if (!Variant.SOLO) VersionRow("Server", serverVersion ?: "wird abgefragt …")
                 }
             }
 
@@ -150,7 +154,9 @@ fun WalkOrderScreen(app: AppScope, data: Snapshot, store: Store) {
     Screen(app, "Gangfolge ${store.name}") {
         ScrollBody {
             Text("Ziehe die Kategorien am Griff in die Reihenfolge, in der du durch den Laden läufst.")
-            Hint(if (own == null) "Gerade gilt die gemeinsame Reihenfolge. Sobald du etwas verschiebst, bekommt dieses Handy seine eigene." else "Diese Reihenfolge gilt nur auf diesem Handy.")
+            if (!Variant.SOLO) {
+                Hint(if (own == null) "Gerade gilt die gemeinsame Reihenfolge. Sobald du etwas verschiebst, bekommt dieses Handy seine eigene." else "Diese Reihenfolge gilt nur auf diesem Handy.")
+            }
             ReorderList(
                 order, { it.id }, { it.name },
                 onOrder = { list -> prefs.walkOrders += store.id to list.filter { !it.fallback }.map { it.id } },
@@ -161,7 +167,7 @@ fun WalkOrderScreen(app: AppScope, data: Snapshot, store: Store) {
                 if (category.fallback) Hint("immer unten", Modifier.padding(end = 16.dp))
             }
             if (own != null) {
-                Button({
+                if (!Variant.SOLO) Button({
                     app.online(then = {
                         prefs.walkOrders -= store.id
                         app.notify("Gilt jetzt für alle Handys ohne eigene Reihenfolge.")
@@ -172,7 +178,7 @@ fun WalkOrderScreen(app: AppScope, data: Snapshot, store: Store) {
                         })
                     }
                 }, Modifier.fillMaxWidth()) { Text("Für alle Handys übernehmen") }
-                OutlinedButton({ prefs.walkOrders -= store.id }, Modifier.fillMaxWidth()) { Text("Zurück zur gemeinsamen Reihenfolge") }
+                OutlinedButton({ prefs.walkOrders -= store.id }, Modifier.fillMaxWidth()) { Text(if (Variant.SOLO) "Zurück zur Standardreihenfolge" else "Zurück zur gemeinsamen Reihenfolge") }
             }
         }
     }

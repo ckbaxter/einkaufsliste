@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ohne Server liegen die Listen nur auf dem Handy, und es gibt kein Gerätetoken zu schützen. Deshalb sind hier die
+     Sicherung von Android und die Übertragung auf ein neues Handy erlaubt (siehe res/xml/data_extraction_rules.xml). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:allowBackup="true"
+        tools:replace="android:allowBackup" />
+
+</manifest>

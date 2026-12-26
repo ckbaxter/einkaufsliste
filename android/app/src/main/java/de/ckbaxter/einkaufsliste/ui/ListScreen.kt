@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.ckbaxter.einkaufsliste.Variant
 import de.ckbaxter.einkaufsliste.domain.*
 import java.time.LocalDate
 import java.util.UUID
@@ -204,7 +205,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     }
     if (confirmClear) {
         ConfirmDialog(
-            "Abgehakte entfernen?", "Der Bereich „Zuletzt abgehakt“ wird für alle Handys geleert. Die Artikel bleiben als Vorschläge erhalten.",
+            "Abgehakte entfernen?", "Der Bereich „Zuletzt abgehakt“ wird ${if (Variant.SOLO) "" else "für alle Handys "}geleert. Die Artikel bleiben als Vorschläge erhalten.",
             "Entfernen", { confirmClear = false },
         ) { app.online { post("/stores/${store.id}/clear-done") } }
     }

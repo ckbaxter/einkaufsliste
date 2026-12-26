@@ -2,6 +2,8 @@
 
 Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine Liste, auf mehreren Handys, auch ohne Empfang.
 
+> **Kein Server, kein Docker?** Dann nimm [**Einkaufsliste Solo**](docs/solo.md): eine eigene Android-App, die komplett ohne Server auf einem einzelnen Handy läuft. Herunterladen, öffnen, loslegen. Zur [Anleitung](docs/solo.md).
+
 ![Server](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fckbaxter%2Feinkaufsliste%2Fmain%2FVERSION&search=%5B0-9.%5D%2B&label=Server&prefix=v&color=blue)
 ![Android](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fckbaxter%2Feinkaufsliste%2Fmain%2Fandroid%2FCHANGELOG.md&search=%23%23%20%5C%5B%28%5B0-9.%5D%2B%29%5C%5D&replace=%241&label=Android&prefix=v&color=blue)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
@@ -21,6 +23,24 @@ Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine L
 **Weboberfläche (iPad, Browser)**
 
 ![Einkaufsliste in der Weboberfläche](docs/screenshots/liste-weboberflaeche.png)
+
+## Welche App passt?
+
+| | Einkaufsliste Solo | Einkaufsliste mit Server |
+|---|---|---|
+| Voraussetzung | Nur das Handy (ab Android 16) | Handy ab Android 16, dazu ein Server mit Docker und HTTPS-Proxy |
+| Listen | Nur auf dem Gerät | Auf dem Server, alle Geräte sehen alle Listen |
+| Mehrere Personen gleichzeitig | nein | ja |
+| Ohne Verbindung nutzbar | ja, immer | ja, Änderungen werden später gesendet |
+| Schnelleingabe, Suche, Kategorien, Gangfolge, Angebote | ja | ja |
+| Export als JSON | nein | ja |
+| Weboberfläche am iPad | nein | ja |
+| Anbindung an Frostock | nein | ja |
+| Logos der Läden | Holt die App, oder eigenes Bild | Holt der Server, oder eigenes Bild |
+| Kopplung und Geräteverwaltung | nicht nötig | ja |
+| Neues Handy | Über die Sicherung von Android | Neu koppeln, die Listen liegen auf dem Server |
+
+Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht voneinander. **Alles Weitere auf dieser Seite beschreibt die Einkaufsliste mit Server**, die andere hat eine [eigene Seite](docs/solo.md).
 
 ## Funktionen
 
@@ -63,7 +83,7 @@ docker logs einkaufsliste   # zeigt den Kopplungscode
 Danach:
 
 1. Im HTTPS-Proxy einen Host auf Port 8081 leiten. `/api/v1/events` darf nicht gepuffert werden und muss mindestens 60 Sekunden offen bleiben können.
-2. Für Android die APK unter [Releases](https://github.com/ckbaxter/einkaufsliste/releases) laden, installieren, HTTPS-Adresse und Code eingeben.
+2. Für Android die APK unter [Releases](https://github.com/ckbaxter/einkaufsliste/releases?q=android-v) laden (neuestes Release „Einkaufsliste für Android“), installieren, HTTPS-Adresse und Code eingeben.
 3. Am iPad die HTTPS-Adresse in Safari öffnen, über „Teilen“ zum Home-Bildschirm hinzufügen und dort koppeln.
 
 Der Code gilt 5 Minuten. Ein neuer Code für weitere Geräte:

@@ -32,6 +32,20 @@ android {
         versionName = appVersion
     }
 
+    // Zwei Apps aus demselben Code: „server“ ist die bestehende App, „solo“ kommt ohne Server aus.
+    // An „server“ hängen die installierten Apps: Kennung und Name dürfen sich nie ändern.
+    flavorDimensions += "betrieb"
+    productFlavors {
+        create("server") {
+            dimension = "betrieb"
+            isDefault = true
+        }
+        create("solo") {
+            dimension = "betrieb"
+            applicationIdSuffix = ".solo"
+        }
+    }
+
     signingConfigs {
         create("release") {
             val storePath = signingValue("ANDROID_KEYSTORE_FILE", "storeFile")
@@ -70,28 +84,38 @@ android {
     }
 }
 
-/** Legt android/CHANGELOG.md in die App. Sie zeigt daraus die Neuerungen nach einem Update und unter „Was ist neu?“. */
-abstract class CopyChangelog : DefaultTask() {
+/** Legt eine Datei aus dem Repository als Asset in die App. */
+abstract class CopyAsset : DefaultTask() {
     @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val changelog: RegularFileProperty
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val source: RegularFileProperty
 
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
     @TaskAction
     fun copy() {
-        changelog.get().asFile.copyTo(outputDir.file("CHANGELOG.md").get().asFile, overwrite = true)
+        val file = source.get().asFile
+        file.copyTo(outputDir.file(file.name).get().asFile, overwrite = true)
     }
 }
 
-val copyChangelog = tasks.register<CopyChangelog>("copyChangelog") {
-    changelog.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
+// Daraus zeigt die App die Neuerungen nach einem Update und unter „Was ist neu?“
+val copyChangelog = tasks.register<CopyAsset>("copyChangelog") {
+    source.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
+}
+
+// Ohne Server legt die App die Standardkategorien selbst an. Es sind dieselben wie am Server.
+val copyCategories = tasks.register<CopyAsset>("copyCategories") {
+    source.set(rootProject.layout.projectDirectory.file("../app/einkaufsliste/default_categories.json"))
 }
 
 androidComponents {
     onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(copyChangelog, CopyChangelog::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(copyChangelog, CopyAsset::outputDir)
+        if (variant.flavorName == "solo") {
+            variant.sources.assets?.addGeneratedSourceDirectory(copyCategories, CopyAsset::outputDir)
+        }
     }
 }
 

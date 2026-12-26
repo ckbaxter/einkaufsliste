@@ -7,10 +7,13 @@ import kotlinx.serialization.Serializable
  * Reine Logik der Update-Prüfung, ohne Android-Abhängigkeiten (damit sie sich als Unit-Test prüfen lässt).
  *
  * Quelle sind die GitHub-Releases des öffentlichen Repositorys. Dort liegen Server-Releases (`vX.Y.Z`) und
- * App-Releases (`android-vX.Y.Z`) nebeneinander, deshalb zählen nur Tags mit [ANDROID_TAG_PREFIX].
+ * die Releases beider Apps nebeneinander: `android-vX.Y.Z` für die App mit Server, `solo-vX.Y.Z` für „Einkaufsliste
+ * Solo“. Jede App beachtet nur ihre eigenen Tags. Der Präfix `android-v` darf sich nicht ändern, und dort darf nur eine
+ * APK liegen: Installierte Apps bis 1.5.2 suchen danach und nehmen die erste, die sie finden.
  */
 const val UPDATE_REPO = "ckbaxter/einkaufsliste"
 const val ANDROID_TAG_PREFIX = "android-v"
+const val SOLO_TAG_PREFIX = "solo-v"
 
 @Serializable
 data class GhRelease(
@@ -47,7 +50,7 @@ data class UpdateInfo(
 
 /** Zerlegt "1.2.3" (auch "android-v1.2.3" oder "1.2.3-dev") in Zahlen. Null, wenn es keine Version ist. */
 fun parseVersion(text: String): List<Int>? {
-    val core = text.removePrefix(ANDROID_TAG_PREFIX).removePrefix("v").substringBefore('-').substringBefore('+')
+    val core = text.removePrefix(ANDROID_TAG_PREFIX).removePrefix(SOLO_TAG_PREFIX).removePrefix("v").substringBefore('-').substringBefore('+')
     val parts = core.split('.')
     if (parts.size != 3) return null
     return parts.map { it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: return null }
@@ -66,13 +69,13 @@ fun compareVersions(a: String, b: String): Int {
 }
 
 /**
- * Sucht unter den Releases die neueste App-Version, die neuer als [installed] ist.
+ * Sucht unter den Releases mit [tagPrefix] die neueste App-Version, die neuer als [installed] ist.
  * Entwürfe, Vorabversionen und Releases ohne APK werden übergangen.
  */
-fun pickUpdate(releases: List<GhRelease>, installed: String): UpdateInfo? {
+fun pickUpdate(releases: List<GhRelease>, installed: String, tagPrefix: String = ANDROID_TAG_PREFIX): UpdateInfo? {
     val newer = releases
         .asSequence()
-        .filter { !it.draft && !it.prerelease && it.tagName.startsWith(ANDROID_TAG_PREFIX) }
+        .filter { !it.draft && !it.prerelease && it.tagName.startsWith(tagPrefix) }
         .filter { parseVersion(it.tagName) != null }
         .filter { r -> r.assets.any { it.name.endsWith(".apk") } }
         .filter { compareVersions(it.tagName, installed) > 0 }
@@ -81,10 +84,10 @@ fun pickUpdate(releases: List<GhRelease>, installed: String): UpdateInfo? {
     val best = newer.firstOrNull() ?: return null
     val apk = best.assets.first { it.name.endsWith(".apk") }
     return UpdateInfo(
-        version = best.tagName.removePrefix(ANDROID_TAG_PREFIX),
+        version = best.tagName.removePrefix(tagPrefix),
         tag = best.tagName,
         changes = newer
-            .map { ReleaseNotes(it.tagName.removePrefix(ANDROID_TAG_PREFIX), it.publishedAt?.take(10), parseEntries(it.body.orEmpty())) }
+            .map { ReleaseNotes(it.tagName.removePrefix(tagPrefix), it.publishedAt?.take(10), parseEntries(it.body.orEmpty())) }
             .filter { it.entries.isNotEmpty() },
         apkName = apk.name,
         apkUrl = apk.downloadUrl,

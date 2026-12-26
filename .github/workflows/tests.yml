@@ -3,7 +3,7 @@ name: Tests
 # Prüft Pull Requests, Pushes auf main und manuelle Starts. Welche Teile laufen, richtet sich nach den geänderten Dateien:
 #   Server:         app/, web/, tests/, scripts/, pytest.ini, requirements-dev.txt
 #   Weboberfläche:  app/, web/, tests_web/, tests/suggestion_cases.json, requirements-web.txt, requirements-dev.txt
-#   Android-App:    android/
+#   Android-App:    android/, app/einkaufsliste/default_categories.json, tests/suggestion_cases.json
 # Nicht betroffene Jobs werden übersprungen. Ändert der Lauf diese Datei oder wurde er von Hand gestartet, laufen alle.
 # Der Job "CI" am Ende fasst alle Ergebnisse zusammen. Als Pflicht-Check für main reicht dieser eine Eintrag.
 
@@ -59,7 +59,7 @@ jobs:
             case "$bereich" in
               server)  muster='^(app/|web/|tests/|scripts/|pytest\.ini$|requirements-dev\.txt$)' ;;
               web)     muster='^(app/|web/|tests_web/|tests/suggestion_cases\.json$|requirements-web\.txt$|requirements-dev\.txt$)' ;;
-              android) muster='^android/' ;;
+              android) muster='^(android/|app/einkaufsliste/default_categories\.json$|tests/suggestion_cases\.json$)' ;;
             esac
             if [ "$alles" = true ] || grep -Eq "$muster" <<< "$changed"; then
               echo "$bereich=true" >> "$GITHUB_OUTPUT"
@@ -158,7 +158,7 @@ jobs:
           gradle-version: "9.6.0"
 
       - name: Unit-Tests ausführen
-        run: gradle -p android testDebugUnitTest --stacktrace
+        run: gradle -p android testServerDebugUnitTest testSoloDebugUnitTest --stacktrace
 
   ci:
     name: CI
