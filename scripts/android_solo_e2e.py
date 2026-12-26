@@ -106,7 +106,7 @@ def main():
     adb("shell", "pm", "clear", home.split("/")[0])
     time.sleep(5)
     e2e.add_widget("Einkaufsliste Solo", "Rewe")
-    see("2 offen")
+    see("3 offen")  # der Stand vor der beschädigten Datei: Ketchup war noch nicht abgehakt
     if find("Aktualisieren", exact=True) or find("Stand "):
         sys.exit("✗ Das Widget zeigt einen Abgleich, den es ohne Server nicht gibt")
     e2e.kill_app()
@@ -119,7 +119,7 @@ def main():
     if find("Milch abhaken"):
         sys.exit("✗ Der Haken aus dem Widget ist weg")
     key(3)
-    see("1 offen")
+    see("2 offen")
 
     print("Einstellungen ohne Server")
     launch()
