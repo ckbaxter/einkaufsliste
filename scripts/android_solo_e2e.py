@@ -100,6 +100,11 @@ def main():
     see("Mehl abhaken")
 
     print("Widget ohne Server")
+    # Das Widget der Server-App belegt den Startbildschirm. Ohne Daten fängt er wieder leer an.
+    home = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN",
+               "-c", "android.intent.category.HOME").split()[-1]
+    adb("shell", "pm", "clear", home.split("/")[0])
+    time.sleep(5)
     e2e.add_widget("Einkaufsliste Solo", "Rewe")
     see("2 offen")
     if find("Aktualisieren", exact=True) or find("Stand "):
