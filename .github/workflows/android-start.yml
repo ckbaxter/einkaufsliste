@@ -61,6 +61,18 @@ jobs:
           cp "$(ls android/app/build/outputs/apk/server/release/*.apk | head -n 1)" test.apk
           cp "$(ls android/app/build/outputs/apk/solo/release/*.apk | head -n 1)" solo.apk
 
+      - name: 1.5.2 nachbauen
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/test.jks
+          ANDROID_KEYSTORE_PASSWORD: nur-fuer-den-test
+          ANDROID_KEY_ALIAS: test
+          ANDROID_KEY_PASSWORD: nur-fuer-den-test
+        run: |
+          git fetch --depth 1 origin tag android-v1.5.2
+          git worktree add "$RUNNER_TEMP/alt" android-v1.5.2
+          gradle -p "$RUNNER_TEMP/alt/android" assembleRelease -PappVersion=1.5.2 -PappVersionCode=10502
+          cp "$(ls "$RUNNER_TEMP"/alt/android/app/build/outputs/apk/release/*.apk | head -n 1)" alt.apk
+
       - name: Python einrichten
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -91,9 +103,7 @@ jobs:
           emulator-boot-timeout: 600
           disable-animations: true
           script: |
-            scripts/android_start_test.sh test.apk
-            python -u scripts/android_e2e.py test.apk
-            python -u scripts/android_solo_e2e.py solo.apk
+            python -u scripts/tmp_update.py alt.apk test.apk solo.apk
 
       - name: Bildschirmfotos bereitstellen
         if: always()
