@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -91,7 +90,7 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
     private val aliases = MutableStateFlow<Map<String, String>>(emptyMap())
 
     init {
-        scope.launch(Dispatchers.IO) { saved.conflate().collect { save() } }
+        scope.launch(Dispatchers.IO) { saved.collect { save() } }
     }
 
     private fun viewOf(s: Saved) = View(s.snapshot.applyOps(s.queue), s.queue.size)
