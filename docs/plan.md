@@ -43,7 +43,7 @@ Eigene App ohne Server, für Leute ohne Docker ([Anleitung](solo.md)). Sie entst
 ```
 app/        Server: API, Datenhaltung, Zugänge (Python, FastAPI, SQLite)
 web/        Weboberfläche für das iPad (HTML, CSS, JavaScript ohne Framework), liefert der Server aus
-android/    App (Kotlin, Jetpack Compose, Material 3, ab Android 16)
+android/    App (Kotlin, Jetpack Compose, Material 3, ab Android 12)
 docs/       Plan, API, Release und Betrieb
 scripts/    Starttests und Abhängigkeits-Releases
 ```

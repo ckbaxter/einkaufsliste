@@ -28,7 +28,7 @@ Selbst gehostete, gemeinsame Einkaufslisten für einen Haushalt: je Laden eine L
 
 | | Einkaufsliste Solo | Einkaufsliste mit Server |
 |---|---|---|
-| Voraussetzung | Nur das Handy (ab Android 16) | Handy ab Android 16, dazu ein Server mit Docker und HTTPS-Proxy |
+| Voraussetzung | Nur das Handy (ab Android 12) | Handy ab Android 12, dazu ein Server mit Docker und HTTPS-Proxy |
 | Listen | Nur auf dem Gerät | Auf dem Server, alle Geräte sehen alle Listen |
 | Mehrere Personen gleichzeitig | nein | ja |
 | Ohne Verbindung nutzbar | ja, immer | ja, Änderungen werden später gesendet |
