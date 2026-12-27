@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-27
+
 - Läuft jetzt schon ab Android 12 (vorher Android 16).
 
 ## [1.7.0] - 2026-12-27
