@@ -281,6 +281,7 @@ def add_widget(app_name, store):
     shot(f"widget-auswahl-{store}")
     if int(adb("shell", "getprop", "ro.build.version.sdk")) < 34:
         # Ältere Startbildschirme haben keinen Knopf „Add“: das Widget gedrückt halten und auf die Seite ziehen
+        scroll_to("Liste eines Ladens")  # unter dem letzten Eintrag der Auswahl klappt es außerhalb des Bildschirms auf
         n = wait("Das Widget steht zur Auswahl", lambda: find("Liste eines Ladens"))
         adb("shell", "input", "draganddrop", str(n["x"]), str(n["y"]), "270", "500", "2500")
     else:
