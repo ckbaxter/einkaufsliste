@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- not_keyguard: nicht auf dem Sperrbildschirm, dort könnte jeder mitlesen und abhaken -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="de.ckbaxter.einkaufsliste.widget.WidgetSetupActivity"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/widget_message"
+    android:minWidth="250dp"
+    android:minHeight="180dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="50dp"
+    android:previewLayout="@layout/widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="4"
+    android:updatePeriodMillis="@integer/widget_update_millis"
+    android:widgetCategory="home_screen|not_keyguard"
+    android:widgetFeatures="reconfigurable" />

@@ -56,6 +56,18 @@ class Logos(private val api: Api, private val repo: Repository, private val dir:
         }
     }
 
+    /** Das Logo, wenn es schon auf dem Gerät liegt. Für das Widget, das nicht auf [images] warten kann. */
+    suspend fun local(logo: String): ImageBitmap? {
+        if (!LOGO_ID.matches(logo)) return null
+        return _images.value[logo] ?: withContext(Dispatchers.IO) {
+            try {
+                decode(dir.resolve(logo).readBytes())
+            } catch (_: IOException) {
+                null
+            }
+        }
+    }
+
     /** Lädt, was fehlt. false: Mindestens ein Logo fehlt noch. */
     private suspend fun update(wanted: Map<String, String>, online: Boolean): Boolean {
         withContext(Dispatchers.IO) { dir.listFiles()?.filter { it.name !in wanted }?.forEach { it.delete() } }

@@ -99,7 +99,31 @@ def main():
     wait("Die Datei ist wiederhergestellt", lambda: '"Milch"' in adb("shell", "cat", DATA, check=False))
     see("Mehl abhaken")
 
+    print("Widget ohne Server")
+    # Das Widget der Server-App belegt den Startbildschirm. Ohne Daten fängt er wieder leer an.
+    home = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN",
+               "-c", "android.intent.category.HOME").split()[-1]
+    adb("shell", "pm", "clear", home.split("/")[0])
+    time.sleep(5)
+    e2e.add_widget("Einkaufsliste Solo", "Rewe")
+    see("3 offen")  # der Stand vor der beschädigten Datei: Ketchup war noch nicht abgehakt
+    if find("Aktualisieren", exact=True) or find("Stand "):
+        sys.exit("✗ Das Widget zeigt einen Abgleich, den es ohne Server nicht gibt")
+    e2e.kill_app()
+    tap("Milch abhaken")
+    see("Milch abgehakt")
+    shot("solo-05-widget")
+    e2e.kill_app()
+    launch()
+    see("Mehl abhaken")
+    if find("Milch abhaken"):
+        sys.exit("✗ Der Haken aus dem Widget ist weg")
+    key(3)
+    see("2 offen")
+
     print("Einstellungen ohne Server")
+    launch()
+    see("Mehl abhaken")
     key(4)
     tap("Einstellungen", exact=True)
     see("Verwalten")
