@@ -292,6 +292,9 @@ def add_widget(app_name, store):
     shot(f"widget-laden-{store}")
     tap("Widget hinzufügen", exact=True)
     time.sleep(2)
+    if find("Change widget settings"):
+        key(3)  # Ältere Startbildschirme lassen den Rahmen zum Größenändern stehen, er verdeckt das Widget
+        time.sleep(2)
 
 
 def offer_weeks(monday):
