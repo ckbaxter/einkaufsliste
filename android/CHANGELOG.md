@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Läuft jetzt schon ab Android 12 (vorher Android 16).
+
 ## [1.7.0] - 2026-12-27
 
 - Neu: Widget für den Startbildschirm. Es zeigt die Liste eines Ladens in deiner Gangfolge, Antippen hakt ab, + öffnet die Liste mit offener Tastatur. Beim Ablegen wählst du den Laden, die Größe ist frei.

@@ -48,21 +48,25 @@ def make_certificates():
             "-extfile", "server.ext", "-out", "server.pem")
 
 
-# Seit Android 14 liegen die Zertifikate des Systems schreibgeschützt in einem Modul. Eine Kopie mit unserem Zertifikat
-# wird deshalb darübergelegt, auch in der Umgebung von Zygote, aus der jede App startet.
+# Die Zertifikate des Systems sind schreibgeschützt, deshalb wird eine Kopie mit unserem Zertifikat darübergelegt.
+# Seit Android 14 liegen sie in einem Modul: Dort muss die Kopie auch in die Umgebung von Zygote, aus der jede App startet.
 TRUST = """set -e
 system=/system/etc/security/cacerts
 module=/apex/com.android.conscrypt/cacerts
+source=$system
+if [ -d $module ]; then source=$module; fi
 mkdir -p /data/local/tmp/cacerts
-cp $module/* /data/local/tmp/cacerts/
+cp $source/* /data/local/tmp/cacerts/
 mount -t tmpfs tmpfs $system
 cp /data/local/tmp/cacerts/* /data/local/tmp/{name} $system/
 chown root:root $system/*
 chmod 644 $system/*
 chcon u:object_r:system_file:s0 $system $system/*
-for pid in $(pidof zygote64) $(pidof zygote); do
-  nsenter --mount=/proc/$pid/ns/mnt -- /bin/mount --bind $system $module
-done
+if [ -d $module ]; then
+  for pid in $(pidof zygote64) $(pidof zygote); do
+    nsenter --mount=/proc/$pid/ns/mnt -- /bin/mount --bind $system $module
+  done
+fi
 """
 
 
@@ -275,9 +279,14 @@ def add_widget(app_name, store):
     tap(app_name, exact=True)
     time.sleep(2)
     shot(f"widget-auswahl-{store}")
-    if not find("Add", exact=True):
-        tap("Liste eines Ladens")
-    tap("Add", exact=True)
+    if int(adb("shell", "getprop", "ro.build.version.sdk")) < 34:
+        # Ältere Startbildschirme haben keinen Knopf „Add“: das Widget gedrückt halten und auf die Seite ziehen
+        n = wait("Das Widget steht zur Auswahl", lambda: find("Liste eines Ladens"))
+        adb("shell", "input", "draganddrop", str(n["x"]), str(n["y"]), "270", "500", "2500")
+    else:
+        if not find("Add", exact=True):
+            tap("Liste eines Ladens")
+        tap("Add", exact=True)
     see("Welcher Laden?")
     tap(store, exact=True)
     shot(f"widget-laden-{store}")

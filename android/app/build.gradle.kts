@@ -26,7 +26,7 @@ android {
 
     defaultConfig {
         applicationId = "de.ckbaxter.einkaufsliste"
-        minSdk = 36
+        minSdk = 31
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
@@ -77,6 +77,12 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // minSdk liegt unter targetSdk: Die CI bricht ab, wenn ein Aufruf erst auf einem neueren Android vorhanden ist.
+    lint {
+        checkOnly += "NewApi"
+        abortOnError = true
     }
 
     testOptions {

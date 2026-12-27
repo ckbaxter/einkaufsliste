@@ -10,7 +10,7 @@ Du möchtest Listen mit mehreren Personen oder Geräten teilen? Dafür gibt es d
 
 ## Installieren
 
-Du brauchst ein Handy mit Android 16 oder neuer. Alle Schritte gehen direkt am Handy.
+Du brauchst ein Handy mit Android 12 oder neuer. Android 12 und 13 bekommen von Google keine Sicherheitsupdates mehr, besser ist Android 14 oder neuer. Alle Schritte gehen direkt am Handy.
 
 1. Das [neueste Release von Einkaufsliste Solo](https://github.com/ckbaxter/einkaufsliste/releases/latest) öffnen.
 2. Dort unter „Assets“ die Datei `einkaufsliste-solo-X.Y.Z.apk` antippen und herunterladen.

@@ -157,8 +157,8 @@ jobs:
         with:
           gradle-version: "9.6.0"
 
-      - name: Unit-Tests ausführen
-        run: gradle -p android testServerDebugUnitTest testSoloDebugUnitTest --stacktrace
+      - name: Unit-Tests ausführen und auf zu neue Aufrufe prüfen
+        run: gradle -p android testServerDebugUnitTest testSoloDebugUnitTest lintServerDebug lintSoloDebug --stacktrace
 
   ci:
     name: CI
