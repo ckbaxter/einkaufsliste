@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-28
+
 - Weboberfläche: Suche in Artikelnamen und Notizen aller Läden, mit Filter Alle, Artikel oder Notizen. Antippen öffnet den Laden, ein abgehakter Artikel steht dort gleich zum Eintragen bereit.
 
 ## [0.4.0] - 2026-12-25
