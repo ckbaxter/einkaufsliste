@@ -3,6 +3,7 @@ package de.ckbaxter.einkaufsliste.domain
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneOffset
@@ -127,5 +128,22 @@ class ListsTest {
         val merged = old.merge(SyncResponse(cursor = 9, epoch = "e"), 7)
         val saved = Json.encodeToString(Snapshot.serializer(), merged)
         assertEquals(false, Json.decodeFromString(Snapshot.serializer(), saved).outdated)
+    }
+
+    @Test
+    fun scrolltZumNeuenArtikelNurNachOben() {
+        val data = snapshot(Item("apfel", "rewe", "p-apfel"), Item("butter", "rewe", "p-butter"), Item("bier", "rewe", "p-bier"))
+        val keys = data.sections("rewe", emptyList()).keys()
+        assertEquals(listOf("k-obst", "apfel", "k-milch", "butter", "k-drinks", "bier"), keys)
+
+        // Ganz oben bleibt ganz oben, auch wenn ein anderes Handy etwas einträgt
+        assertEquals(0, scrollTarget(keys, "k-milch", atTop = true, added = null))
+        // Weiter unten: mit der Zeile davor am Rand, hier der Überschrift
+        assertEquals(0, scrollTarget(keys, "k-drinks", atTop = false, added = "apfel"))
+        assertEquals(2, scrollTarget(keys, "butter", atTop = false, added = "butter"))
+        assertEquals(4, scrollTarget(keys, "abgehakt", atTop = false, added = "bier"))
+        // Darunter oder von einem anderen Handy: bleibt stehen
+        assertNull(scrollTarget(keys, "k-milch", atTop = false, added = "bier"))
+        assertNull(scrollTarget(keys, "k-drinks", atTop = false, added = null))
     }
 }

@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Behoben: Kommt ein Artikel weiter oben in die Liste, als gerade zu sehen ist, scrollt sie nach dem Eintragen dorthin. Steht die Liste ganz oben, bleibt sie auch dort.
+
 ## [1.8.0] - 2026-12-27
 
 - Läuft jetzt schon ab Android 12 (vorher Android 16).

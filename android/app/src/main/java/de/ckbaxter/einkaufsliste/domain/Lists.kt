@@ -10,7 +10,10 @@ import java.time.format.DateTimeFormatter
 /** Eintrag mit seinem Artikel, seiner Kategorie und den anderen Läden, in denen er noch offen ist. */
 data class Line(val item: Item, val product: Product, val category: Category, val alsoIn: List<Item>)
 
-data class Section(val category: Category, val rows: List<Line>)
+data class Section(val category: Category, val rows: List<Line>) {
+    /** Schlüssel der Überschrift in der angezeigten Liste. Die Zeilen haben die ID ihres Eintrags. */
+    val key get() = "k-${category.id}"
+}
 
 /** Hauptkategorien in Gangfolge: erst die sortierten, dann der Rest wie vorgegeben, „Sonstiges“ immer zuletzt. */
 fun walkOrder(categories: Collection<Category>, order: List<String>): List<Category> {
@@ -74,6 +77,22 @@ fun Snapshot.sections(storeId: String, order: List<String>): List<Section> {
             Section(main, list.sortedWith(compareBy({ it.category.parentId != null }, { it.category.sortOrder }, { nameKey(it.product.name) })))
         }
     }
+}
+
+/** Schlüssel der offenen Artikel samt Überschriften, in der Reihenfolge der Anzeige. */
+fun List<Section>.keys(): List<String> = flatMap { section -> listOf(section.key) + section.rows.map { it.item.id } }
+
+/**
+ * Wohin die Liste nach einer Änderung scrollt, null heißt: bleibt stehen. Ohne das hielte sie die oberste sichtbare
+ * Zeile [top] fest, und was darüber dazukommt, bliebe verborgen.
+ * Steht die Liste ganz oben ([atTop]), bleibt sie dort. Sonst geht es nur nach oben, zum gerade eingetragenen
+ * Eintrag [added], mit der Zeile davor am oberen Rand.
+ */
+fun scrollTarget(keys: List<String>, top: String?, atTop: Boolean, added: String?): Int? {
+    if (atTop) return 0
+    val row = keys.indexOf(added)
+    val first = keys.indexOf(top).takeIf { it >= 0 } ?: keys.size // „Zuletzt abgehakt“ steht unter allen offenen
+    return if (row in 0..first) (row - 1).coerceAtLeast(0) else null
 }
 
 /** Offene Einträge für die Übersicht: erst, was gerade im Angebot ist, dann der Rest. */
