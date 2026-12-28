@@ -183,6 +183,23 @@ export function matchProducts(s, text, limit = 6) {
     .sort(by(([r]) => r, ([, p]) => nameKey(p.name))).slice(0, limit).map(([, p]) => p);
 }
 
+/** Sucht in Artikelnamen und Notizen aller Läden, je Laden nach Name sortiert (wie domain/Search.kt der Android-App). */
+export function searchItems(s, text) {
+  const key = nameKey(text);
+  if (!key) return [];
+  return storeList(s).flatMap((store) => itemsOf(s, store.id).map((item) => {
+    const product = s.products.get(item.productId);
+    return { store, item, product, inName: nameKey(product.name).includes(key), inNote: nameKey(item.note ?? "").includes(key) };
+  }).filter((hit) => hit.inName || hit.inNote).sort(by((hit) => nameKey(hit.product.name))));
+}
+
+/** Zerlegt einen Text in Stücke [Text, ist Treffer], um den Suchbegriff zu markieren. */
+export function markParts(text, needle) {
+  const words = cleanName(needle).split(" ").map((w) => w.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&"));
+  if (!words[0]) return [[text, false]];
+  return text.split(new RegExp(`(${words.join("\\s+")})`, "giu")).map((part, i) => [part, i % 2 === 1]).filter(([part]) => part);
+}
+
 /** Ob auf dieser Farbe weiße Schrift besser lesbar ist als schwarze (Leuchtdichte nach WCAG). */
 export function whiteTextOn(hex) {
   const [r, g, b] = [1, 3, 5].map((i) => {

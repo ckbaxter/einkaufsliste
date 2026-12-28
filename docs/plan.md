@@ -25,7 +25,7 @@ Stand 23.12.2026: App 1.0.0, Server mit Weboberfläche 0.1.0. Beide haben eigene
 - Design hell, dunkel oder automatisch
 - Geräte von jedem Handy aus sperren, Token laufen nicht ab
 - Export als JSON
-- Weboberfläche für das iPad, nur zum Eintragen: hinzufügen (auch für mehrere Läden auf einmal), ändern, löschen, Läden anlegen, Geräte koppeln und abmelden. Abhaken, Suche, Gangfolge sortieren, Kategorien verwalten, Export und Offline-Betrieb gibt es nur in der Android-App
+- Weboberfläche für das iPad, nur zum Eintragen: hinzufügen (auch für mehrere Läden auf einmal), ändern, löschen, suchen, Läden anlegen, Geräte koppeln und abmelden. Abhaken, Gangfolge sortieren, Kategorien verwalten, Export und Offline-Betrieb gibt es nur in der Android-App
 
 Bewusst nicht dabei: Rezepte, Angebote aus Prospekten, Preise, Fotos, Benutzerkonten, Namen an Einträgen, Import.
 

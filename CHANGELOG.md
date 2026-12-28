@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+- Weboberfläche: Suche in Artikelnamen und Notizen aller Läden, mit Filter Alle, Artikel oder Notizen. Antippen öffnet den Laden, ein abgehakter Artikel steht dort gleich zum Eintragen bereit.
+
 ## [0.4.0] - 2026-12-25
 
 - Artikel lassen sich als „im Angebot“ speichern: diese Woche, nächste Woche oder ohne Ende. Das Angebot gilt nur im jeweiligen Laden und nur für einen Einkauf. Die App braucht dafür diese Server-Version.

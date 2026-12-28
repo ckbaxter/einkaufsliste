@@ -5,8 +5,8 @@
 // Ausgabe: Texte kommen ausschließlich über textContent in die Seite, nie als HTML.
 
 import {
-  alsoOn, categoryOf, categoryTree, emptySnapshot, matchProducts, merge, nameKey, OFFER_BADGES, offerChoices, offerHint, offerState,
-  openCount, openItem, parseEntry, productByName, recentlyDone, sections, storeList, suggestCategory, weekStart, whiteTextOn,
+  alsoOn, categoryOf, categoryTree, emptySnapshot, markParts, matchProducts, merge, nameKey, OFFER_BADGES, offerChoices, offerHint, offerState,
+  openCount, openItem, parseEntry, productByName, recentlyDone, searchItems, sections, storeList, suggestCategory, weekStart, whiteTextOn,
 } from "./logic.js";
 
 const POLL_MS = 60_000; // falls eine Verbindung unbemerkt abreißt, z. B. beim VPN
@@ -23,6 +23,7 @@ let storeId = load("store");
 let also = new Set();
 let offer = ""; // gilt nur für den nächsten Artikel in diesem Laden
 let categoryChosen = false;
+let searchMode = "all"; // all, name, note
 let shownWeek = null; // Woche der Anzeige: am Montag wird aus „bis So“ „vorbei“
 let connection = "connecting"; // connecting, online, offline
 let synced = null; // { at: Uhrzeit des Servers, seen: performance.now() }
@@ -188,6 +189,7 @@ function showPairing() {
   disconnect();
   snap = emptySnapshot();
   synced = null;
+  $("search").value = "";
   document.querySelectorAll("dialog[open]").forEach((d) => d.close());
   if (window.isSecureContext) {
     $("pair-install").hidden = navigator.standalone !== false; // false: iPad oder iPhone, aber im Safari-Tab
@@ -240,17 +242,24 @@ function render() {
   if (!currentStore()) storeId = stores[0]?.id ?? null;
   const store = currentStore();
   also = new Set([...also].filter((id) => snap.stores.has(id) && id !== storeId));
+  const searching = !!store && !!$("search").value.trim();
+  $("app").classList.toggle("searching", searching);
+  $("search-box").hidden = !store;
+  $("search-clear").hidden = !$("search").value;
 
   fill($("stores"), stores.map((s) => el("button", {
-    type: "button", className: "store", data: { key: s.id }, attrs: s.id === storeId ? { "aria-current": "true" } : {},
+    type: "button", className: "store", data: { key: s.id }, attrs: s.id === storeId && !searching ? { "aria-current": "true" } : {},
     onclick: () => selectStore(s.id),
   }, storeTile(s), el("span", { className: "store-label" }, s.name),
   el("span", { className: "count" }, `${openCount(snap, s.id)} offen`))));
 
-  $("store-symbol").replaceChildren(...(store ? [storeTile(store)] : []));
-  $("store-name").textContent = store?.name ?? "Noch kein Laden";
-  $("edit-store").hidden = $("entry").hidden = !store;
-  if (store) {
+  $("store-symbol").replaceChildren(...(store && !searching ? [storeTile(store)] : []));
+  $("store-name").textContent = searching ? "Suche" : store?.name ?? "Noch kein Laden";
+  $("edit-store").hidden = $("entry").hidden = !store || searching;
+  $("search-modes").hidden = !searching;
+  if (searching) {
+    renderSearch();
+  } else if (store) {
     renderCategoryOptions($("category"));
     renderEntry();
     renderList(store);
@@ -277,6 +286,7 @@ function selectStore(id) {
   also.clear();
   offer = "";
   say("");
+  $("search").value = "";
   render();
 }
 
@@ -311,6 +321,73 @@ function renderList(store) {
           onclick: () => removeItem(item.id) }, icon(CROSS)));
     }))) : [el("p", { className: "empty" }, "Auf dieser Liste steht nichts.")]);
 }
+
+// ---------- Suche ----------
+
+const SEARCH_MODES = [["all", "Alle", () => true], ["name", "Artikel", (hit) => hit.inName], ["note", "Notizen", (hit) => hit.inNote]];
+
+const marked = (text) => markParts(text, $("search").value).map(([part, hit]) => (hit ? el("mark", {}, part) : part));
+
+/** Treffer aus allen Läden statt der Liste. Sucht im Stand auf diesem Gerät, der Server wird nicht gefragt. */
+function renderSearch() {
+  const hits = searchItems(snap, $("search").value);
+  fill($("search-modes"), SEARCH_MODES.map(([mode, label, test]) => el("button", {
+    type: "button", className: "chip toggle", ariaPressed: String(mode === searchMode), data: { key: `mode-${mode}` },
+    onclick: () => {
+      searchMode = mode;
+      render();
+    },
+  }, `${label} · ${hits.filter(test).length}`)));
+
+  const shown = hits.filter(SEARCH_MODES.find(([mode]) => mode === searchMode)[2]);
+  const groups = storeList(snap).map((store) => [store, shown.filter((hit) => hit.store === store)]).filter(([, rows]) => rows.length);
+  fill($("list"), groups.length ? groups.map(([store, rows]) => el("section", { className: "card group" },
+    el("h2", {}, storeTile(store), store.name),
+    ...rows.map((hit) => el("button", { type: "button", className: "row hit", data: { key: `hit-${hit.item.id}` }, onclick: () => openHit(hit) },
+      el("span", { className: "text" },
+        el("span", {}, el("span", {}, ...marked(hit.product.name)), ...(hit.item.done ? [] : offerBadge(hit.item.offer))),
+        el("small", {}, ...[!hit.item.done && hit.item.quantity && [hit.item.quantity], hit.item.note && ["Notiz: ", ...marked(hit.item.note)]]
+          .filter(Boolean).flatMap((part, i) => (i ? [" · ", ...part] : part)))),
+      ...(hit.item.done ? [el("span", { className: "done" }, "abgehakt")] : []))),
+  )) : [el("p", { className: "empty", role: "status" }, "Nichts gefunden.")]);
+}
+
+/** Öffnet den Laden eines Treffers. Offenes wird dort gezeigt, Abgehaktes steht zum Eintragen bereit. */
+function openHit({ store, item, product }) {
+  selectStore(store.id);
+  if (item.done) {
+    $("name").value = product.name;
+    categoryChosen = false;
+    renderEntry();
+    window.scrollTo(0, 0);
+    $("entry").querySelector("button.primary").focus();
+    return;
+  }
+  const button = [...$("list").querySelectorAll("[data-key]")].find((n) => n.dataset.key === `edit-${item.id}`);
+  const row = button?.closest(".row");
+  row?.classList.add("found");
+  row?.scrollIntoView({ block: "center" });
+  button?.focus({ preventScroll: true });
+}
+
+function endSearch() {
+  $("search").value = "";
+  searchMode = "all";
+  render();
+}
+
+$("search-clear").append(icon(CROSS));
+$("search-clear").addEventListener("click", endSearch);
+$("search").addEventListener("input", render);
+$("search").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") $("search").blur(); // Tastatur schließen, die Treffer bleiben
+  if (event.key === "Escape") {
+    event.preventDefault();
+    endSearch();
+  }
+});
+
+// ---------- Eintragen: Anzeige ----------
 
 function renderCategoryOptions(select) {
   const value = select.value;
@@ -638,6 +715,7 @@ onSave($("store-dialog"), async () => {
     saved = await api("POST", "/stores", { name, color, sortOrder: snap.stores.size });
     storeId = saved.id;
     save("store", storeId);
+    $("search").value = "";
   }
   try {
     await saveLogo(saved);
