@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-28
+
 - Einstellungen → Updates: „Zuletzt geprüft“ steht jetzt immer da, auch neben dem Ergebnis der Suche. Nach einer fehlgeschlagenen Suche ist es der Zeitpunkt der letzten erfolgreichen.
 
 ## [1.8.1] - 2026-12-28
