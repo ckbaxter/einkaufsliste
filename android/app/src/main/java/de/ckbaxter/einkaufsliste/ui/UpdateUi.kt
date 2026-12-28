@@ -179,20 +179,31 @@ fun UpdateSection() {
     if (showChangelog) NewsDialog("Was ist neu?", changelog, withHeadings = true) { showChangelog = false }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val status: String = when (val s = state) {
-            is UpdateState.Idle -> c.prefs.lastUpdateCheck.takeIf { it > 0 }
-                ?.let { "Zuletzt geprüft: " + syncedLabel(it, System.currentTimeMillis()) }
-                ?: "Noch nicht geprüft."
+        val lastCheck = c.prefs.lastUpdateCheck
+        val status: String? = when (val s = state) {
+            is UpdateState.Idle -> if (lastCheck > 0) null else "Noch nicht geprüft."
             is UpdateState.Checking -> "Suche nach Updates …"
             is UpdateState.UpToDate -> "Die App ist aktuell (${s.version})."
             is UpdateState.CheckFailed -> "Prüfung fehlgeschlagen: ${s.message}"
             is UpdateState.Available -> "Neue Version ${s.info.version} verfügbar."
         }
-        Text(
-            status,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (state is UpdateState.CheckFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-        )
+        Column {
+            if (status != null) {
+                Text(
+                    status,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (state is UpdateState.CheckFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            // Bleibt immer stehen, auch neben dem Ergebnis. Zählt nur erfolgreiche Prüfungen.
+            if (lastCheck > 0) {
+                Text(
+                    "Zuletzt geprüft: " + syncedLabel(lastCheck, System.currentTimeMillis()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         (state as? UpdateState.Available)?.info?.changes?.takeIf { it.isNotEmpty() }?.let {
             NewsHeading()
             ChangeList(it, withHeadings = it.size > 1)
