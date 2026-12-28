@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-28
+
 - Behoben: Kommt ein Artikel weiter oben in die Liste, als gerade zu sehen ist, scrollt sie nach dem Eintragen dorthin. Steht die Liste ganz oben, bleibt sie auch dort.
 
 ## [1.8.0] - 2026-12-27
