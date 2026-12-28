@@ -250,6 +250,77 @@ def test_angebote(open_page):
     expect(badge("Butter")).to_have_count(0)
 
 
+def test_suche(open_page):
+    page = open_page()
+    new_store(page, "Aldi")
+    for item in ("Kaffee", "Milch 1 l", "Filter (Größe 4)"):
+        type_item(page, item)
+        expect(page.locator("#name")).to_have_value("")
+    new_store(page, "Rewe")
+    for item in ("Hafermilch", "Kakao", "Brot"):
+        type_item(page, item)
+        expect(page.locator("#name")).to_have_value("")
+    items = {}
+    data = api(page, "GET", "/sync?since=0")
+    names = {p["id"]: p["name"] for p in data["products"]}
+    for i in data["items"]:
+        items[names[i["productId"]]] = i
+    api(page, "PATCH", f"/items/{items['Kakao']['id']}", {"version": items["Kakao"]["version"], "note": "für heiße Milch"})
+    api(page, "POST", f"/items/{items['Milch']['id']}/done", {"version": items["Milch"]["version"], "done": True})
+    expect(row(page, "Kakao")).to_contain_text("heiße Milch")
+    expect(page.locator(".store", has_text="Aldi")).to_contain_text("2 offen")
+
+    search, hits, modes = page.locator("#search"), page.locator("#list .hit"), page.locator("#search-modes")
+    search.fill("  MILCH ")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Suche")
+    expect(page.locator("#entry")).to_be_hidden()
+    expect(page.locator("#list h2")).to_have_text(["AAldi", "RRewe"])
+    expect(hits).to_have_count(3)
+    expect(hits.filter(has_text="Kakao").locator("mark")).to_have_text("Milch")
+    expect(hits.first).to_contain_text("abgehakt")
+    folder = os.environ.get("WEB_SCREENSHOTS")
+    if folder:
+        page.screenshot(path=f"{folder}/suche.png")
+    page.set_viewport_size({"width": 507, "height": 820})  # geteilter Bildschirm: die Läden machen den Treffern Platz
+    expect(page.locator("#stores")).to_be_hidden()
+    if folder:
+        page.screenshot(path=f"{folder}/suche-geteilt.png")
+    page.set_viewport_size(IPAD["viewport"])
+    modes.get_by_role("button", name="Notizen · 1").click()
+    expect(hits).to_have_count(1)
+    modes.get_by_role("button", name="Artikel · 2").click()
+    expect(hits).to_have_count(2)
+    modes.get_by_role("button", name="Alle · 3").click()
+
+    # Änderungen von anderen Geräten erscheinen, während die Suche offen ist
+    api(page, "POST", "/items", {"storeId": items["Brot"]["storeId"], "name": "Milchreis"})
+    expect(hits).to_have_count(4)
+    expect(search).to_be_visible()
+
+    # Offener Treffer: Laden öffnet sich, die Zeile ist hervorgehoben
+    hits.filter(has_text="Hafermilch").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Rewe")
+    expect(search).to_have_value("")
+    expect(page.locator("#list .row.found")).to_contain_text("Hafermilch")
+
+    # Abgehakter Treffer: steht im richtigen Laden zum Eintragen bereit
+    search.fill("milch")
+    hits.filter(has_text="abgehakt").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Aldi")
+    expect(page.locator("#name")).to_have_value("Milch")
+    page.get_by_role("button", name="Hinzufügen").click()
+    expect(row(page, "Milch")).to_be_visible()
+
+    # Sonderzeichen sind Text, nichts gefunden, beenden
+    search.fill("(größe 4")
+    expect(hits.locator("mark")).to_have_text("(Größe 4")
+    search.fill("gibtsnicht")
+    expect(page.locator("#list")).to_have_text("Nichts gefunden.")
+    page.get_by_role("button", name="Suche beenden").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Aldi")
+    expect(page.locator("#entry")).to_be_visible()
+
+
 def test_zwei_geraete_gleichzeitig(open_page):
     a, b = open_page("iPad"), open_page("Zweites")
     new_store(a, "Rewe")

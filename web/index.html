@@ -33,6 +33,10 @@
 <div id="app" class="app" hidden>
   <nav aria-label="Läden">
     <div class="brand">Einkaufsliste</div>
+    <div id="search-box" class="search" role="search">
+      <input id="search" type="search" maxlength="100" placeholder="Suchen …" aria-label="Alle Läden durchsuchen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <button id="search-clear" class="round" type="button" aria-label="Suche beenden" hidden></button>
+    </div>
     <div id="stores"></div>
     <button id="new-store" class="plain accent" type="button">+ Neuer Laden</button>
     <button id="open-settings" class="plain bottom" type="button">Geräte und Design</button>
@@ -59,6 +63,7 @@
       <div class="message"><span id="message" role="status"></span><button id="undo" class="plain accent" type="button" hidden>Rückgängig</button></div>
     </form>
 
+    <div id="search-modes" class="modes" role="group" aria-label="Suchen in" hidden></div>
     <div id="list" class="list"></div>
   </main>
 </div>

@@ -50,7 +50,7 @@ Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht v
 - Mengen direkt bei der Eingabe, z. B. „Milch 2 l“
 - Automatischer Vorschlag der Kategorie, Kategorien mit Symbol und Unterkategorien, frei änderbar
 - Sortierung nach der Gangfolge des Ladens, die sich pro Laden per Ziehen einstellen lässt (Android-App)
-- Notizen zu Artikeln, Suche über Artikel und Notizen aller Läden (Android-App)
+- Notizen zu Artikeln, Suche über Artikel und Notizen aller Läden
 - Ein Artikel auf mehreren Listen gleichzeitig. Beim Abhaken wird gefragt, ob er auf den anderen Listen auch abgehakt wird
 - Artikel als „im Angebot“ markieren, für diese oder nächste Woche. Verpasste Angebote bleiben sichtbar
 - „Zuletzt abgehakt“ zum erneuten Eintragen, „Rückgängig“ nach dem Abhaken (Android-App)
@@ -59,7 +59,7 @@ Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht v
 - Bildschirm bleibt an, solange eine Liste offen ist, abschaltbar (Android-App)
 - Helles, dunkles oder automatisches Design (Android-App)
 - Geräte koppeln und einzeln sperren
-- Weboberfläche am iPad zum Eintragen, Ändern, Löschen und Markieren von Angeboten. Abhaken geht dort nicht, nur auf dem Handy
+- Weboberfläche am iPad zum Eintragen, Ändern, Löschen, Suchen und Markieren von Angeboten. Abhaken geht dort nicht, nur auf dem Handy
 - [Frostock](https://github.com/ckbaxter/frostock) kann entnommene oder gelöschte Artikel auf eine Liste setzen
 
 ## Schnellstart
