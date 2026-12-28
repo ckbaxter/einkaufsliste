@@ -286,7 +286,9 @@ def add_widget(app_name, store):
         adb("shell", "input", "draganddrop", str(n["x"]), str(n["y"]), "270", "500", "2500")
     else:
         if not find("Add", exact=True):
+            scroll_to("Liste eines Ladens")  # steht die App ganz unten, klappt es außerhalb des Bildschirms auf
             tap("Liste eines Ladens")
+        scroll_to("Add", exact=True)
         tap("Add", exact=True)
     see("Welcher Laden?")
     tap(store, exact=True)
