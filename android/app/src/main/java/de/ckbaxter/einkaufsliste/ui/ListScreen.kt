@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,6 +90,19 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     val sections = data.sections(store.id, app.c.prefs.walkOrders[store.id] ?: store.categoryOrder)
     val recent = data.recentlyDone(store.id)
 
+    // Neues über der obersten sichtbaren Zeile zeigen. Muss vor dem nächsten Zeichnen feststehen, daher keine Coroutine
+    val listState = rememberLazyListState()
+    var typed by remember { mutableStateOf<String?>(null) } // Name des gerade eingetragenen Artikels, bis er in der Liste steht
+    val keys = sections.keys()
+    DisposableEffect(keys, typed) {
+        val added = typed?.let { name -> sections.flatMap { it.rows }.firstOrNull { nameKey(it.product.name) == name } }?.item?.id
+        val first = listState.firstVisibleItemIndex
+        val top = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == first }?.key as? String
+        scrollTarget(keys, top, first == 0 && listState.firstVisibleItemScrollOffset == 0, added)?.let { listState.requestScrollToItem(it) }
+        if (added != null) typed = null
+        onDispose {}
+    }
+
     fun add(raw: String) {
         val input = raw.take(100)
         // Ein bekannter Name bleibt ganz, auch wenn er wie eine Menge aussieht
@@ -104,6 +118,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
             Op.Add(UUID.randomUUID().toString(), it.id, entry.name, entry.quantity, offer = offer.takeIf { _ -> it.id == store.id })
         }
         offer = null
+        if (added.any { it.id == store.id }) typed = nameKey(name)
         if (ops.isNotEmpty()) repo.change(*ops.toTypedArray())
 
         val where = listOfNotNull(
@@ -164,12 +179,12 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
             Suggestions(data, store, text, ::add)
         }
         Refreshable(app) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp)) { // Platz für die Meldung
+            LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp)) { // Platz für die Meldung
                 if (sections.isEmpty()) {
                     item(key = "leer") { Text("Alles erledigt.", Modifier.padding(vertical = 24.dp)) }
                 }
                 sections.forEach { section ->
-                    item(key = "k-${section.category.id}") { SectionHeader(section.category) }
+                    item(key = section.key) { SectionHeader(section.category) }
                     items(section.rows, key = { it.item.id }) { row ->
                         OpenRow(data, row, section.category, today, onCheck = { check(row) }, onEdit = { editing = row.item.id })
                     }

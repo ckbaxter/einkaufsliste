@@ -564,6 +564,25 @@ def main():
     if abs((middle - top) - (bottom - middle)) > 2:
         sys.exit(f"✗ Zeilen verschieden hoch: Abstände {middle - top} und {bottom - middle} Pixel")
 
+    print("Neues über dem sichtbaren Teil der Liste holt sie nach oben")
+    tap("Artikel eintippen")
+    type_text("Mango")  # Obst steht vor dem Fleisch
+    key(66)
+    see("Mango abhaken", timeout=15)
+    hide_keyboard()
+    shot("13-neu-oben")
+    for n in range(12):
+        call("POST", "/items", {"storeId": metro["id"], "name": f"Testware {n + 10}"})
+    scroll_to("Testware 21 abhaken")
+    if find("Mango abhaken"):
+        sys.exit("✗ Die Liste ist zu kurz, um das Scrollen zu prüfen")
+    tap("Artikel eintippen")
+    type_text("Kiwi")
+    key(66)
+    see("Kiwi abhaken", timeout=15)
+    hide_keyboard()
+    shot("13-neu-gescrollt")
+
     print("Widget: ablegen, abhaken, rückgängig")
     kiosk = call("POST", "/stores", {"name": "Kiosk", "color": "#0C8599", "sortOrder": 4})
     for store, name in ((kiosk, "Reis"), (kiosk, "Salz"), (kiosk, "Tee"), (metro, "Salz")):
