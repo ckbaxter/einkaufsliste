@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-29
+
 - „Auch auf“: Die Läden stehen alphabetisch und füllen die Zeilen besser aus. Passt ein Laden nicht mehr in die Zeile, rückt ein kürzerer nach.
 
 ## [1.9.0] - 2026-12-29
