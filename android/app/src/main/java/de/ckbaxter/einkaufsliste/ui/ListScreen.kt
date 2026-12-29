@@ -1,16 +1,21 @@
 package de.ckbaxter.einkaufsliste.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -24,13 +29,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -50,6 +61,8 @@ import java.time.LocalDate
 import java.util.UUID
 
 private const val RECENT_LIMIT = 12
+private const val SUGGESTION_LIMIT = 3 // mehr passt mit Angebot und „Auch auf“ nicht über die Tastatur
+private const val TAP_HINT = "antippen = eintragen"
 
 /** Die Liste eines Ladens: Eingabe oben, offene Artikel in Gangfolge, darunter „Zuletzt abgehakt“. */
 @Composable
@@ -60,6 +73,14 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     var also by rememberSaveable { mutableStateOf(listOf<String>()) } // weitere Läden, gilt nur für den nächsten Artikel
     var offer by rememberSaveable { mutableStateOf<String?>(null) } // Angebot, gilt nur für den nächsten Artikel in diesem Laden
     val today = rememberToday()
+    // Die Karte mit Vorschlägen und Angebot. Geschlossen bleibt sie, bis weitergetippt oder das Feld angetippt wird
+    var cardClosed by remember(text) { mutableStateOf(false) }
+    val cardOpen = text.isNotBlank() && !cardClosed
+    val focusManager = LocalFocusManager.current
+    fun closeCard() {
+        cardClosed = true
+        focusManager.clearFocus() // schließt auch die Tastatur
+    }
     var menu by remember { mutableStateOf(false) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -172,38 +193,47 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
             }
         },
     ) {
-        EntryField(entryState, entryFocus, ::add)
-        if (text.isNotBlank()) {
-            EntryOptions(
-                data.storeList().filter { it.id != store.id }, also, { also = if (it in also) also - it else also + it },
-                offer, today, { offer = it },
-            )
-            Suggestions(data, store, text, ::add)
-        }
-        Refreshable(app) {
-            LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp)) { // Platz für die Meldung
-                if (sections.isEmpty()) {
-                    item(key = "leer") { Text("Alles erledigt.", Modifier.padding(vertical = 24.dp)) }
-                }
-                sections.forEach { section ->
-                    item(key = section.key) { SectionHeader(section.category) }
-                    items(section.rows, key = { it.item.id }) { row ->
-                        OpenRow(data, row, section.category, today, onCheck = { check(row) }, onEdit = { editing = row.item.id })
-                    }
-                }
-                if (recent.isNotEmpty()) {
-                    item(key = "abgehakt") { Heading("Zuletzt abgehakt", Modifier.padding(top = 16.dp, bottom = 4.dp)) }
-                    items(if (showAll) recent else recent.take(RECENT_LIMIT), key = { it.item.id }) { row ->
-                        DoneRow(row, onRemove = { repo.change(Op.Remove(row.item.id, row.item.version)) }) {
-                            // Ein abgelaufenes Angebot gehört zum vorigen Einkauf und ist hier nicht verpasst
-                            val old = Op.Edit(row.item.id, row.item.version, row.item, offer = "")
-                                .takeIf { offerState(row.item.offer, today) == OfferState.PAST }
-                            repo.change(*listOfNotNull(repo.setDone(row.item, false), old).toTypedArray())
+        BackHandler(cardOpen) { closeCard() }
+        EntryField(entryState, entryFocus, onFocus = { cardClosed = false }, ::add)
+        // Die Karte schwebt über der Liste, damit diese beim Tippen nicht springt
+        Box(Modifier.fillMaxSize()) {
+            // Was unter der Karte liegt, soll auch TalkBack nicht vorlesen
+            Box(if (cardOpen) Modifier.clearAndSetSemantics {} else Modifier) {
+                Refreshable(app) {
+                    LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp)) { // Platz für die Meldung
+                        if (sections.isEmpty()) {
+                            item(key = "leer") { Text("Alles erledigt.", Modifier.padding(vertical = 24.dp)) }
+                        }
+                        sections.forEach { section ->
+                            item(key = section.key) { SectionHeader(section.category) }
+                            items(section.rows, key = { it.item.id }) { row ->
+                                OpenRow(data, row, section.category, today, onCheck = { check(row) }, onEdit = { editing = row.item.id })
+                            }
+                        }
+                        if (recent.isNotEmpty()) {
+                            item(key = "abgehakt") { Heading("Zuletzt abgehakt", Modifier.padding(top = 16.dp, bottom = 4.dp)) }
+                            items(if (showAll) recent else recent.take(RECENT_LIMIT), key = { it.item.id }) { row ->
+                                DoneRow(row, onRemove = { repo.change(Op.Remove(row.item.id, row.item.version)) }) {
+                                    // Ein abgelaufenes Angebot gehört zum vorigen Einkauf und ist hier nicht verpasst
+                                    val old = Op.Edit(row.item.id, row.item.version, row.item, offer = "")
+                                        .takeIf { offerState(row.item.offer, today) == OfferState.PAST }
+                                    repo.change(*listOfNotNull(repo.setDone(row.item, false), old).toTypedArray())
+                                }
+                            }
+                            if (!showAll && recent.size > RECENT_LIMIT) {
+                                item(key = "alle") { TextButton({ showAll = true }) { Text("Alle ${recent.size} anzeigen") } }
+                            }
                         }
                     }
-                    if (!showAll && recent.size > RECENT_LIMIT) {
-                        item(key = "alle") { TextButton({ showAll = true }) { Text("Alle ${recent.size} anzeigen") } }
-                    }
+                }
+            }
+            if (cardOpen) {
+                EntryCard(onClose = ::closeCard) {
+                    Suggestions(data, store, text, offer, today, ::add)
+                    EntryOptions(
+                        data.storeList().filter { it.id != store.id }, also, { also = if (it in also) also - it else also + it },
+                        offer, today, { offer = it },
+                    )
                 }
             }
         }
@@ -233,9 +263,10 @@ fun Snapshot.storeNames(items: List<Item>): String = items.mapNotNull { stores[i
 private fun List<Store>.names(): String = joinToString(", ") { it.name }
 
 @Composable
-private fun EntryField(state: TextFieldState, focus: FocusRequester, onAdd: (String) -> Unit) = OutlinedTextField(
+private fun EntryField(state: TextFieldState, focus: FocusRequester, onFocus: () -> Unit, onAdd: (String) -> Unit) = OutlinedTextField(
     state,
-    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp).focusRequester(focus),
+    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(48.dp).focusRequester(focus)
+        .onFocusChanged { if (it.isFocused) onFocus() },
     placeholder = { Text("Artikel eintippen, z. B. Milch 2 l") },
     lineLimits = TextFieldLineLimits.SingleLine,
     // Bei 48 dp Höhe braucht der Text keinen Innenabstand oben und unten, sonst wird er abgeschnitten
@@ -267,7 +298,7 @@ private fun EntryOptions(
 ) {
     OfferBox(offer, today, onOffer)
     if (stores.isEmpty()) return
-    FilledRows(8.dp, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
+    FilledRows(8.dp, Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         Hint("Auch auf")
         // Ohne Haken: Er würde das Feld breiter machen, und die Läden sprängen beim Antippen in andere Zeilen
         stores.byName().forEach { FilterChip(it.id in chosen, { onToggle(it.id) }, { Text(it.name, maxLines = 1) }) }
@@ -293,28 +324,73 @@ private fun FilledRows(gap: Dp, modifier: Modifier, content: @Composable () -> U
     }
 }
 
-/** Bekannte Artikel zum eingetippten Text. Antippen setzt sie mit der eingetippten Menge auf die Liste. */
+/**
+ * Schwebende Karte unter dem Eingabefeld. Die Liste dahinter ist abgedunkelt: Ein Tipp daneben schließt nur die Karte
+ * und hakt nichts ab. Reicht die Höhe über der Tastatur nicht, lässt sich die Karte scrollen.
+ */
 @Composable
-private fun Suggestions(data: Snapshot, store: Store, text: String, onAdd: (String) -> Unit) {
+private fun EntryCard(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+            .clickable(interactionSource = null, indication = null, onClickLabel = "Vorschläge schließen", onClick = onClose),
+    )
+    Surface(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 8.dp)
+            .pointerInput(Unit) { detectTapGestures {} }, // ein Tipp zwischen die Felder schließt die Karte nicht
+        shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 8.dp,
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 6.dp), content = content)
+    }
+}
+
+/**
+ * Bekannte Artikel zum eingetippten Text, der beste umrandet. Antippen setzt sie mit der eingetippten Menge auf die
+ * Liste. Gibt es keinen, steht dort der neue Artikel und lässt sich genauso antippen.
+ */
+@Composable
+private fun Suggestions(data: Snapshot, store: Store, text: String, offer: String?, today: LocalDate, onAdd: (String) -> Unit) {
     val entry = parseEntry(text)
-    val found = data.matchProducts(text).ifEmpty { data.matchProducts(entry.name) }
-    if (found.isEmpty()) return
-    Panel(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
-        found.forEach { product ->
-            val item = data.items.values.firstOrNull { it.storeId == store.id && it.productId == product.id && !it.done }
-            val quantity = entry.quantity?.takeIf { nameKey(entry.name) != nameKey(text) }
-            Row(
-                Modifier.fillMaxWidth()
-                    .clickable { onAdd(if (quantity == null) product.name else "${quantity.removeSuffix("×")} ${product.name}") }
-                    .heightIn(min = 48.dp).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(data.categories[product.categoryId]?.icon.orEmpty(), fontSize = 18.sp)
-                Text(product.name, Modifier.weight(1f))
-                if (item != null) Hint("steht drauf") else quantity?.let { Hint(it) }
-            }
+    val found = data.matchProducts(text, SUGGESTION_LIMIT).ifEmpty { data.matchProducts(entry.name, SUGGESTION_LIMIT) }
+    val badge = offerLabel(offer, today)
+    if (found.isEmpty()) {
+        if (entry.name.isNotEmpty()) {
+            SuggestionRow(null, entry.name, listOfNotNull("neu", entry.quantity).joinToString(" · "), badge, TAP_HINT, best = true) { onAdd(text) }
         }
+        return
+    }
+    val quantity = entry.quantity?.takeIf { nameKey(entry.name) != nameKey(text) }
+    found.forEachIndexed { i, product ->
+        val present = data.items.values.any { it.storeId == store.id && it.productId == product.id && !it.done }
+        SuggestionRow(
+            data.categories[product.categoryId]?.icon.orEmpty(), product.name, quantity, badge,
+            if (present) "steht drauf" else TAP_HINT.takeIf { i == 0 }, best = i == 0,
+        ) { onAdd(if (quantity == null) product.name else "${quantity.removeSuffix("×")} ${product.name}") }
+    }
+}
+
+/** Ein Artikel zum Antippen. Ohne [icon] ist er neu und bekommt ein +. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SuggestionRow(
+    icon: String?, name: String, detail: String?, offer: OfferLabel?, hint: String?, best: Boolean, onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val frame = if (best) MaterialTheme.colorScheme.primary else Color.Transparent
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(shape).border(2.dp, frame, shape)
+            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (icon == null) Icon(Icons.Filled.Add, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+        else Text(icon, fontSize = 18.sp)
+        // Passen Menge und Schild nicht neben den Namen, rutschen sie darunter
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(name)
+            detail?.let { Hint(it) }
+            offer?.let { OfferBadge(it) }
+        }
+        hint?.let { Hint(it) }
     }
 }
 
