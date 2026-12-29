@@ -112,7 +112,10 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .offer-box .chip.toggle:not([aria-pressed="true"]) { background: var(--card); }
 .offer-box .offer-hint, .offer-box label { color: var(--on-offer-soft); }
 .offer-dates { display: flex; flex-wrap: wrap; gap: 12px; }
-.offer-dates label { flex: 0 1 200px; min-width: 0; }
+.offer-dates label { flex: 0 0 146px; min-width: 0; }
+/* Ohne eigenes Aussehen hält sich Safari am iPad nicht an die Breite, die Felder ragen ineinander und das Datum klebt oben */
+.offer-dates input[type="date"] { appearance: none; -webkit-appearance: none; display: flex; align-items: center; height: 44px; padding: 0 12px; }
+.offer-dates input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 .entry .offer-dates { margin-left: 136px; }
 fieldset .offer-dates { margin-top: 12px; }
 .offer-choice { display: flex; flex-wrap: wrap; gap: 8px; }

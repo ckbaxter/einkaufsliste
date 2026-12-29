@@ -246,6 +246,8 @@ def test_angebote(open_page):
     page.locator("#offer-to").fill("2027-01-09")
     expect(page.locator("#offer-hint")).to_have_text("Von Donnerstag, 7.1. bis Samstag, 9.1.")
     expect(page.locator("#message")).to_have_text("")
+    start, end = page.locator("#offer-from").bounding_box(), page.locator("#offer-to").bounding_box()
+    assert start["x"] + start["width"] < end["x"] and start["width"] <= 150, "die Felder ragen nicht ineinander"
     if folder := os.environ.get("WEB_SCREENSHOTS"):
         page.screenshot(path=f"{folder}/angebot-datum.png")
     page.get_by_role("button", name="Hinzufügen").click()
