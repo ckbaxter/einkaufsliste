@@ -381,6 +381,18 @@ def main():
     if "KEEP_SCREEN_ON" not in adb("shell", "dumpsys", "window", "windows"):
         sys.exit("✗ Der Bildschirm bleibt bei offener Liste nicht an")
 
+    print("Abgehakten Artikel wegwischen")
+    scroll_to("Butter wieder auf die Liste")
+    y = str(find("Butter wieder auf die Liste")["y"])
+    adb("shell", "input", "swipe", "450", y, "40", y, "300")
+    wait("Butter ist bei Rewe entfernt", lambda: "Butter" not in server_items(rewe))
+    gone("Butter wieder auf die Liste")
+    if not server_items(aldi)["Butter"]["done"]:
+        sys.exit("✗ Butter ist auch bei Aldi verändert")
+    for _ in range(3):  # wieder nach oben
+        adb("shell", "input", "swipe", "270", "450", "270", "850", "300")
+        time.sleep(1)
+
     print("Bearbeiten")
     long_press("Zwiebeln", exact=True)
     see("Artikel bearbeiten")

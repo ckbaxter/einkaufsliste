@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -29,8 +30,10 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -191,7 +194,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
                 if (recent.isNotEmpty()) {
                     item(key = "abgehakt") { Heading("Zuletzt abgehakt", Modifier.padding(top = 16.dp, bottom = 4.dp)) }
                     items(if (showAll) recent else recent.take(RECENT_LIMIT), key = { it.item.id }) { row ->
-                        DoneRow(row) {
+                        DoneRow(row, onRemove = { repo.change(Op.Remove(row.item.id, row.item.version)) }) {
                             // Ein abgelaufenes Angebot gehört zum vorigen Einkauf und ist hier nicht verpasst
                             val old = Op.Edit(row.item.id, row.item.version, row.item, offer = "")
                                 .takeIf { offerState(row.item.offer, today) == OfferState.PAST }
@@ -386,17 +389,40 @@ private fun OpenRow(data: Snapshot, row: Line, section: Category, today: LocalDa
     }
 }
 
+/** Nach links wischen entfernt den Eintrag sofort, ohne Rückfrage und ohne „Rückgängig“. */
 @Composable
-private fun DoneRow(row: Line, onReopen: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 8.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-) {
-    Text(row.category.icon, fontSize = 18.sp)
-    Column(Modifier.weight(1f)) {
-        Text(row.product.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        val time = shortTime(row.item.doneAt, System.currentTimeMillis())
-        Hint(listOfNotNull(row.item.quantity, time).joinToString(" · "))
+private fun DoneRow(row: Line, onRemove: () -> Unit, onReopen: () -> Unit) {
+    // Erst ab 40 % der Breite, damit beim Blättern nichts verloren geht
+    val swipe = rememberSwipeToDismissBoxState(positionalThreshold = { it * 0.4f })
+    // Lehnt der Server das Entfernen ab, kommt die Zeile wieder und darf dann nicht weggewischt bleiben
+    LaunchedEffect(Unit) { swipe.snapTo(SwipeToDismissBoxValue.Settled) }
+    SwipeToDismissBox(
+        swipe,
+        backgroundContent = {
+            if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                Box(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(end = 16.dp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.onErrorContainer) }
+            }
+        },
+        enableDismissFromStartToEnd = false,
+        onDismiss = { onRemove() },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).heightIn(min = 48.dp).padding(start = 8.dp)
+                // TalkBack kann nicht wischen und bekommt dafür eine eigene Aktion
+                .semantics { customActions = listOf(CustomAccessibilityAction("${row.product.name} entfernen") { onRemove(); true }) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(row.category.icon, fontSize = 18.sp)
+            Column(Modifier.weight(1f)) {
+                Text(row.product.name, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val time = shortTime(row.item.doneAt, System.currentTimeMillis())
+                Hint(listOfNotNull(row.item.quantity, time).joinToString(" · "))
+            }
+            IconButton(onReopen) { Icon(Icons.Filled.Add, "${row.product.name} wieder auf die Liste", tint = MaterialTheme.colorScheme.primary) }
+        }
     }
-    IconButton(onReopen) { Icon(Icons.Filled.Add, "${row.product.name} wieder auf die Liste", tint = MaterialTheme.colorScheme.primary) }
 }

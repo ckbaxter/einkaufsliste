@@ -193,6 +193,41 @@ def test_aendern_loeschen_zuruecknehmen(open_page):
     expect(row(page, "Hafermilch")).to_contain_text("ohne Zucker")
 
 
+def test_abgehakte_wegwischen(open_page):
+    page = open_page()
+    new_store(page, "Rewe")
+    for name in ("Milch", "Brot"):
+        type_item(page, name)
+        expect(row(page, name)).to_be_visible()
+    for item in api(page, "GET", "/sync?since=0")["items"]:
+        api(page, "POST", f"/items/{item['id']}/done", {"version": item["version"], "done": True})
+    chips = page.locator("#quick .chip")
+    expect(chips).to_have_count(2)
+
+    def swipe(name, distance):
+        box = page.get_by_role("button", name=f"+ {name}").bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x - distance, y, steps=8)
+        page.mouse.up()
+
+    # Zu kurz gewischt: nichts passiert, auch nicht das Eintragen
+    swipe("Milch", 30)
+    expect(chips).to_have_count(2)
+    expect(page.locator("#list .row")).to_have_count(0)
+
+    swipe("Milch", 120)
+    expect(chips).to_have_text(["+ Brot"])
+    expect(page.locator("#message")).to_have_text("Milch aus „Zuletzt abgehakt“ entfernt.")
+    expect(page.locator("#undo")).to_be_hidden()
+    expect(page.locator("#list .row")).to_have_count(0)
+
+    # Antippen setzt wie bisher wieder auf die Liste
+    page.get_by_role("button", name="+ Brot").click()
+    expect(row(page, "Brot")).to_be_visible()
+
+
 def test_angebote(open_page):
     page = open_page()
     page.clock.set_fixed_time("2026-12-25T12:00:00")

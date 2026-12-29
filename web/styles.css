@@ -103,6 +103,9 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .chips > span { flex: none; width: 124px; font-size: 14px; color: var(--muted); }
 .chips > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--soft); color: var(--on-soft); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+/* Senkrecht scrollt die Seite, waagerecht gehört der Finger dem Wischen */
+.chip.swipe { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.chip.removing { background: var(--error); color: var(--card); }
 .chip.toggle { border: 1.5px solid var(--border); background: transparent; color: var(--text); font-weight: 400; }
 .chip.toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .chip.toggle[aria-pressed="true"]::before { content: "✓ "; }
