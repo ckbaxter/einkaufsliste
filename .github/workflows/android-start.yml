@@ -46,8 +46,6 @@ jobs:
 
       - name: Gradle einrichten
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          gradle-version: "9.6.0"
 
       - name: Release-Variante mit Wegwerf-Schlüssel bauen
         env:
@@ -62,7 +60,7 @@ jobs:
           # Höher als jede echte Version, sonst verdeckt der Hinweis auf ein Update die App im Durchlauf
           # Eintrag für die Testversion, damit der Durchlauf das Fenster „Neu in Version …“ zu sehen bekommt
           sed -i '0,/^## \[Unreleased\]/s//&\n\n## [999.0.0] - 2026-01-02\n\n- **Testlauf:** Neuerung nur im Test/' android/CHANGELOG.md
-          gradle -p android testServerDebugUnitTest testSoloDebugUnitTest assembleServerRelease assembleSoloRelease --stacktrace -PappVersion=999.0.0 -PappVersionCode=9990000
+          android/gradlew -p android testServerDebugUnitTest testSoloDebugUnitTest assembleServerRelease assembleSoloRelease --stacktrace -PappVersion=999.0.0 -PappVersionCode=9990000
           cp "$(ls android/app/build/outputs/apk/server/release/*.apk | head -n 1)" test.apk
           cp "$(ls android/app/build/outputs/apk/solo/release/*.apk | head -n 1)" solo.apk
 

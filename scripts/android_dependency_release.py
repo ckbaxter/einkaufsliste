@@ -7,8 +7,11 @@ Verglichen wird android/ mit dem höchsten Tag android-vX.Y.Z. Sind in den Gradl
 Plugins und Bibliotheken anders, bekommt android/CHANGELOG.md einen Abschnitt mit der nächsten Patch-Version.
 Tests, Starttest, Commit, Tag und APK übernimmt der Workflow „Abhängigkeits-Release (Android)“.
 
+Der Gradle-Wrapper (gradlew, gradle/wrapper/) ist reines Build-Werkzeug: Eine neue Gradle-Version löst allein kein Release
+aus und hält auch keines auf.
+
 Übersprungen wird (mit Warnung), wenn sich in android/ auch etwas anderes geändert hat (z. B. compileSdk oder
-Quelltext) oder unter [Unreleased] schon etwas steht: Das wird von Hand mit "make android-release" veröffentlicht.
+Quelltext), Gradle nicht mehr von der offiziellen Adresse mit Prüfsumme kommt oder unter [Unreleased] schon etwas steht: Das wird von Hand mit "make android-release" veröffentlicht.
 
 Braucht die Git-Historie samt Tags (actions/checkout mit fetch-depth: 0).
 In GitHub Actions landet die neue Version in $GITHUB_OUTPUT (version=…).
@@ -23,6 +26,14 @@ from dependency_release import ROOT, Skip, add_entry, git, read
 TAG_PREFIX = "android-v"
 CHANGELOG = "android/CHANGELOG.md"
 GRADLE_FILES = ("android/build.gradle.kts", "android/app/build.gradle.kts")
+WRAPPER_PROPERTIES = "android/gradle/wrapper/gradle-wrapper.properties"
+WRAPPER_FILES = ("android/gradlew", "android/gradlew.bat", "android/gradle/wrapper/gradle-wrapper.jar",
+                 WRAPPER_PROPERTIES)
+# Ohne beide Zeilen wird nicht automatisch veröffentlicht, denn der Release-Lauf signiert mit dem echten Schlüssel
+WRAPPER_REQUIRED = (
+    r"^distributionUrl=https\\://services\.gradle\.org/distributions/gradle-[\d.]+-bin\.zip$",
+    r"^distributionSha256Sum=[0-9a-f]{64}$",
+)
 # id("plugin") version "1.2.3" und "gruppe:bibliothek:1.2.3"
 PLUGIN = re.compile(r'(id\("([\w.-]+)"\) version ")([\w.+-]+)(")')
 LIBRARY = re.compile(r'("[\w.-]+:([\w.-]+):)([\w.+-]+)(")')
@@ -56,7 +67,11 @@ def gradle_changes(path, old, new):
 
 def dependency_changes(tag):
     changed = set(git("diff", "--name-only", tag, "HEAD", "--", "android").splitlines()) - {CHANGELOG}
-    other = changed - set(GRADLE_FILES)
+    if WRAPPER_PROPERTIES in changed:
+        properties = read(WRAPPER_PROPERTIES)
+        if not all(re.search(line, properties, re.M) for line in WRAPPER_REQUIRED):
+            raise Skip(f"in {WRAPPER_PROPERTIES} fehlt die offizielle Adresse oder die Prüfsumme")
+    other = changed - set(GRADLE_FILES) - set(WRAPPER_FILES)
     if other:
         raise Skip(f"seit {tag} wurde auch geändert: {', '.join(sorted(other))}")
     changes = []

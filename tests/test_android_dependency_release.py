@@ -16,7 +16,10 @@ APP = ('android {\n    compileSdk = 37\n    versionName = "1.0"\n}\ndependencies
        '    implementation(platform("androidx.compose:compose-bom:2026.12.00"))\n'
        '    implementation("androidx.compose.ui:ui")\n'
        '    implementation("com.squareup.okhttp3:okhttp:5.5.1")\n}\n')
-PATHS = {"plugins": "android/build.gradle.kts", "app": "android/app/build.gradle.kts", "log": "android/CHANGELOG.md",
+WRAPPER = ("distributionSha256Sum=" + "a" * 64 + "\n"
+           "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.9.4-bin.zip\n")
+PATHS = {"wrapper": "android/gradle/wrapper/gradle-wrapper.properties",
+         "jar": "android/gradle/wrapper/gradle-wrapper.jar", "plugins": "android/build.gradle.kts", "app": "android/app/build.gradle.kts", "log": "android/CHANGELOG.md",
          "code": "android/app/src/main/Main.kt", "server": "app/requirements.txt"}
 
 
@@ -78,7 +81,22 @@ def test_server_aenderungen_zaehlen_nicht(repo):
     assert "Keine neuen Abhängigkeiten" in out and output == ""
 
 
+def test_gradle_allein_loest_kein_release_aus(repo):
+    commit(repo, wrapper=WRAPPER, jar="neu")
+    out, output, _ = run(repo)
+    assert "Keine neuen Abhängigkeiten" in out and output == ""
+
+
+def test_gradle_haelt_kein_release_auf(repo):
+    commit(repo, wrapper=WRAPPER, jar="neu", app=APP.replace("5.5.1", "5.6.0"))
+    _, output, log = run(repo)
+    assert output == "version=1.4.11\n"
+    assert "(okhttp 5.5.1 → 5.6.0)." in log
+
+
 @pytest.mark.parametrize("files, grund", [
+    ({"wrapper": WRAPPER.replace("services.gradle.org", "example.org")}, "offizielle Adresse"),
+    ({"wrapper": WRAPPER.split("\n", 1)[1]}, "Prüfsumme"),
     ({"app": APP.replace("5.5.1", "5.6.0").replace("compileSdk = 37", "compileSdk = 38")}, "mehr als Versionsnummern"),
     ({"app": APP.replace("5.5.1", "5.6.0"), "code": "y"}, "Main.kt"),
     ({"app": APP.replace("okhttp:5.5.1", "okhttp-neu:5.5.1")}, "mehr als Versionsnummern"),
