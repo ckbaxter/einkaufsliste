@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Beim Bearbeiten eines Artikels stehen Kategorien und Unterkategorien alphabetisch, „Sonstiges“ bleibt unten.
+
 ## [1.10.0] - 2026-12-29
 
 - Beim Eintippen stehen bekannte Artikel jetzt ganz oben, in einer Karte über der Liste, darunter Angebot und „Auch auf“. Ein Tipp auf den Artikel trägt ihn ein, auch einen neuen. Ein gewähltes Angebot steht gleich am Artikel.

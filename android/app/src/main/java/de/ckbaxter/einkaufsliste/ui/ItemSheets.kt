@@ -184,7 +184,7 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
 @Composable
 fun CategoryPicker(data: Snapshot, selected: Category, onSelect: (Category) -> Unit) {
     val main = data.mainCategory(selected)
-    val subs = data.categories.values.filter { it.parentId == main.id }.sortedBy { it.sortOrder }
+    val subs = alphabeticalSubs(data.categories.values, main.id)
 
     @Composable
     fun chip(category: Category, active: Boolean) =
@@ -192,7 +192,7 @@ fun CategoryPicker(data: Snapshot, selected: Category, onSelect: (Category) -> U
 
     Text("Kategorie", style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        walkOrder(data.categories.values, emptyList()).forEach { chip(it, it.id == main.id) }
+        alphabeticalMains(data.categories.values).forEach { chip(it, it.id == main.id) }
     }
     if (subs.isNotEmpty()) {
         Text("Genauer (optional)", style = MaterialTheme.typography.titleSmall)
