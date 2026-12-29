@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-29
+
 - Beim Bearbeiten eines Artikels stehen Kategorien und Unterkategorien alphabetisch, „Sonstiges“ bleibt unten.
 
 ## [1.10.0] - 2026-12-29
