@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-29
+
 - Einen Artikel unter „Zuletzt abgehakt“ nach links wischen, um ihn einzeln zu entfernen. Es gibt kein „Rückgängig“.
 
 ## [1.9.1] - 2026-12-29
