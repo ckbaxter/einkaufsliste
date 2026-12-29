@@ -32,7 +32,8 @@ updates:
     commit-message:
       prefix: "deps"
 
-  # Android-App (android/): Gradle-Plugins (build.gradle.kts) und Bibliotheken (app/build.gradle.kts).
+  # Android-App (android/): Gradle-Plugins (build.gradle.kts), Bibliotheken (app/build.gradle.kts) und Gradle selbst
+  # (gradle/wrapper/).
   # Die Pull Requests prüfen tests.yml und android-start.yml (Start der App im Emulator).
   - package-ecosystem: "gradle"
     directory: "/android"
