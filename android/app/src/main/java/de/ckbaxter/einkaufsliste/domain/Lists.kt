@@ -193,3 +193,29 @@ fun whiteTextOn(hex: String): Boolean {
     val lum = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5)
     return 1.05 / (lum + 0.05) >= 4.0
 }
+
+/** Läden alphabetisch, Groß- und Kleinschreibung zählt nicht: dm steht vor Edeka. */
+fun List<Store>.byName(): List<Store> = sortedWith(compareBy(Collator.getInstance(Locale.GERMAN)) { it.name })
+
+/**
+ * Verteilt Felder mit den Breiten [widths] auf Zeilen. Passt das nächste nicht mehr, rückt das erste spätere nach, das
+ * die Zeile noch füllt. Sonst bleibt die Reihenfolge. Ergebnis: je Zeile die Stellen in [widths].
+ */
+fun fillRows(widths: List<Int>, available: Int, gap: Int): List<List<Int>> {
+    val left = widths.indices.toMutableList()
+    val rows = mutableListOf<List<Int>>()
+    while (left.isNotEmpty()) {
+        val row = mutableListOf(left.removeAt(0)) // auch wenn es allein zu breit ist
+        var used = widths[row[0]]
+        val rest = left.iterator()
+        while (rest.hasNext()) {
+            val i = rest.next()
+            if (used + gap + widths[i] > available) continue
+            used += gap + widths[i]
+            row += i
+            rest.remove()
+        }
+        rows += row
+    }
+    return rows
+}
