@@ -234,6 +234,29 @@ def test_angebote(open_page):
     page.get_by_role("button", name="Rückgängig").click()
     expect(badge("Brot")).to_have_text("% ab Mo")
 
+    # Mit Datum: ohne „Bis“ wird nichts gespeichert, ohne „Von“ gilt es ab sofort
+    page.locator("#name").fill("Kaffee")
+    entry.get_by_role("button", name="Datum").click()
+    page.get_by_role("button", name="Hinzufügen").click()
+    expect(page.locator("#message")).to_contain_text("letzten Tag")
+    page.locator("#offer-from").fill("2027-01-09")
+    page.locator("#offer-to").fill("2027-01-07")
+    expect(page.locator("#offer-hint")).to_contain_text("„Von“ liegt nach „Bis“.")
+    page.locator("#offer-from").fill("2027-01-07")
+    page.locator("#offer-to").fill("2027-01-09")
+    expect(page.locator("#offer-hint")).to_have_text("Von Donnerstag, 7.1. bis Samstag, 9.1.")
+    if folder := os.environ.get("WEB_SCREENSHOTS"):
+        page.screenshot(path=f"{folder}/angebot-datum.png")
+    page.get_by_role("button", name="Hinzufügen").click()
+    expect(badge("Kaffee")).to_have_text("% ab 7.1.")
+    expect(page.locator("#offer-dates")).to_be_hidden()
+    page.get_by_role("button", name="Kaffee ändern").click()
+    expect(dialog.get_by_label("Bis")).to_have_value("2027-01-09")
+    dialog.get_by_label("Von").fill("")
+    dialog.get_by_role("button", name="Speichern").click()
+    expect(badge("Kaffee")).to_have_text("% bis 9.1.")
+    assert "2026-12-25/2027-01-09" in [i["offer"] for i in api(page, "GET", "/sync?since=0")["items"]]
+
     # In der Woche darauf, ohne dass jemand etwas ändert
     page.clock.set_fixed_time("2026-12-28T08:00:00")
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")

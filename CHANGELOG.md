@@ -4,6 +4,9 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+- Angebote können auch einen eigenen Zeitraum mit erstem und letztem Tag haben. Die nächste App-Version braucht dafür diese Server-Version, bitte zuerst den Server aktualisieren.
+- Weboberfläche: Die Angebotszeile ist hervorgehoben und hat neu „Datum“ mit „Von“ und „Bis“. Das Schild nennt nahe Tage mit Wochentag („% bis Sa“), spätere mit Datum („% ab 7.1.“).
+
 ## [0.4.2] - 2026-12-29
 
 - Technische Komponenten im Hintergrund wurden aktualisiert (fastapi 0.168.3 → 0.168.4).

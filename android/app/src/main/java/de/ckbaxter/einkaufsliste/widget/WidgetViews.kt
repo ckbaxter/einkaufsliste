@@ -21,7 +21,7 @@ import de.ckbaxter.einkaufsliste.domain.Line
 import de.ckbaxter.einkaufsliste.domain.OfferState
 import de.ckbaxter.einkaufsliste.domain.Store
 import de.ckbaxter.einkaufsliste.domain.blend
-import de.ckbaxter.einkaufsliste.domain.offerState
+import de.ckbaxter.einkaufsliste.domain.offerLabel
 import de.ckbaxter.einkaufsliste.domain.openCount
 import de.ckbaxter.einkaufsliste.domain.widgetRows
 import de.ckbaxter.einkaufsliste.domain.widgetStatus
@@ -151,19 +151,19 @@ class WidgetViews(private val context: Context, private val widgetId: Int, priva
     }
 
     private fun row(section: Category, line: Line, today: LocalDate) = RemoteViews(context.packageName, R.layout.widget_row).apply {
-        val offer = offerState(line.item.offer, today)
+        val offer = offerLabel(line.item.offer, today)
         back(R.id.row, Tone(blend(section.color, CARD.light, 0.18f), blend(section.color, CARD.dark, 0.26f)))
         icon(R.id.box, MUTED)
         text(R.id.name, line.product.name, TEXT)
         optional(R.id.quantity, line.item.quantity, MUTED)
         val sub = line.category.takeIf { it.parentId != null }?.let { "${it.icon} ${it.name}" }
         optional(R.id.sub, listOfNotNull(sub, line.item.note).joinToString(" · ").ifEmpty { null }, MUTED)
-        optional(R.id.offer, offer?.badge, when (offer) {
+        optional(R.id.offer, offer?.badge, when (offer?.state) {
             OfferState.NEXT -> MUTED
             OfferState.PAST -> ON_PAST_OFFER
             else -> ON_OFFER
         })
-        back(R.id.offer, when (offer) {
+        back(R.id.offer, when (offer?.state) {
             OfferState.NEXT -> NEXT_OFFER
             OfferState.PAST -> PAST_OFFER
             else -> OFFER

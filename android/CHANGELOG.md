@@ -4,6 +4,10 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Angebot beim Eintippen: eigenes, farbig hervorgehobenes Feld, ein Tipp auf den Zeitraum genügt.
+- Neu: Angebote mit Datum. „Datum“ öffnet einen Kalender für „Von“ und „Bis“, ohne „Von“ gilt das Angebot ab sofort. In der Liste steht zum Beispiel „% ab 7.1.“ oder „% bis Sa“. App mit Server: Bitte zuerst den Server aktualisieren.
+- „Auch auf“ bricht um, wenn nicht alle Läden in eine Zeile passen.
+
 ## [1.8.3] - 2026-12-29
 
 - Technische Komponenten im Hintergrund wurden aktualisiert (core-ktx 1.16.0 → 1.20.0).

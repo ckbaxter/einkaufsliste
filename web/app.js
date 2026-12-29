@@ -5,8 +5,9 @@
 // Ausgabe: Texte kommen ausschließlich über textContent in die Seite, nie als HTML.
 
 import {
-  alsoOn, categoryOf, categoryTree, emptySnapshot, markParts, matchProducts, merge, nameKey, OFFER_BADGES, offerChoices, offerHint, offerState,
-  openCount, openItem, parseEntry, productByName, recentlyDone, searchItems, sections, storeList, suggestCategory, weekStart, whiteTextOn,
+  alsoOn, categoryOf, categoryTree, dayKey, emptySnapshot, markParts, matchProducts, merge, nameKey, offerBadge, offerChoices,
+  offerFromDates, offerHint, offerSpan, openCount, openItem, parseEntry, productByName, recentlyDone, searchItems, sections,
+  storeList, suggestCategory, whiteTextOn,
 } from "./logic.js";
 
 const POLL_MS = 60_000; // falls eine Verbindung unbemerkt abreißt, z. B. beim VPN
@@ -21,10 +22,9 @@ const $ = (id) => document.getElementById(id);
 let snap = emptySnapshot();
 let storeId = load("store");
 let also = new Set();
-let offer = ""; // gilt nur für den nächsten Artikel in diesem Laden
 let categoryChosen = false;
 let searchMode = "all"; // all, name, note
-let shownWeek = null; // Woche der Anzeige: am Montag wird aus „bis So“ „vorbei“
+let shownDay = null; // Tag der Anzeige: Am nächsten wird aus „bis So“ vielleicht „vorbei“
 let connection = "connecting"; // connecting, online, offline
 let synced = null; // { at: Uhrzeit des Servers, seen: performance.now() }
 let undo = null;
@@ -159,22 +159,22 @@ function disconnect() {
   events = null;
 }
 
-/** Hat eine neue Woche begonnen, stimmen Schilder und Auswahl der Angebote nicht mehr. */
-function checkWeek() {
-  if (shownWeek && shownWeek !== weekStart() && !$("app").hidden) {
-    offer = "";
+/** Hat ein neuer Tag begonnen, stimmen Schilder und Auswahl der Angebote nicht mehr. */
+function checkDay() {
+  if (shownDay && shownDay !== dayKey() && !$("app").hidden) {
+    entryOffer.set("");
     render();
   }
 }
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return disconnect();
-  checkWeek();
+  checkDay();
   connect();
 });
 window.addEventListener("online", connect);
 setInterval(() => {
-  checkWeek();
+  checkDay();
   if (!document.hidden && !$("app").hidden) sync().catch(() => {});
   renderState();
 }, POLL_MS);
@@ -237,7 +237,7 @@ async function start() {
 const currentStore = () => snap.stores.get(storeId);
 
 function render() {
-  shownWeek = weekStart();
+  shownDay = dayKey();
   const stores = storeList(snap);
   if (!currentStore()) storeId = stores[0]?.id ?? null;
   const store = currentStore();
@@ -284,27 +284,56 @@ function selectStore(id) {
   storeId = id;
   save("store", id);
   also.clear();
-  offer = "";
+  entryOffer.set("");
   say("");
   $("search").value = "";
   render();
 }
 
 /** Schild hinter dem Namen, z. B. „% bis So“. */
-function offerBadge(value) {
-  const state = offerState(value);
-  if (!state) return [];
-  const [text, spoken] = OFFER_BADGES[state];
-  return [el("span", { className: "badge", data: { offer: state }, role: "img", ariaLabel: spoken }, text)];
+function badge(value) {
+  const label = offerBadge(value);
+  return label ? [el("span", { className: "badge", data: { offer: label.state }, role: "img", ariaLabel: label.spoken }, label.text)] : [];
 }
 
-function renderOffer(container, hint, value, onPick) {
-  fill(container, offerChoices().map(([v, label]) => el("button", {
-    type: "button", className: `chip toggle${v ? " offer" : ""}`, ariaPressed: String(v === value), data: { key: `offer-${label}` },
-    onclick: () => onPick(v),
-  }, label)));
-  hint.textContent = offerHint(value);
+/** Auswahl eines Angebots. „Datum“ zeigt darunter zwei Felder, erst mit einem gültigen „Bis“ entsteht daraus ein Wert. */
+function offerPicker(id) {
+  const [chips, dates, from, to, hint] = ["", "-dates", "-from", "-to", "-hint"].map((part) => $(id + part));
+  let value = "", dating = false, error = "";
+
+  function render() {
+    const chip = (label, on, onclick, plain) => el("button", {
+      type: "button", className: `chip toggle${plain ? "" : " offer"}`, ariaPressed: String(on), data: { key: `offer-${label}` }, onclick,
+    }, label);
+    fill(chips, [...offerChoices().map(([v, label]) => chip(label, !dating && v === value, () => set(v), !v)),
+      chip("Datum", dating, () => { if (!dating) set("", true); })]);
+    dates.hidden = !dating;
+    hint.textContent = error || offerHint(value);
+  }
+
+  function set(next, open = false) {
+    const span = offerSpan(next);
+    value = next;
+    dating = open || !!span?.custom;
+    from.value = dating && span ? span.from : "";
+    to.value = dating && span ? span.to : "";
+    error = dating && !span ? offerFromDates("", "").error : "";
+    render();
+  }
+
+  for (const input of [from, to]) {
+    input.addEventListener("input", () => {
+      const result = offerFromDates(from.value, to.value);
+      value = result.offer ?? "";
+      error = result.error ?? "";
+      render();
+    });
+  }
+  return { set, render, get value() { return value; }, get error() { return error; } };
 }
+
+const entryOffer = offerPicker("offer"); // gilt nur für den nächsten Artikel in diesem Laden
+const itemOffer = offerPicker("item-offer");
 
 function renderList(store) {
   const groups = sections(snap, store);
@@ -314,7 +343,7 @@ function renderList(store) {
       const others = alsoOn(snap, item);
       const details = [item.quantity, own.parentId && `${own.icon} ${own.name}`, item.note, others.length && `auch auf ${others.join(", ")}`];
       return el("div", { className: "row" },
-        el("div", { className: "text" }, el("span", {}, el("span", {}, product.name), ...offerBadge(item.offer)), el("small", {}, details.filter(Boolean).join(" · "))),
+        el("div", { className: "text" }, el("span", {}, el("span", {}, product.name), ...badge(item.offer)), el("small", {}, details.filter(Boolean).join(" · "))),
         el("button", { type: "button", className: "round", ariaLabel: `${product.name} ändern`, data: { key: `edit-${item.id}` },
           onclick: () => editItem(item.id) }, icon(PENCIL)),
         el("button", { type: "button", className: "round", ariaLabel: `${product.name} von der Liste nehmen`, data: { key: `remove-${item.id}` },
@@ -345,7 +374,7 @@ function renderSearch() {
     el("h2", {}, storeTile(store), store.name),
     ...rows.map((hit) => el("button", { type: "button", className: "row hit", data: { key: `hit-${hit.item.id}` }, onclick: () => openHit(hit) },
       el("span", { className: "text" },
-        el("span", {}, el("span", {}, ...marked(hit.product.name)), ...(hit.item.done ? [] : offerBadge(hit.item.offer))),
+        el("span", {}, el("span", {}, ...marked(hit.product.name)), ...(hit.item.done ? [] : badge(hit.item.offer))),
         el("small", {}, ...[!hit.item.done && hit.item.quantity && [hit.item.quantity], hit.item.note && ["Notiz: ", ...marked(hit.item.note)]]
           .filter(Boolean).flatMap((part, i) => (i ? [" · ", ...part] : part)))),
       ...(hit.item.done ? [el("span", { className: "done" }, "abgehakt")] : []))),
@@ -408,10 +437,7 @@ function renderEntry() {
     $("category-label").textContent = "Kategorie";
   }
 
-  renderOffer($("offer"), $("offer-hint"), offer, (value) => {
-    offer = value;
-    renderEntry();
-  });
+  entryOffer.render();
 
   const others = storeList(snap).filter((s) => s.id !== storeId);
   $("also-row").hidden = !others.length;
@@ -472,8 +498,12 @@ async function add(chosen = null) {
     say("Die Menge darf höchstens 20 Zeichen haben.", { error: true });
     return;
   }
+  if (entryOffer.error) {
+    say(entryOffer.error, { error: true });
+    return;
+  }
   busy = true;
-  const wanted = offer;
+  const wanted = entryOffer.value;
   const home = storeId; // das Angebot gilt nur hier, nicht für „Auch auf“
   let here = false;
   const added = [], present = [];
@@ -494,7 +524,7 @@ async function add(chosen = null) {
     }
     if ($("quantity").value === field) $("quantity").value = "";
     also.clear();
-    offer = "";
+    entryOffer.set("");
     const kept = [quantity && "Menge", wanted && here && "Angebot"].filter(Boolean).join(" und ");
     say([added.length && `${entry.name} eingetragen: ${added.join(", ")}.`,
       present.length && `${entry.name} steht schon auf: ${present.join(", ")}.${kept ? ` ${kept} übernommen.` : ""}`].filter(Boolean).join(" "));
@@ -581,13 +611,6 @@ function onSave(dialog, action) {
 }
 document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
 
-let itemOffer = "";
-
-function pickItemOffer(value) {
-  itemOffer = value;
-  renderOffer($("item-offer"), $("item-offer-hint"), value, pickItemOffer);
-}
-
 let editing = null; // Stand beim Öffnen: gesendet wird nur, was sich geändert hat
 
 function editItem(id) {
@@ -596,7 +619,7 @@ function editItem(id) {
   const product = snap.products.get(item.productId);
   editing = { id, name: product.name, quantity: item.quantity ?? "", note: item.note ?? "", offer: item.offer ?? "",
     categoryId: categoryOf(snap, product).id };
-  pickItemOffer(editing.offer);
+  itemOffer.set(editing.offer);
   renderCategoryOptions($("item-category"));
   $("item-name").value = editing.name;
   $("item-quantity").value = editing.quantity;
@@ -606,9 +629,10 @@ function editItem(id) {
 }
 
 onSave($("item-dialog"), async () => {
-  const now = { name: $("item-name").value.trim(), quantity: $("item-quantity").value.trim(), note: $("item-note").value.trim(), offer: itemOffer,
+  const now = { name: $("item-name").value.trim(), quantity: $("item-quantity").value.trim(), note: $("item-note").value.trim(), offer: itemOffer.value,
     categoryId: $("item-category").value };
   if (!nameKey(now.name)) throw new Error("Der Artikel braucht einen Namen.");
+  if (itemOffer.error) throw new Error(itemOffer.error);
   const changes = Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== editing[k]));
   const item = snap.items.get(editing.id);
   if (!item) throw new Error("Der Artikel steht nicht mehr auf der Liste.");

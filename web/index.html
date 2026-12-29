@@ -56,8 +56,14 @@
         <label class="medium"><span id="category-label">Kategorie</span><select id="category"></select></label>
         <button class="primary">Hinzufügen</button>
       </div>
-      <div class="chips"><span id="offer-label">Angebot</span><div id="offer" role="group" aria-labelledby="offer-label"></div></div>
-      <p id="offer-hint" class="offer-hint"></p>
+      <div class="offer-box">
+        <div class="chips"><span id="offer-label">% Angebot</span><div id="offer" role="group" aria-labelledby="offer-label"></div></div>
+        <div id="offer-dates" class="offer-dates" hidden>
+          <label>Von, leer heißt ab sofort<input id="offer-from" type="date"></label>
+          <label>Bis<input id="offer-to" type="date"></label>
+        </div>
+        <p id="offer-hint" class="offer-hint"></p>
+      </div>
       <div class="chips" id="also-row"><span>Auch auf</span><div id="also"></div></div>
       <div class="chips" id="quick-row"><span id="quick-label"></span><div id="quick"></div></div>
       <div class="message"><span id="message" role="status"></span><button id="undo" class="plain accent" type="button" hidden>Rückgängig</button></div>
@@ -76,6 +82,10 @@
     <label>Notiz<input id="item-note" maxlength="200" autocomplete="off"></label>
     <fieldset><legend>Angebot, gilt nur in diesem Laden</legend>
       <div id="item-offer" class="offer-choice"></div>
+      <div id="item-offer-dates" class="offer-dates" hidden>
+        <label>Von, leer heißt ab sofort<input id="item-offer-from" type="date"></label>
+        <label>Bis<input id="item-offer-to" type="date"></label>
+      </div>
       <p id="item-offer-hint" class="offer-hint"></p>
     </fieldset>
     <label>Kategorie, gilt in allen Läden<select id="item-category"></select></label>

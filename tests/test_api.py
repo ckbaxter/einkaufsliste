@@ -242,6 +242,8 @@ def test_angebot_gehoert_zum_eintrag(api):
     assert item["offer"] == "2026-12-21" and api.add(aldi, "Butter")["offer"] is None
     assert api.add(rewe, "Butter")["offer"] == "2026-12-21", "ohne Angabe bleibt es"
     assert api.add(rewe, "Butter", offer="open")["offer"] == "open"
+    for span in ("2027-01-07/2027-01-09", "2027-01-07/2027-01-07"):
+        assert api.add(rewe, "Butter", offer=span)["offer"] == span
     current = next(i for i in api.sync()["items"] if i["id"] == item["id"])
     for empty in ("", None):
         api("PATCH", f"/items/{item['id']}", {"version": current["version"], "offer": "2026-12-28"})
@@ -258,7 +260,9 @@ def test_angebot_gilt_nicht_fuer_den_naechsten_einkauf(api):
     assert api.add(rewe, "Butter")["offer"] is None
 
 
-@pytest.mark.parametrize("offer", ["2026-12-22", "2026-02-30", "20261221", "2026-W52-1", "immer", 5])
+@pytest.mark.parametrize("offer", ["2026-12-22", "2026-02-30", "20261221", "2026-W52-1", "immer", 5,
+                                   "2027-01-09/2027-01-07", "2027-01-07/", "/2027-01-09", "2027-01-07/2027-02-30",
+                                   "2027-01-07/open", "2027-01-07/2027-01-08/2027-01-09"])
 def test_ungueltiges_angebot(api, offer):
     rewe = api.store()
     api("POST", "/items", {"storeId": rewe["id"], "name": "Butter", "offer": offer}, 422)

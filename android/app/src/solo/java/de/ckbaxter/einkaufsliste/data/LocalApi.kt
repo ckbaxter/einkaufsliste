@@ -60,16 +60,23 @@ private class Fields(private val body: JsonObject) {
     fun color(): String? = text("color", 7)?.also { if (!COLOR.matches(it)) throw wrong() }
     fun id(key: String): String? = if (body[key] is JsonNull) null else text(key, 64)
 
-    /** „open“, der Montag der Angebotswoche oder leer (kein Angebot). */
-    fun offer(): String? = optional("offer", 10)?.also {
-        if (it.isNotEmpty() && it != "open") {
-            val day = try {
-                LocalDate.parse(it)
-            } catch (_: DateTimeParseException) {
-                null
-            }
-            if (day?.dayOfWeek != DayOfWeek.MONDAY) throw wrong()
+    /** „open“, der Montag der Angebotswoche, ein Zeitraum „von/bis“ oder leer (kein Angebot). */
+    fun offer(): String? = optional("offer", 21)?.also {
+        if (it.isEmpty() || it == "open") return@also
+        val days = it.split("/").map(::day)
+        val from = days.first()
+        val valid = when (days.size) {
+            1 -> from.dayOfWeek == DayOfWeek.MONDAY
+            2 -> from <= days[1]
+            else -> false
         }
+        if (!valid) throw wrong()
+    }
+
+    private fun day(text: String): LocalDate = try {
+        LocalDate.parse(text)
+    } catch (_: DateTimeParseException) {
+        throw wrong()
     }
 
     fun ids(key: String): List<String>? = body[key]?.let { list ->
