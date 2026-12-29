@@ -4,6 +4,10 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-29
+
+- Technische Komponenten im Hintergrund wurden aktualisiert (core-ktx 1.16.0 → 1.20.0).
+
 ## [1.8.2] - 2026-12-28
 
 - Einstellungen → Updates: „Zuletzt geprüft“ steht jetzt immer da, auch neben dem Ergebnis der Suche. Nach einer fehlgeschlagenen Suche ist es der Zeitpunkt der letzten erfolgreichen.
