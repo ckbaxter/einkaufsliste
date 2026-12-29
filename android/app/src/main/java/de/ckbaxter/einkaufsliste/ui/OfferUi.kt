@@ -48,7 +48,7 @@ fun OfferBox(offer: String?, today: LocalDate, onOffer: (String?) -> Unit) {
     var dating by rememberSaveable { mutableStateOf(false) }
     val (back, front) = offerBoxColors()
     Surface(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 6.dp, bottom = 4.dp),
         shape = RoundedCornerShape(16.dp), color = back, contentColor = front, border = BorderStroke(1.5.dp, offerColors().first),
     ) {
         // Die Schaltflächen reservieren oben und unten schon je 4 dp zum Antippen

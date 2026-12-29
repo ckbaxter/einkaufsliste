@@ -4,6 +4,9 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Beim Eintippen stehen bekannte Artikel jetzt ganz oben, in einer Karte über der Liste, darunter Angebot und „Auch auf“. Ein Tipp auf den Artikel trägt ihn ein, auch einen neuen. Ein gewähltes Angebot steht gleich am Artikel.
+- Ein Tipp neben die Karte oder „Zurück“ schließt sie, das Feld antippen öffnet sie wieder. Abgehakt wird dabei nichts.
+
 ## [1.9.2] - 2026-12-29
 
 - Einen Artikel unter „Zuletzt abgehakt“ nach links wischen, um ihn einzeln zu entfernen. Es gibt kein „Rückgängig“.

@@ -409,7 +409,7 @@ def main():
     tap("Diese Woche", exact=True)
     see("gilt bis So")
     shot("06-angebot-eintippen")
-    key(66)
+    tap("antippen = eintragen")  # ein neuer Artikel lässt sich in der Karte antippen
     wait("Das Angebot kommt am Server an",
          lambda: server_items(rewe).get("Honey", {}).get("offer") in offer_weeks(monday))
     hide_keyboard()
@@ -431,6 +431,20 @@ def main():
     tap("Kein Angebot", exact=True)
     tap("Speichern", exact=True)
     wait("Das Angebot ist am Server entfernt", lambda: server_items(rewe)["Paprika rot"]["offer"] is None)
+
+    print("Karte beim Eintippen schließen und wieder öffnen")
+    tap("Artikel eintippen")
+    type_text("Butter")
+    see("antippen = eintragen")
+    shot("06-karte")
+    hide_keyboard()
+    key(4)
+    gone("% Angebot")
+    see("Butter")
+    tap("Butter")  # das Eingabefeld
+    see("% Angebot")
+    adb("shell", "input", "keyevent", "123", *["67"] * 10)
+    gone("% Angebot")
 
     print("Angebot mit Datum")
     tap("Artikel eintippen")
