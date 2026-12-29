@@ -69,6 +69,7 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
     var category by remember { mutableStateOf(row.category) }
     var storeId by remember { mutableStateOf(item.storeId) }
     var offer by remember { mutableStateOf(item.offer) }
+    var dating by remember { mutableStateOf(false) }
     val today = rememberToday()
     val focus = LocalFocusManager.current
 
@@ -149,7 +150,10 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(offer == null, { offer = null }, { Text("Kein Angebot") })
             offerChoices(today).forEach { (value, label) -> FilterChip(offer == value, { offer = value }, { Text(label) }) }
+            val span = offerSpan(offer)?.takeIf { isCustomOffer(offer) }
+            FilterChip(span != null, { dating = true }, { Text(span?.let { "Datum: ${offerDates(it, today)}" } ?: "Datum") })
         }
+        if (dating) OfferDates(offer.takeIf(::isCustomOffer), today, { dating = false }) { offer = it }
         offerHint(offer, today)?.let { Hint(it) }
         if (data.stores.size > 1) {
             Text("Laden", style = MaterialTheme.typography.titleSmall)

@@ -16,16 +16,23 @@ def _no_control_characters(value: str) -> str:
     return value
 
 
-def _offer(value: str) -> str:
-    """„open“, der Montag der Angebotswoche oder leer (kein Angebot)."""
-    if value in ("", "open"):
-        return value
+def _day(value: str) -> dt.date | None:
     try:
         day = dt.date.fromisoformat(value)
     except ValueError:
-        day = None
-    if day is None or day.isoformat() != value or day.weekday() != 0:
-        raise ValueError("Ein Angebot ist „open“ oder der Montag einer Woche")
+        return None
+    return day if day.isoformat() == value else None
+
+
+def _offer(value: str) -> str:
+    """„open“, der Montag der Angebotswoche, ein Zeitraum „von/bis“ oder leer (kein Angebot)."""
+    if value in ("", "open"):
+        return value
+    days = [_day(part) for part in value.split("/")]
+    week = len(days) == 1 and days[0] and days[0].weekday() == 0
+    span = len(days) == 2 and all(days) and days[0] <= days[1]
+    if not (week or span):
+        raise ValueError("Ein Angebot ist „open“, der Montag einer Woche oder ein Zeitraum „von/bis“")
     return value
 
 
@@ -38,7 +45,7 @@ Name40 = _text(40)
 Name80 = _text(80)
 Quantity = _text(20, min_length=0)
 Note = _text(200, min_length=0)
-Offer = Annotated[str, StringConstraints(max_length=10), AfterValidator(_offer)]
+Offer = Annotated[str, StringConstraints(max_length=21), AfterValidator(_offer)]
 Icon = _text(16)
 Color = Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")]
 Code6 = Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]

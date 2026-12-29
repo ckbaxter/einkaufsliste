@@ -64,30 +64,51 @@ export function parseEntry(text) {
 }
 
 // ---------- Angebote ----------
-// Gespeichert wird „open“ oder der Montag der Angebotswoche. Was heute gilt, rechnet jedes Gerät selbst aus, genau wie
-// die Android-App (domain/Offers.kt).
+// Gespeichert wird „open“, der Montag der Angebotswoche oder ein Zeitraum „von/bis“. Was heute gilt, rechnet jedes Gerät
+// selbst aus, genau wie die Android-App (domain/Offers.kt).
 
 export const OFFER_OPEN = "open";
+const DAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+/** Tag als JJJJ-MM-TT in der Zeitzone des Geräts. So lassen sich Tage als Text vergleichen. */
+export const dayKey = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+const plusDays = (d, days) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+const dateOf = (key) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); };
+const short = (key) => { const d = dateOf(key); return `${d.getDate()}.${d.getMonth() + 1}.`; };
+const weekday = (key) => DAYS[dateOf(key).getDay()];
 
 /** Montag dieser Woche als JJJJ-MM-TT, mit weeks = 1 der nächsten. */
-export function weekStart(today = new Date(), weeks = 0) {
-  const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) + 7 * weeks);
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+export const weekStart = (today = new Date(), weeks = 0) => dayKey(plusDays(today, 7 * weeks - ((today.getDay() + 6) % 7)));
+
+/** Erster und letzter Tag. Null ohne Ende, ohne Angebot und bei Unbekanntem. */
+export function offerSpan(offer) {
+  const days = /^\d{4}-\d\d-\d\d(\/\d{4}-\d\d-\d\d)?$/.test(offer ?? "") ? offer.split("/") : null;
+  return days && { from: days[0], to: days[1] ?? dayKey(plusDays(dateOf(days[0]), 6)), custom: days.length === 2 };
 }
 
 /** open, now, next, past oder null (kein Angebot). */
 export function offerState(offer, today = new Date()) {
-  if (!offer) return null;
   if (offer === OFFER_OPEN) return "open";
-  const week = weekStart(today);
-  return offer === week ? "now" : offer > week ? "next" : "past";
+  const span = offerSpan(offer);
+  if (!span) return null;
+  const now = dayKey(today);
+  return span.to < now ? "past" : span.from > now ? "next" : "now";
 }
 
-/** Text im Schild und was Vorleseprogramme dazu sagen. */
-export const OFFER_BADGES = {
-  open: ["%", "im Angebot"], now: ["% bis So", "im Angebot bis Sonntag"], next: ["% ab Mo", "Angebot ab Montag"],
-  past: ["% vorbei", "Angebot abgelaufen"],
-};
+/** Text im Schild und was Vorleseprogramme dazu sagen: nahe Tage mit Wochentag, spätere mit Datum. */
+export function offerBadge(offer, today = new Date()) {
+  const state = offerState(offer, today);
+  if (!state) return null;
+  if (state === "open") return { state, text: "%", spoken: "im Angebot" };
+  if (state === "past") return { state, text: "% vorbei", spoken: "Angebot abgelaufen" };
+  const { from, to } = offerSpan(offer);
+  const [day, days, word, spoken] = state === "next" ? [from, 7, "ab", "Angebot ab"] : [to, 6, "bis", "im Angebot bis"];
+  const near = day <= dayKey(plusDays(today, days));
+  const date = dateOf(day);
+  return { state, text: `% ${word} ${near ? weekday(day).slice(0, 2) : short(day)}`,
+    spoken: `${spoken} ${near ? weekday(day) : `${date.getDate()}. ${MONTHS[date.getMonth()]}`}` };
+}
 
 export const offerChoices = (today = new Date()) => [["", "Kein Angebot"], [weekStart(today), "Diese Woche"],
   [weekStart(today, 1), "Nächste Woche"], [OFFER_OPEN, "Ohne Ende"]];
@@ -97,11 +118,20 @@ export function offerHint(offer, today = new Date()) {
   const state = offerState(offer, today);
   if (!state) return "";
   if (state === "open") return "Das % bleibt, bis der Artikel abgehakt wird.";
-  const [y, m, d] = offer.split("-").map(Number);
-  const day = (plus) => { const x = new Date(y, m - 1, d + plus); return `${x.getDate()}.${x.getMonth() + 1}.`; };
-  if (state === "past") return `Das Angebot galt bis Sonntag, ${day(6)}`;
-  if (state === "next") return `Von Montag, ${day(0)} bis Sonntag, ${day(6)}`;
-  return `Bis Sonntag, ${day(6)} Nicht gekauft? Dann steht ab Montag „% vorbei“ dran.`;
+  const { from, to } = offerSpan(offer);
+  const day = (key) => `${weekday(key)}, ${short(key)}`;
+  if (state === "past") return `Das Angebot galt bis ${day(to)}`;
+  if (state === "next") return from === to ? `Nur am ${day(to)}` : `Von ${day(from)} bis ${day(to)}`;
+  return `Bis ${day(to)} Nicht gekauft? Dann steht danach „% vorbei“ dran.`;
+}
+
+/** Eingegebene Tage zum Zeitraum: { offer } oder { error }. Ohne „Von“ gilt das Angebot ab sofort. */
+export function offerFromDates(from, to, today = new Date()) {
+  const now = dayKey(today);
+  if (!to) return { error: "Bitte unter „Bis“ den letzten Tag des Angebots wählen." };
+  if (to < now) return { error: "Der Tag unter „Bis“ ist schon vorbei." };
+  if (from > to) return { error: "„Von“ liegt nach „Bis“." };
+  return { offer: `${from || now}/${to}` };
 }
 
 // ---------- Kopie des Server-Stands ----------

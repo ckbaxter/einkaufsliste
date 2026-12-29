@@ -46,6 +46,7 @@ import androidx.compose.ui.zIndex
 import de.ckbaxter.einkaufsliste.Variant
 import de.ckbaxter.einkaufsliste.data.ApiException
 import de.ckbaxter.einkaufsliste.domain.Connection
+import de.ckbaxter.einkaufsliste.domain.OfferLabel
 import de.ckbaxter.einkaufsliste.domain.OfferState
 import de.ckbaxter.einkaufsliste.domain.Store
 import de.ckbaxter.einkaufsliste.domain.freshness
@@ -80,16 +81,10 @@ fun rememberToday(): LocalDate {
 fun offerColors(): Pair<Color, Color> =
     if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFFFFB77A) to Color(0xFF3B1D00) else Color(0xFF9A4A00) to Color.White
 
-/** Farben der Auswahl „% Angebot“ beim Eintippen, passend zum Schild. */
-@Composable
-fun offerChipColors(): SelectableChipColors {
-    val (back, front) = offerColors()
-    return FilterChipDefaults.filterChipColors(selectedContainerColor = back, selectedLabelColor = front, selectedLeadingIconColor = front)
-}
-
 /** Schild hinter dem Namen, z. B. „% bis So“. Höchstens 20 dp hoch, damit die Zeile gleich hoch bleibt. */
 @Composable
-fun OfferBadge(state: OfferState, modifier: Modifier = Modifier) {
+fun OfferBadge(label: OfferLabel, modifier: Modifier = Modifier) {
+    val state = label.state
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
     val (back, front) = when (state) {
@@ -98,7 +93,7 @@ fun OfferBadge(state: OfferState, modifier: Modifier = Modifier) {
         OfferState.PAST -> if (dark) Color(0xFF4A524C) to Color(0xFFEEF1EC) else Color(0xFF5F6561) to Color.White
     }
     BadgeText(
-        state.badge, back, front,
+        label.badge, back, front,
         modifier.border(1.5.dp, if (state == OfferState.NEXT) front else Color.Transparent, BadgeShape),
         if (state == OfferState.OPEN) 5.dp else 8.dp,
     )

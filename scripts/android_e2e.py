@@ -393,8 +393,9 @@ def main():
     monday = today - timedelta(days=today.weekday())
     tap("Artikel eintippen")
     type_text("Honey")
-    tap("% Angebot", exact=True)
-    see("Diese Woche")
+    see("% Angebot")
+    tap("Diese Woche", exact=True)
+    see("gilt bis So")
     shot("06-angebot-eintippen")
     key(66)
     wait("Das Angebot kommt am Server an",
@@ -408,7 +409,7 @@ def main():
     shot("06-angebot-uebersicht")
     tap("Rewe")
     call("POST", "/items", {"storeId": rewe["id"], "name": "Paprika rot", "offer": str(monday - timedelta(days=14))})
-    call("POST", "/items", {"storeId": rewe["id"], "name": "Zwiebeln", "offer": str(monday + timedelta(days=14))})
+    call("POST", "/items", {"storeId": rewe["id"], "name": "Zwiebeln", "offer": str(monday + timedelta(days=7))})
     see("Paprika rot abhaken, Angebot abgelaufen")
     see("Zwiebeln abhaken, Angebot ab Montag")
     shot("06-angebot-liste")
@@ -418,8 +419,31 @@ def main():
     tap("Kein Angebot", exact=True)
     tap("Speichern", exact=True)
     wait("Das Angebot ist am Server entfernt", lambda: server_items(rewe)["Paprika rot"]["offer"] is None)
-    honey = server_items(rewe)["Honey"]
-    call("DELETE", f"/items/{honey['id']}?version={honey['version']}")
+
+    print("Angebot mit Datum")
+    tap("Artikel eintippen")
+    type_text("Kiwi")
+    tap("Datum", exact=True)
+    see("Bis: wählen")
+    tap("Nächster Monat", exact=True)
+    month = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+    name = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November",
+            "Dezember"][month.month - 1]
+    tap("Von: ab sofort", exact=True)
+    tap(f"14. {name}", exact=True)
+    tap(f"16. {name}", exact=True)
+    shot("06-angebot-kalender")
+    tap("OK", exact=True)
+    see(f"Datum: 14.–16.{month.month}.")
+    shot("06-angebot-datum")
+    tap("Hinzufügen", exact=True)
+    wait("Der Zeitraum kommt am Server an",
+         lambda: server_items(rewe).get("Kiwi", {}).get("offer") == f"{month.replace(day=14)}/{month.replace(day=16)}")
+    hide_keyboard()
+    gone("Kategorie ändern")
+    for name in ("Honey", "Kiwi"):
+        item = server_items(rewe)[name]
+        call("DELETE", f"/items/{item['id']}?version={item['version']}")
 
     print("In einen anderen Laden verschieben")
     long_press("Zwiebeln", exact=True)

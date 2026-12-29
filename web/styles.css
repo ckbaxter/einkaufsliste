@@ -4,14 +4,14 @@
   --bg: #F6F7F4; --card: #FFFFFF; --text: #1B1F1C; --muted: #4A524C; --line: #DDE2DB; --border: #727A74;
   --accent: #2E7D5B; --on-accent: #FFFFFF; --accent-text: #1E5E3E; --soft: #D3EBDE; --on-soft: #0E3B28;
   --error: #B3261E; --warn: #7A5D00; --offline: #A34A08;
-  --offer: #9A4A00; --on-offer: #FFFFFF; --offer-past: #5F6561; --on-offer-past: #FFFFFF;
+  --offer: #9A4A00; --on-offer: #FFFFFF; --offer-soft: #FFE7D3; --on-offer-soft: #3B1D00; --offer-past: #5F6561; --on-offer-past: #FFFFFF;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #121412; --card: #1E211F; --text: #EEF1EC; --muted: #B4BDB6; --line: #333834; --border: #8A938C;
   --accent: #7FD3A8; --on-accent: #00391F; --accent-text: #7FD3A8; --soft: #1F5A40; --on-soft: #C9F0DB;
   --error: #FFB4AB; --warn: #F2D35E; --offline: #FFB068;
-  --offer: #FFB77A; --on-offer: #3B1D00; --offer-past: #4A524C; --on-offer-past: #EEF1EC;
+  --offer: #FFB77A; --on-offer: #3B1D00; --offer-soft: #45290F; --on-offer-soft: #FFDCC2; --offer-past: #4A524C; --on-offer-past: #EEF1EC;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -19,7 +19,7 @@
     --bg: #121412; --card: #1E211F; --text: #EEF1EC; --muted: #B4BDB6; --line: #333834; --border: #8A938C;
     --accent: #7FD3A8; --on-accent: #00391F; --accent-text: #7FD3A8; --soft: #1F5A40; --on-soft: #C9F0DB;
     --error: #FFB4AB; --warn: #F2D35E; --offline: #FFB068;
-    --offer: #FFB77A; --on-offer: #3B1D00; --offer-past: #4A524C; --on-offer-past: #EEF1EC;
+    --offer: #FFB77A; --on-offer: #3B1D00; --offer-soft: #45290F; --on-offer-soft: #FFDCC2; --offer-past: #4A524C; --on-offer-past: #EEF1EC;
   }
 }
 
@@ -107,10 +107,18 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .chip.toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .chip.toggle[aria-pressed="true"]::before { content: "✓ "; }
 .chip.toggle.offer[aria-pressed="true"] { border-color: var(--offer); background: var(--offer); color: var(--on-offer); }
+.offer-box { display: grid; gap: 10px; margin: 0 -12px; padding: 10px 12px; border: 1.5px solid var(--offer); border-radius: 16px; background: var(--offer-soft); }
+.offer-box .chips > span { color: var(--on-offer-soft); font-size: 15px; font-weight: 700; }
+.offer-box .chip.toggle:not([aria-pressed="true"]) { background: var(--card); }
+.offer-box .offer-hint, .offer-box label { color: var(--on-offer-soft); }
+.offer-dates { display: flex; flex-wrap: wrap; gap: 12px; }
+.offer-dates label { flex: 0 1 200px; min-width: 0; }
+.entry .offer-dates { margin-left: 136px; }
+fieldset .offer-dates { margin-top: 12px; }
 .offer-choice { display: flex; flex-wrap: wrap; gap: 8px; }
 .offer-hint { font-size: 14px; color: var(--muted); }
 .offer-hint:empty { display: none; }
-.entry .offer-hint { margin: -6px 0 0 136px; }
+.entry .offer-hint { margin-left: 136px; }
 fieldset .offer-hint { margin-top: 8px; }
 .badge { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1.5px solid transparent; border-radius: 10px; font-size: 12px; font-weight: 700; line-height: 17px; white-space: nowrap; vertical-align: 2px; }
 .badge[data-offer="open"], .badge[data-offer="now"] { background: var(--offer); color: var(--on-offer); }
@@ -163,6 +171,6 @@ dialog form { display: grid; gap: 16px; }
   .bottom { margin-top: 0; }
   .searching nav > :not(.brand, .search) { display: none !important; }
   .chips { display: grid; gap: 6px; }
-  .entry .offer-hint { margin-left: 0; }
+  .entry .offer-hint, .entry .offer-dates { margin-left: 0; }
   .app > main { padding-inline: 16px; }
 }

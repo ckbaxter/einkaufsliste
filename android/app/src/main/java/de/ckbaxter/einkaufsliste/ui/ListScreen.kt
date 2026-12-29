@@ -4,12 +4,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -255,39 +253,29 @@ private fun EntryField(state: TextFieldState, focus: FocusRequester, onAdd: (Str
 )
 
 /**
- * Angaben zum eingetippten Artikel: ob er hier im Angebot ist und auf welche weiteren Listen er kommt. Je eine Zeile
- * zum Wischen, damit Platz für die Vorschläge bleibt. Der Zeitraum erscheint erst, wenn „% Angebot“ gewählt ist.
+ * Angaben zum eingetippten Artikel: ob er hier im Angebot ist und auf welche weiteren Listen er kommt. Viele Läden
+ * brechen um, damit keiner am Rand verschwindet.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EntryOptions(
     stores: List<Store>, chosen: List<String>, onToggle: (String) -> Unit,
     offer: String?, today: LocalDate, onOffer: (String?) -> Unit,
 ) {
-    val choices = offerChoices(today)
-    ChipRow {
-        OptionChip("% Angebot", offer != null, offerChipColors()) { onOffer(if (offer == null) choices.first().first else null) }
-        if (stores.isNotEmpty()) Hint("Auch auf")
+    OfferBox(offer, today, onOffer)
+    if (stores.isEmpty()) return
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Hint("Auch auf")
         stores.forEach { store -> OptionChip(store.name, store.id in chosen) { onToggle(store.id) } }
-    }
-    if (offer != null) {
-        ChipRow { choices.forEach { (value, label) -> OptionChip(label, offer == value) { onOffer(value) } } }
-        offerHint(offer, today)?.let { Hint(it, Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) }
     }
 }
 
 @Composable
-private fun ChipRow(content: @Composable RowScope.() -> Unit) = Row(
-    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 4.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-    content = content,
-)
-
-@Composable
-private fun OptionChip(
-    label: String, on: Boolean, colors: SelectableChipColors = FilterChipDefaults.filterChipColors(), onClick: () -> Unit,
-) = FilterChip(
-    on, onClick, { Text(label) }, colors = colors,
+private fun OptionChip(label: String, on: Boolean, onClick: () -> Unit) = FilterChip(
+    on, onClick, { Text(label) },
     leadingIcon = if (on) { { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) } } else null,
 )
 
@@ -341,7 +329,7 @@ private fun SectionHeader(category: Category) = Row(
 private fun OpenRow(data: Snapshot, row: Line, section: Category, today: LocalDate, onCheck: () -> Unit, onEdit: () -> Unit) = Panel(
     Modifier.padding(bottom = 4.dp), color = tintOf(section.color),
 ) {
-    val offer = offerState(row.item.offer, today)
+    val offer = offerLabel(row.item.offer, today)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .combinedClickable(onClickLabel = "Abhaken", onLongClickLabel = "Bearbeiten", onClick = onCheck, onLongClick = onEdit)

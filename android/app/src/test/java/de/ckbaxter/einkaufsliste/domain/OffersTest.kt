@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
 
 class OffersTest {
     private val friday = LocalDate.of(2026, 12, 25)
@@ -46,5 +47,58 @@ class OffersTest {
         assertNull(offerHint(null, friday))
         assertEquals("Von Montag, 28.12. bis Sonntag, 3.1.", offerHint("2026-12-28", friday))
         assertEquals("Das Angebot galt bis Sonntag, 27.12.", offerHint("2026-12-21", monday))
+        assertEquals("Von Donnerstag, 7.1. bis Samstag, 9.1.", offerHint(span, monday))
+        assertEquals("Nur am Samstag, 9.1.", offerHint("2027-01-09/2027-01-09", monday))
+        assertEquals("Das Angebot galt bis Samstag, 9.1.", offerHint(span, day(10)))
+        assertEquals("antippen, falls im Angebot", offerStatus(null, friday))
+        assertEquals("gilt Do 7.1. bis Sa 9.1.", offerStatus(span, monday))
+        assertEquals("gilt bis So 27.12.", offerStatus("2026-12-21", friday))
+        assertEquals("bis zum Abhaken", offerStatus(OFFER_OPEN, friday))
+    }
+
+    private val span = "2027-01-07/2027-01-09"
+    private fun day(n: Int) = LocalDate.of(2027, 1, n)
+
+    @Test
+    fun zeitraumGiltVomErstenBisZumLetztenTag() {
+        assertEquals(
+            listOf(OfferState.NEXT, OfferState.NOW, OfferState.NOW, OfferState.PAST),
+            listOf(6, 7, 9, 10).map { offerState(span, day(it)) },
+        )
+        assertNull(offerState("2027-01-07/", monday))
+        assertNull(offerState("2027-01-07/2027-01-08/2027-01-09", monday))
+        assertEquals(listOf(true, false, false, false), listOf(span, "2026-12-21", OFFER_OPEN, null).map(::isCustomOffer))
+        assertEquals(span, OfferSpan(day(7), day(9)).value)
+    }
+
+    @Test
+    fun schildNenntWochentagOderDatum() {
+        fun badge(offer: String, today: LocalDate) = offerLabel(offer, today)?.badge
+        assertEquals("% bis So", badge("2026-12-21", friday))
+        assertEquals("% ab Mo", badge("2026-12-28", LocalDate.of(2026, 12, 21)))
+        assertEquals("% ab 7.1.", badge(span, LocalDate.of(2026, 12, 30)))
+        assertEquals("% ab Do", badge(span, LocalDate.of(2026, 12, 31)))
+        assertEquals("% bis Sa", badge(span, day(8)))
+        assertEquals("% vorbei", badge(span, day(10)))
+        assertEquals("% bis 9.1.", badge("2027-01-01/2027-01-09", day(2)))
+        assertEquals("% bis Sa", badge("2027-01-01/2027-01-09", day(3)))
+        assertEquals("%", badge(OFFER_OPEN, friday))
+        assertEquals("Angebot ab 7. Januar", offerLabel(span, monday)?.spoken)
+    }
+
+    @Test
+    fun datumAufDerSchaltflaeche() {
+        assertEquals("7.–9.1.", offerDates(OfferSpan(day(7), day(9)), monday))
+        assertEquals("bis 9.1.", offerDates(OfferSpan(day(7), day(9)), day(7)))
+        assertEquals("am 9.1.", offerDates(OfferSpan(day(9), day(9)), monday))
+        assertEquals("30.12.–2.1.", offerDates(OfferSpan(LocalDate.of(2026, 12, 30), day(2)), monday))
+    }
+
+    @Test
+    fun monatInWochen() {
+        val weeks = monthWeeks(YearMonth.of(2027, 1))
+        assertEquals(listOf(null, null, null, null, day(1), day(2), day(3)), weeks.first())
+        assertEquals(5, weeks.size)
+        assertEquals("ein Februar kann genau vier Wochen haben", 4, monthWeeks(YearMonth.of(2027, 2)).size)
     }
 }

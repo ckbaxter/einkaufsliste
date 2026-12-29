@@ -174,6 +174,8 @@ class LocalApiTest {
         val item = add(store(), "Milch", "quantity" to "1 l", "note" to "Bio", "offer" to "open")
         val changed = item(patch("/items/${item.id}", "version" to 1, "quantity" to "", "note" to null, "offer" to ""))
         assertEquals(listOf(null, null, null), listOf(changed.quantity, changed.note, changed.offer))
+        val span = "2027-01-07/2027-01-09"
+        assertEquals(span, item(patch("/items/${item.id}", "version" to changed.version, "offer" to span)).offer)
     }
 
     @Test
@@ -198,7 +200,10 @@ class LocalApiTest {
     @Test
     fun ungueltigeEingaben() {
         val rewe = store()
-        listOf("2026-12-22", "2026-02-30", "20261221", "immer", 5).forEach { offer -> invalid { add(rewe, "Butter", "offer" to offer) } }
+        listOf(
+            "2026-12-22", "2026-02-30", "20261221", "immer", 5,
+            "2027-01-09/2027-01-07", "2027-01-07/", "/2027-01-09", "2027-01-07/2027-01-08/2027-01-09",
+        ).forEach { offer -> invalid { add(rewe, "Butter", "offer" to offer) } }
         invalid { add(rewe, "  ") }
         invalid { add(rewe, "x".repeat(81)) }
         invalid { add(rewe, "Brot\u0007") }
