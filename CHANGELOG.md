@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-29
+
 - Weboberfläche: Ein Artikel unter „Zuletzt abgehakt“ lässt sich einzeln entfernen, durch Wischen nach links.
 
 ## [0.5.1] - 2026-12-29
