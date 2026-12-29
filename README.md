@@ -53,7 +53,8 @@ Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht v
 - Notizen zu Artikeln, Suche über Artikel und Notizen aller Läden
 - Ein Artikel auf mehreren Listen gleichzeitig. Beim Abhaken wird gefragt, ob er auf den anderen Listen auch abgehakt wird
 - Artikel als „im Angebot“ markieren, für diese Woche, nächste Woche oder mit Datum. Verpasste Angebote bleiben sichtbar
-- „Zuletzt abgehakt“ zum erneuten Eintragen, „Rückgängig“ nach dem Abhaken (Android-App)
+- „Zuletzt abgehakt“ zum erneuten Eintragen, einzelne Artikel dort durch Wischen nach links entfernen
+- „Rückgängig“ nach dem Abhaken (Android-App)
 - Artikel in einen anderen Laden verschieben, Zutaten aus anderen Apps per „Teilen“ übernehmen (Android-App)
 - Widget für den Startbildschirm: die Liste eines Ladens sehen und abhaken, auch offline (Android-App)
 - Bildschirm bleibt an, solange eine Liste offen ist, abschaltbar (Android-App)

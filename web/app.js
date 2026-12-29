@@ -453,9 +453,51 @@ function renderEntry() {
   const quick = name ? matchProducts(snap, name) : recentlyDone(snap, storeId);
   $("quick-row").hidden = !quick.length;
   $("quick-label").textContent = name ? "Bekannte Artikel" : "Zuletzt abgehakt";
-  fill($("quick"), quick.map((p) => el("button", {
-    type: "button", className: "chip", data: { key: p.id }, onclick: () => add(p.name),
-  }, `+ ${p.name}`)));
+  fill($("quick"), quick.map((p) => {
+    const chip = el("button", { type: "button", className: "chip", data: { key: p.id } }, `+ ${p.name}`);
+    const tap = () => add(p.name);
+    const done = !name && [...snap.items.values()].find((i) => i.storeId === storeId && i.productId === p.id && i.done);
+    if (done) swipeable(chip, tap, () => removeItem(done.id, { undo: false }));
+    else chip.onclick = tap;
+    return chip;
+  }));
+}
+
+const SWIPE_PX = 60;
+
+/** Antippen wie gewohnt, nach links wischen entfernt. Ein angefangener Wisch zählt nicht als Antippen. */
+function swipeable(node, onTap, onSwipe) {
+  let start = null, moved = 0, swiped = false;
+  const reset = () => {
+    start = null;
+    node.style.transform = "";
+    node.classList.remove("removing");
+  };
+  node.classList.add("swipe");
+  node.onclick = () => {
+    if (!swiped) onTap();
+    swiped = false;
+  };
+  node.addEventListener("pointerdown", (event) => {
+    start = { x: event.clientX, id: event.pointerId };
+    moved = 0;
+    swiped = false;
+  });
+  node.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== start?.id) return;
+    moved = Math.min(0, event.clientX - start.x);
+    if (!swiped && moved > -10) return;
+    swiped = true;
+    node.setPointerCapture(event.pointerId); // auch außerhalb des Knopfs weiter folgen
+    node.style.transform = `translateX(${moved}px)`;
+    node.classList.toggle("removing", moved <= -SWIPE_PX);
+  });
+  node.addEventListener("pointerup", (event) => {
+    if (event.pointerId !== start?.id) return;
+    reset();
+    if (moved <= -SWIPE_PX) onSwipe();
+  });
+  node.addEventListener("pointercancel", reset); // z. B. wenn stattdessen die Seite scrollt
 }
 
 const CLOCK = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -538,15 +580,15 @@ async function add(chosen = null) {
   if (!$("app").hidden && currentStore()) renderEntry();
 }
 
-async function removeItem(id) {
+async function removeItem(id, { undo: undoable = true } = {}) {
   const item = snap.items.get(id);
   const store = currentStore();
   if (!item || !store) return;
   const { name } = snap.products.get(item.productId);
   try {
     await api("DELETE", `/items/${id}?version=${item.version}`);
-    say(`${name} von ${store.name} genommen.`, {
-      onUndo: async () => {
+    say(item.done ? `${name} aus „Zuletzt abgehakt“ entfernt.` : `${name} von ${store.name} genommen.`, {
+      onUndo: undoable ? async () => {
         say("");
         try {
           await api("POST", "/items", { storeId: store.id, name, quantity: item.quantity, note: item.note, offer: item.offer });
@@ -554,7 +596,7 @@ async function removeItem(id) {
           say(`Nicht zurückgeholt. ${error.message}`, { error: true });
         }
         await refresh();
-      },
+      } : null,
     });
   } catch (error) {
     if (error.status !== 404) {
