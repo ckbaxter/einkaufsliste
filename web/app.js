@@ -326,6 +326,7 @@ function offerPicker(id) {
       const result = offerFromDates(from.value, to.value);
       value = result.offer ?? "";
       error = result.error ?? "";
+      if (!error && $("message").classList.contains("error")) say(""); // die Meldung zum fehlenden Datum ist erledigt
       render();
     });
   }
