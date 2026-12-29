@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -26,6 +25,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -253,10 +254,9 @@ private fun EntryField(state: TextFieldState, focus: FocusRequester, onAdd: (Str
 )
 
 /**
- * Angaben zum eingetippten Artikel: ob er hier im Angebot ist und auf welche weiteren Listen er kommt. Viele Läden
- * brechen um, damit keiner am Rand verschwindet.
+ * Angaben zum eingetippten Artikel: ob er hier im Angebot ist und auf welche weiteren Listen er kommt. Die Läden stehen
+ * alphabetisch, ein kürzerer rückt vor, wenn er eine Zeile noch füllt.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EntryOptions(
     stores: List<Store>, chosen: List<String>, onToggle: (String) -> Unit,
@@ -264,20 +264,31 @@ private fun EntryOptions(
 ) {
     OfferBox(offer, today, onOffer)
     if (stores.isEmpty()) return
-    FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
+    FilledRows(8.dp, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
         Hint("Auch auf")
-        stores.forEach { store -> OptionChip(store.name, store.id in chosen) { onToggle(store.id) } }
+        // Ohne Haken: Er würde das Feld breiter machen, und die Läden sprängen beim Antippen in andere Zeilen
+        stores.byName().forEach { FilterChip(it.id in chosen, { onToggle(it.id) }, { Text(it.name, maxLines = 1) }) }
     }
 }
 
+/** Zeilen, die möglichst voll werden, siehe [fillRows]. */
 @Composable
-private fun OptionChip(label: String, on: Boolean, onClick: () -> Unit) = FilterChip(
-    on, onClick, { Text(label) },
-    leadingIcon = if (on) { { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) } } else null,
-)
+private fun FilledRows(gap: Dp, modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { measurables, constraints ->
+    val parts = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+    val rows = fillRows(parts.map { it.width }, constraints.maxWidth, gap.roundToPx()).map { row -> row.map(parts::get) }
+    val heights = rows.map { row -> row.maxOf { it.height } }
+    layout(constraints.maxWidth, heights.sum()) {
+        var y = 0
+        rows.forEachIndexed { i, row ->
+            var x = 0
+            row.forEach {
+                it.placeRelative(x, y + (heights[i] - it.height) / 2)
+                x += it.width + gap.roundToPx()
+            }
+            y += heights[i]
+        }
+    }
+}
 
 /** Bekannte Artikel zum eingetippten Text. Antippen setzt sie mit der eingetippten Menge auf die Liste. */
 @Composable

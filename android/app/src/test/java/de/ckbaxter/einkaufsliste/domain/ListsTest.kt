@@ -146,4 +146,14 @@ class ListsTest {
         assertNull(scrollTarget(keys, "k-milch", atTop = false, added = "bier"))
         assertNull(scrollTarget(keys, "k-drinks", atTop = false, added = null))
     }
+
+    @Test
+    fun laedenFuellenDieZeilen() {
+        val stores = listOf("Netto", "dm", "Waldhof", "Edeka").map { Store(it, it, "#000000") }
+        assertEquals(listOf("dm", "Edeka", "Netto", "Waldhof"), stores.byName().map { it.name })
+        assertEquals("passt alles", listOf(listOf(0, 1, 2)), fillRows(listOf(30, 30, 30), 110, 10))
+        assertEquals("das kurze rückt vor", listOf(listOf(0, 1, 3), listOf(2)), fillRows(listOf(30, 30, 60, 20), 100, 10))
+        assertEquals("zu breit steht allein", listOf(listOf(0), listOf(1, 2)), fillRows(listOf(200, 30, 30), 100, 10))
+        assertEquals(emptyList<List<Int>>(), fillRows(emptyList(), 100, 10))
+    }
 }
