@@ -1,0 +1,97 @@
+name: Android-Besitznachweis
+
+# Nur von Hand (Actions → Android-Besitznachweis → Run workflow). Baut beide Apps signiert mit dem Code aus der
+# Google-Konsole in assets/adi-registration.properties. Damit lässt sich bei der Entwickler-Verifizierung belegen,
+# dass Paketname und Schlüssel zusammengehören. Veröffentlicht wird nichts, die APKs hängen nur am Lauf.
+# Versionscode 1: Eine installierte App lässt sich damit nicht überschreiben.
+
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: Code aus der Google-Konsole
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  nachweis:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Die Eingabe nur über eine Umgebungsvariable verwenden, nie direkt im Skript
+      - name: Code als Asset ablegen
+        env:
+          CODE: ${{ inputs.code }}
+        run: |
+          code="${CODE#"${CODE%%[![:space:]]*}"}"
+          code="${code%"${code##*[![:space:]]}"}"
+          if [ -z "$code" ]; then
+            echo "::error::Der Code ist leer"
+            exit 1
+          fi
+          mkdir -p android/app/src/main/assets
+          printf '%s' "$code" > android/app/src/main/assets/adi-registration.properties
+
+      - name: Java einrichten
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "9.6.0"
+          cache-disabled: true # signierte Builds nehmen nichts aus dem Cache anderer Läufe
+
+      - name: Keystore bereitstellen
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_BASE64 fehlt"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - name: Release-APKs bauen und signieren
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: >
+          scripts/gradle_retry.sh -p android assembleServerRelease assembleSoloRelease --stacktrace
+          -PappVersion=0.0.0
+          -PappVersionCode=1
+
+      - name: APKs prüfen, Fingerabdruck anzeigen
+        shell: bash # mit pipefail
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          mkdir nachweis
+          cp "$(ls android/app/build/outputs/apk/server/release/*.apk | head -n 1)" nachweis/einkaufsliste-nachweis.apk
+          cp "$(ls android/app/build/outputs/apk/solo/release/*.apk | head -n 1)" nachweis/einkaufsliste-solo-nachweis.apk
+          for apk in nachweis/*.apk; do
+            unzip -p "$apk" assets/adi-registration.properties | cmp - android/app/src/main/assets/adi-registration.properties
+            paket="$("$tools/aapt2" dump packagename "$apk")"
+            certs="$("$tools/apksigner" verify --print-certs "$apk")"
+            sha="$(grep -m 1 -oE 'certificate SHA-256 digest: [0-9a-f]{64}' <<< "$certs" | awk '{print $NF}' \
+              | sed 's/../&:/g; s/:$//' | tr 'a-f' 'A-F')"
+            printf '%s\n- Datei: `%s`\n- SHA-256: `%s`\n\n' "### $paket" "${apk#nachweis/}" "$sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: APKs am Lauf ablegen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-nachweis
+          path: nachweis/*.apk
+          retention-days: 3
+          if-no-files-found: error
