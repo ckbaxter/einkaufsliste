@@ -24,7 +24,7 @@ fun walkOrder(categories: Collection<Category>, order: List<String>): List<Categ
 
 private val GERMAN_NAMES = Comparator<Category> { a, b -> Collator.getInstance(Locale.GERMAN).compare(a.name, b.name) }
 
-/** Hauptkategorien für Einstellungen → Kategorien: alphabetisch, „Sonstiges“ bleibt unten. Hat mit der Gangfolge nichts zu tun. */
+/** Hauptkategorien für Einstellungen → Kategorien und die Auswahl am Artikel: alphabetisch, „Sonstiges“ bleibt unten. Hat mit der Gangfolge nichts zu tun. */
 fun alphabeticalMains(categories: Collection<Category>): List<Category> =
     categories.filter { it.parentId == null }.sortedWith(compareBy<Category> { it.fallback }.then(GERMAN_NAMES))
 
