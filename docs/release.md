@@ -32,16 +32,6 @@ Danach unter Settings → Secrets and variables → Actions eintragen:
 
 `einkaufsliste.jks` und `password.txt` sicher aufbewahren, `keystore.base64` löschen. Ohne den Keystore lässt sich keine neue Version mehr über die installierte spielen.
 
-## Besitznachweis für Google
-
-Google verlangt für die Entwickler-Verifizierung je Paketname einen Nachweis, dass der Signaturschlüssel dir gehört. Dafür:
-
-1. In der Google-Konsole den Paketnamen (`de.ckbaxter.einkaufsliste` und `de.ckbaxter.einkaufsliste.solo`) mit dem SHA-256-Fingerabdruck des Schlüssels anlegen und den angezeigten Code kopieren.
-2. Auf GitHub: Actions → „Android-Besitznachweis“ → Run workflow, Code einfügen.
-3. Aus dem fertigen Lauf das Artefakt `android-nachweis` laden (ZIP mit beiden APKs, 3 Tage verfügbar) und jede APK bei ihrem Paket hochladen.
-
-Die Zusammenfassung des Laufs zeigt Paketname und Fingerabdruck.
-
 ## Server in Betrieb nehmen
 
 1. `docker-compose.yml`, `Makefile` und `.env` (Vorlage: `.env.example`) auf den Docker-Host legen.
