@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-30
+
 - Neu: Kundenkarte je Laden. In der Liste über ⋮ einrichten, danach öffnet das Kartensymbol oben die App des Ladens (z. B. Lidl Plus) oder zeigt ein Bild deiner Karte groß und hell, auch offline. Die Karte bleibt auf diesem Handy.
 - Neu: Liste als Text teilen. Über ⋮ gehen die offenen Artikel mit Menge an WhatsApp, E-Mail und andere Apps.
 
