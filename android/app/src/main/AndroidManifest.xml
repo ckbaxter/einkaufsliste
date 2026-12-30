@@ -5,6 +5,14 @@
     <!-- Verlangt Android für Aufträge, die auf ein Netz warten (SendJob) -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Damit sich die App einer Kundenkarte auswählen lässt: Apps mit Symbol auf dem Startbildschirm sehen -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".EinkaufApp"
         android:allowBackup="false"

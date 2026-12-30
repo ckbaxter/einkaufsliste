@@ -38,10 +38,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.ckbaxter.einkaufsliste.R
 import de.ckbaxter.einkaufsliste.Variant
 import de.ckbaxter.einkaufsliste.domain.*
 import java.time.LocalDate
@@ -88,6 +91,9 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf<Line?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
+    var settingCard by rememberSaveable { mutableStateOf(false) }
+    val card = app.c.prefs.cards[store.id]
+    val context = LocalContext.current
     LaunchedEffect(store.id) {
         app.c.prefs.lastStore = store.id
         app.c.prefs.openedStore(store.id)
@@ -187,9 +193,17 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     Screen(
         app, store.name, status = true, symbol = { StoreTile(store, 32) },
         actions = {
+            card?.let {
+                IconButton({ openCard(app, context, store, it) { settingCard = true } }) { Icon(painterResource(R.drawable.ic_card), "Kundenkarte zeigen") }
+            }
             IconButton({ app.open("suche") }) { Icon(Icons.Filled.Search, "Suchen") }
             IconButton({ menu = true }) { Icon(Icons.Filled.MoreVert, "Mehr") }
             DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem(
+                    { Text("Liste als Text teilen") }, { menu = false; shareText(context, sections.asText(store.name)) },
+                    enabled = sections.isNotEmpty(),
+                )
+                DropdownMenuItem({ Text(if (card == null) "Kundenkarte einrichten" else "Kundenkarte ändern") }, { menu = false; settingCard = true })
                 DropdownMenuItem({ Text("Gangfolge sortieren") }, { menu = false; app.open("order/${store.id}") })
                 DropdownMenuItem({ Text("Abgehakte entfernen") }, { menu = false; confirmClear = true }, enabled = recent.isNotEmpty())
             }
@@ -252,6 +266,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
             offerUndo(row, also)
         }
     }
+    if (settingCard) CardSheet(app, store) { settingCard = false }
     if (confirmClear) {
         ConfirmDialog(
             "Abgehakte entfernen?", "Der Bereich „Zuletzt abgehakt“ wird ${if (Variant.SOLO) "" else "für alle Handys "}geleert. Die Artikel bleiben als Vorschläge erhalten.",

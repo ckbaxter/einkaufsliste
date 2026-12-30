@@ -55,7 +55,7 @@ private val TYPED = Patterns(UNITS)
 // Nur für geteilte Texte: Beim Eintippen rechnet die Weboberfläche genauso und kennt diese Einheiten nicht
 private val RECIPE = Patterns(
     "$UNITS|el|tl|esslöffel|teelöffel|prise|prisen|msp|zehe|zehen|scheibe|scheiben|stange|stangen|zweig|zweige|" +
-        "blatt|blätter|handvoll|würfel|tasse|tassen|knolle|knollen|kopf|köpfe",
+        "blatt|blätter|handvoll|würfel|tasse|tassen|knolle|knollen|kopf|köpfe|×",
 )
 
 /**
@@ -82,6 +82,6 @@ private fun parse(text: String, patterns: Patterns): Entry {
 }
 
 private fun quantityOf(number: String, unit: String): String = when (unit.lowercase()) {
-    "", "x", "mal" -> "$number×"
+    "", "x", "×", "mal" -> "$number×"
     else -> "$number $unit"
 }

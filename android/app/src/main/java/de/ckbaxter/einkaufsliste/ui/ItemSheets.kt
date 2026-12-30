@@ -35,7 +35,7 @@ private fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> 
 /** Wie [Sheet], aber die Schaltflächen bleiben unten stehen, auch wenn die Tastatur den Inhalt verdrängt. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SheetWithFooter(
+fun SheetWithFooter(
     onDismiss: () -> Unit,
     footer: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,

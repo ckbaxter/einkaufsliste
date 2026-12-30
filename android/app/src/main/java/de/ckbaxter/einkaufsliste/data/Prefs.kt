@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import de.ckbaxter.einkaufsliste.domain.CustomerCard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -113,6 +114,17 @@ class Prefs(context: Context) {
             sp.edit { putString("walk_orders", AppJson.encodeToString(WALK_ORDERS, value)) }
         }
 
+    /** Kundenkarten (Laden-ID → Karte). Zu ändern nur über [Cards], das auch die Bilder verwaltet. */
+    private var cardsState by mutableStateOf(
+        sp.getString("cards", null)?.let { runCatching { AppJson.decodeFromString(CARDS, it) }.getOrNull() }.orEmpty(),
+    )
+    var cards: Map<String, CustomerCard>
+        get() = cardsState
+        set(value) {
+            cardsState = value
+            sp.edit { putString("cards", AppJson.encodeToString(CARDS, value)) }
+        }
+
     /** Zuletzt geöffnete Liste, damit die App im Laden gleich dort startet. */
     var lastStore: String?
         get() = sp.getString("last_store", null)
@@ -163,5 +175,6 @@ class Prefs(context: Context) {
 
     private companion object {
         val WALK_ORDERS = MapSerializer(String.serializer(), ListSerializer(String.serializer()))
+        val CARDS = MapSerializer(String.serializer(), CustomerCard.serializer())
     }
 }

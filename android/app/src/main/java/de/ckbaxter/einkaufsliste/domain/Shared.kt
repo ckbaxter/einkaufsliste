@@ -59,6 +59,14 @@ private fun sharedLine(raw: String): SharedLine? {
     return SharedLine(clean, entry.quantity, note.take(200).trim().ifEmpty { null })
 }
 
+/**
+ * Die offenen Artikel als Text zum Teilen, in Gangfolge. [sharedLines] liest ihn wieder ein: Die Überschrift fällt dort
+ * wegen des Doppelpunkts weg, die Menge steht in Klammern.
+ */
+fun List<Section>.asText(storeName: String): String = flatMap { it.rows }.joinToString("\n", "Einkaufsliste $storeName:\n\n") { row ->
+    "• ${row.product.name}" + row.item.quantity?.let { " ($it)" }.orEmpty()
+}
+
 /** Der Artikel steht in diesem Laden schon offen auf der Liste. */
 fun Snapshot.isOpen(name: String, storeId: String): Boolean {
     val product = productByName(nameKey(name)) ?: return false
