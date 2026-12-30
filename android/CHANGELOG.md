@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-30
+
 - Neu: „Gibt’s heute nicht“. Einen offenen Artikel nach links wischen und wählen: „Morgen wieder zeigen“ oder in einen anderen Laden verschieben. Bis zum nächsten Tag steht er grau unten in der Liste, der Pfeil holt ihn sofort zurück. App mit Server: Bitte zuerst den Server aktualisieren.
 
 ## [1.11.0] - 2026-12-30
