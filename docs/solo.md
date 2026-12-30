@@ -36,6 +36,8 @@ Auf dem Startbildschirm eine freie Stelle lange drücken, „Widgets“ und dann
 - „Zuletzt abgehakt“ zum erneuten Eintragen, „Rückgängig“ nach dem Abhaken
 - Suche über alle Läden, Artikel in einen anderen Laden verschieben
 - Zutaten aus anderen Apps über „Teilen“ übernehmen
+- Offene Artikel als Text teilen, z. B. per WhatsApp
+- Kundenkarte je Laden (in der Liste über ⋮): öffnet die App des Ladens oder zeigt ein Bild der Karte
 - Widget für den Startbildschirm: die Liste eines Ladens sehen und abhaken
 - Helles, dunkles oder automatisches Design
 
@@ -47,7 +49,7 @@ Die App sucht einmal am Tag auf GitHub nach einer neuen Version und meldet sich 
 
 - **Wo sie liegen:** nur auf deinem Handy. Es gibt kein Konto und keine Auswertung.
 - **Wann die App ins Internet geht:** für die Update-Suche bei GitHub (abschaltbar) und wenn du ein Logo von einer Webseite holst. Dann fragt sie die Webseite des Ladens und, falls dort nichts Passendes ist, den Symboldienst von Google.
-- **Sicherung und neues Handy:** Ist die Sicherung von Android eingeschaltet, sind die Listen darin enthalten und kommen beim Einrichten auf ein neues Handy mit. Je nach Einstellung liegen sie dann auch in deinem Google-Konto. Ohne diese Sicherung sind sie weg, wenn das Handy verloren geht oder du die App deinstallierst.
+- **Sicherung und neues Handy:** Ist die Sicherung von Android eingeschaltet, sind die Listen und die Bilder von Kundenkarten darin enthalten und kommen beim Einrichten auf ein neues Handy mit. Je nach Einstellung liegen sie dann auch in deinem Google-Konto. Ohne diese Sicherung sind sie weg, wenn das Handy verloren geht oder du die App deinstallierst.
 
 ## Später doch ein Server?
 

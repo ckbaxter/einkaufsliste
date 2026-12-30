@@ -40,6 +40,17 @@ class SharedTest {
     }
 
     @Test
+    fun listeAlsTextUndWiederZurueck() {
+        val data = snapshot(
+            Item("1", "rewe", "p-bier", quantity = "6×"), Item("2", "rewe", "p-apfel", quantity = "2 Stück", note = "rot"),
+            Item("3", "rewe", "p-butter"), Item("4", "aldi", "p-butter", quantity = "9×"),
+        )
+        val text = data.sections("rewe", emptyList()).asText("Rewe")
+        assertEquals("Einkaufsliste Rewe:\n\n• Apfel (2 Stück)\n• Butter\n• Bier (6×)", text)
+        assertEquals(listOf("Apfel" to "2 Stück", "Butter" to null, "Bier" to "6×"), sharedLines(text).map { it.name to it.quantity })
+    }
+
+    @Test
     fun vorauswahl() {
         val data = snapshot(Item("1", "rewe", "p-butter"))
         val recipe = sharedLines("250 g Butter\n1 Apfel\nBier\nAlles gut verrühren")

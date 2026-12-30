@@ -115,16 +115,41 @@ def call(method, path, body=None):
         return None
 
 
-def upload_logo(store):
+def magenta_png():
     """Einfarbiges Bild in Magenta, das sonst nirgends in der App vorkommt."""
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
     size = 128
-    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
            + chunk(b"IDAT", zlib.compress((b"\0" + b"\xff\x00\xff" * size) * size)) + chunk(b"IEND", b""))
+
+
+def upload_logo(store):
+    png = magenta_png()
     request = urllib.request.Request(f"https://127.0.0.1:{PORT}/api/v1/stores/{store['id']}/logo", method="PUT", data=png,
                                      headers={"Content-Type": "image/png", "Authorization": f"Bearer {TOKEN}"})
     urllib.request.urlopen(request, timeout=5, context=ssl.create_default_context(cafile=WORK / "ca.pem")).close()
+
+
+def fake_card_image():
+    """Macht aus der App-Karte eine mit Bild. Die Bildauswahl gehört Android und sieht je nach Version anders aus."""
+    (WORK / "karte.png").write_bytes(magenta_png())
+    adb("push", str(WORK / "karte.png"), "/data/local/tmp/karte.png")
+    (WORK / "karte.sh").write_text(f"""set -e
+cd /data/data/{APP}
+mkdir -p files/karten
+cp /data/local/tmp/karte.png files/karten/test
+chown -R $(stat -c %u:%g files) files/karten
+chcon -R $(stat -c %C files) files/karten
+prefs=shared_prefs/einkaufsliste.xml
+sed 's/&quot;app&quot;:&quot;com.android.settings&quot;/\\&quot;image\\&quot;:\\&quot;test\\&quot;/' $prefs > /data/local/tmp/prefs.xml
+grep -q 'image&quot;:&quot;test' /data/local/tmp/prefs.xml
+cat /data/local/tmp/prefs.xml > $prefs
+""")
+    adb("push", str(WORK / "karte.sh"), "/data/local/tmp/karte.sh")
+    result = subprocess.run(["adb", "shell", "sh", "/data/local/tmp/karte.sh"], capture_output=True, text=True)
+    if result.returncode:
+        sys.exit(f"✗ Bild der Kundenkarte lässt sich nicht ablegen: {result.stdout}{result.stderr}")
 
 
 def logo_visible():
@@ -245,6 +270,11 @@ def shot(name):
     time.sleep(0.8)
     with open(SHOTS / f"{name}.png", "wb") as f:
         subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, check=False)
+
+
+def resumed():
+    """Die Seite, die gerade im Vordergrund ist, z. B. „com.android.settings/.Settings“."""
+    return "\n".join(line for line in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in line)
 
 
 def launch():
@@ -600,6 +630,42 @@ def main():
     tap("2 Artikel auf Aldi setzen", exact=True)
     wait("Die Artikel kommen mit Menge bei Aldi an",
          lambda: [server_items(aldi).get(n, {}).get("quantity") for n in ("Hackfleisch", "Honig")] == ["500 g", "2 EL"])
+    see("Artikel eintippen")
+
+    print("Liste als Text teilen")
+    tap("Mehr", exact=True)
+    shot("12-menue")
+    tap("Liste als Text teilen", exact=True)
+    wait("Das Auswahlfenster von Android ist offen", lambda: "Chooser" in resumed())
+    shot("12-text-teilen")
+    key(4)
+    see("Artikel eintippen")
+
+    print("Kundenkarte: App öffnen")
+    tap("Mehr", exact=True)
+    tap("Kundenkarte einrichten", exact=True)
+    see("Kundenkarte für Aldi")
+    shot("12-karte-einrichten")
+    tap("App wählen", exact=True)
+    see("Welche App?")
+    scroll_to("Settings", exact=True)
+    tap("Settings", exact=True)
+    see("Andere App wählen")
+    tap("Speichern", exact=True)
+    tap("Kundenkarte zeigen", exact=True)
+    wait("Die gewählte App ist offen", lambda: "com.android.settings" in resumed())
+    launch()
+    see("Artikel eintippen")
+
+    print("Kundenkarte: Bild an der Kasse")
+    adb("shell", "am", "force-stop", APP)
+    fake_card_image()
+    launch()
+    tap("Kundenkarte zeigen", exact=True)
+    see("Kundenkarte Aldi")
+    wait("Das Bild ist zu sehen", logo_visible)
+    shot("12-karte-bild")
+    key(4)
     see("Artikel eintippen")
 
     print("Unterkategorie macht die Zeile nicht höher")

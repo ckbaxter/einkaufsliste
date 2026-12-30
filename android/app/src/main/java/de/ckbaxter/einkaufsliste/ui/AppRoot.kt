@@ -112,6 +112,7 @@ private fun Main(c: Container) {
         val id = route.substringAfter('/', "")
         when (route.substringBefore('/')) {
             "list" -> StoreGuard(app, data, id) { ListScreen(app, data, it) }
+            "karte" -> StoreGuard(app, data, id) { CardScreen(app, it) }
             "order" -> StoreGuard(app, data, id) { WalkOrderScreen(app, data, it) }
             "settings" -> SettingsScreen(app, data)
             "manage" -> ManageStoresScreen(app, data)

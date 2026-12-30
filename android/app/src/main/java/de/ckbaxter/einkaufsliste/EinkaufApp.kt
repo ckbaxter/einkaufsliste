@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import de.ckbaxter.einkaufsliste.data.Cards
 import de.ckbaxter.einkaufsliste.data.Logos
 import de.ckbaxter.einkaufsliste.data.Prefs
 import de.ckbaxter.einkaufsliste.data.Repository
@@ -42,6 +43,7 @@ class Container(private val app: Application) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val prefs = Prefs(app)
+    val cards = Cards(app, prefs)
 
     // Weiterleitungen folgt der Client nicht: Der Token geht nur an die eingerichtete Adresse.
     private val client = OkHttpClient.Builder()
@@ -120,6 +122,7 @@ class Container(private val app: Application) {
         prefs.token = null
         prefs.lastStore = null
         prefs.forgetRecentStores()
+        cards.clear()
         startStore = null
         shared = null
         typeInto = null

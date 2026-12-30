@@ -234,6 +234,7 @@ private suspend fun Api.saveLogo(store: Store, website: String, picked: ByteArra
 fun ManageStoresScreen(app: AppScope, data: Snapshot) {
     var editing by remember { mutableStateOf<StoreForm?>(null) }
     var deleting by remember { mutableStateOf<Store?>(null) }
+    val scope = rememberCoroutineScope()
     val stores = data.storeList()
 
     Screen(app, "Läden") {
@@ -263,7 +264,9 @@ fun ManageStoresScreen(app: AppScope, data: Snapshot) {
             "„${store.name}“ löschen?",
             (if (open == 0) "" else "Auf der Liste stehen noch $open offene Artikel. ") + if (Variant.SOLO) "Die Liste wird gelöscht." else "Die Liste verschwindet auf allen Handys.",
             "Löschen", { deleting = null },
-        ) { app.online { delete("/stores/${store.id}?version=${store.version}") } }
+        ) {
+            app.online(then = { scope.launch { app.c.cards.remove(store.id) } }) { delete("/stores/${store.id}?version=${store.version}") }
+        }
     }
 }
 

@@ -56,6 +56,8 @@ Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht v
 - „Zuletzt abgehakt“ zum erneuten Eintragen, einzelne Artikel dort durch Wischen nach links entfernen
 - „Rückgängig“ nach dem Abhaken (Android-App)
 - Artikel in einen anderen Laden verschieben, Zutaten aus anderen Apps per „Teilen“ übernehmen (Android-App)
+- Offene Artikel als Text teilen, z. B. per WhatsApp (Android-App)
+- Kundenkarte je Laden: öffnet die App des Ladens oder zeigt ein Bild der Karte. Sie bleibt auf dem Handy (Android-App)
 - Widget für den Startbildschirm: die Liste eines Ladens sehen und abhaken, auch offline (Android-App)
 - Bildschirm bleibt an, solange eine Liste offen ist, abschaltbar (Android-App)
 - Helles, dunkles oder automatisches Design (Android-App)
