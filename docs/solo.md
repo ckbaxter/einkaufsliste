@@ -34,6 +34,7 @@ Auf dem Startbildschirm eine freie Stelle lange drücken, „Widgets“ und dann
 - Mengen, Notizen und Angebote für diese Woche, nächste Woche oder mit Datum
 - Ein Artikel auf mehreren Listen, beim Abhaken auf Wunsch überall
 - „Zuletzt abgehakt“ zum erneuten Eintragen, „Rückgängig“ nach dem Abhaken
+- „Gibt’s heute nicht“: offenen Artikel nach links wischen, morgen steht er wieder da
 - Suche über alle Läden, Artikel in einen anderen Laden verschieben
 - Zutaten aus anderen Apps über „Teilen“ übernehmen
 - Offene Artikel als Text teilen, z. B. per WhatsApp

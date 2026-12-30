@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS item (
     quantity TEXT,
     note TEXT,
     offer TEXT,
+    missed TEXT,
     done INTEGER NOT NULL DEFAULT 0,
     done_at TEXT,
     done_version INTEGER NOT NULL DEFAULT 1,
@@ -101,7 +102,7 @@ SCHEMA_VERSION = 1
 
 # Später dazugekommene Spalten. Ältere Server-Versionen kommen damit zurecht, deshalb bleibt SCHEMA_VERSION gleich und
 # man kann weiterhin auf die vorige Version zurück.
-ADDED_COLUMNS = {"store": {"website": "TEXT", "logo": "TEXT"}, "item": {"offer": "TEXT"}}
+ADDED_COLUMNS = {"store": {"website": "TEXT", "logo": "TEXT"}, "item": {"offer": "TEXT", "missed": "TEXT"}}
 DEFAULT_CATEGORIES = Path(__file__).with_name("default_categories.json")
 
 

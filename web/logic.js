@@ -125,6 +125,13 @@ export function offerHint(offer, today = new Date()) {
   return `Bis ${day(to)} Nicht gekauft? Dann steht danach „% vorbei“ dran.`;
 }
 
+/** Hinweis, wann es einen offenen Artikel nicht gab, sonst null. Wie in der Android-App (domain/Missed.kt). */
+export function missedLabel(missed, today = new Date()) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(missed ?? "")) return null;
+  if (missed >= dayKey(today)) return "heute nicht bekommen";
+  return `${missed === dayKey(plusDays(today, -1)) ? "gestern" : `am ${short(missed)}`} nicht bekommen`;
+}
+
 /** Eingegebene Tage zum Zeitraum: { offer } oder { error }. Ohne „Von“ gilt das Angebot ab sofort. */
 export function offerFromDates(from, to, today = new Date()) {
   const now = dayKey(today);

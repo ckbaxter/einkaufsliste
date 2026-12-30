@@ -36,6 +36,13 @@ def _offer(value: str) -> str:
     return value
 
 
+def _missed(value: str) -> str:
+    """Tag, an dem es den Artikel nicht gab, oder leer."""
+    if value and _day(value) is None:
+        raise ValueError("Erwartet wird ein Tag wie 2026-12-30")
+    return value
+
+
 def _text(max_length: int, min_length: int = 1):
     return Annotated[str, StringConstraints(strip_whitespace=True, min_length=min_length, max_length=max_length),
                      AfterValidator(_no_control_characters)]
@@ -46,6 +53,7 @@ Name80 = _text(80)
 Quantity = _text(20, min_length=0)
 Note = _text(200, min_length=0)
 Offer = Annotated[str, StringConstraints(max_length=21), AfterValidator(_offer)]
+Missed = Annotated[str, StringConstraints(max_length=10), AfterValidator(_missed)]
 Icon = _text(16)
 Color = Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")]
 Code6 = Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]
@@ -115,6 +123,7 @@ class ItemPatch(Base):
     quantity: Quantity | None = None
     note: Note | None = None
     offer: Offer | None = None
+    missed: Missed | None = None
     category_id: Id | None = None
 
 

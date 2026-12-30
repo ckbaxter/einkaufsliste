@@ -55,6 +55,7 @@ Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht v
 - Artikel als „im Angebot“ markieren, für diese Woche, nächste Woche oder mit Datum. Verpasste Angebote bleiben sichtbar
 - „Zuletzt abgehakt“ zum erneuten Eintragen, einzelne Artikel dort durch Wischen nach links entfernen
 - „Rückgängig“ nach dem Abhaken (Android-App)
+- „Gibt’s heute nicht“: offenen Artikel nach links wischen, dann erscheint er am nächsten Tag wieder oder zieht in einen anderen Laden um (Android-App)
 - Artikel in einen anderen Laden verschieben, Zutaten aus anderen Apps per „Teilen“ übernehmen (Android-App)
 - Offene Artikel als Text teilen, z. B. per WhatsApp (Android-App)
 - Kundenkarte je Laden: öffnet die App des Ladens oder zeigt ein Bild der Karte. Sie bleibt auf dem Handy (Android-App)

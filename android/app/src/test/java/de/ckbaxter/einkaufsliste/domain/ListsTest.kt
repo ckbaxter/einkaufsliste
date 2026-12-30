@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.time.ZoneOffset
 
 internal val OBST = Category("obst", "Obst", "🍎", "#D9480F", sortOrder = 0, keywords = listOf("apfel"))
@@ -50,7 +51,7 @@ class ListsTest {
         val data = snapshot(
             Item("1", "rewe", "p-apfel"), Item("2", "rewe", "p-bier"), Item("3", "rewe", "p-butter", done = true), Item("4", "aldi", "p-butter"),
         )
-        val sections = data.sections("rewe", listOf("drinks"))
+        val sections = data.sections("rewe", listOf("drinks"), LocalDate.of(2026, 12, 30))
         assertEquals(listOf("drinks", "obst"), sections.map { it.category.id })
         assertEquals("Unterkategorien stehen bei ihrer Hauptkategorie", "bier", sections[0].rows.single().category.id)
         assertEquals(listOf("3"), data.recentlyDone("rewe").map { it.item.id })
@@ -133,7 +134,7 @@ class ListsTest {
     @Test
     fun scrolltZumNeuenArtikelNurNachOben() {
         val data = snapshot(Item("apfel", "rewe", "p-apfel"), Item("butter", "rewe", "p-butter"), Item("bier", "rewe", "p-bier"))
-        val keys = data.sections("rewe", emptyList()).keys()
+        val keys = data.sections("rewe", emptyList(), LocalDate.of(2026, 12, 30)).keys()
         assertEquals(listOf("k-obst", "apfel", "k-milch", "butter", "k-drinks", "bier"), keys)
 
         // Ganz oben bleibt ganz oben, auch wenn ein anderes Handy etwas einträgt

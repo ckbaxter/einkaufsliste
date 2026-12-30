@@ -254,6 +254,7 @@ class Repository(private val api: Api, file: File, private val scope: CoroutineS
                     op.quantity?.let { put("quantity", it) }
                     op.note?.let { put("note", it) }
                     op.offer?.let { put("offer", it) }
+                    op.missed?.let { put("missed", it) }
                     op.categoryId?.let { put("categoryId", it) }
                 })).version
                 return

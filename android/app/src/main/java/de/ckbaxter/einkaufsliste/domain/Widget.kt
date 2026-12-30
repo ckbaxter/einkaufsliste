@@ -1,6 +1,7 @@
 package de.ckbaxter.einkaufsliste.domain
 
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 import java.time.ZoneId
 
 // Was das Widget zeigt, ohne Android. Gezeichnet wird in widget/WidgetViews.kt.
@@ -24,8 +25,8 @@ fun Snapshot.checkedState(checked: Checked?): CheckedState? {
 }
 
 /** Offene Einträge in Gangfolge, ohne Überschriften. Dazu die Hauptkategorie, sie bestimmt die Farbe. */
-fun Snapshot.widgetRows(storeId: String, order: List<String>): List<Pair<Category, Line>> =
-    sections(storeId, order).flatMap { section -> section.rows.map { section.category to it } }
+fun Snapshot.widgetRows(storeId: String, order: List<String>, today: LocalDate): List<Pair<Category, Line>> =
+    sections(storeId, order, today).flatMap { section -> section.rows.map { section.category to it } }
 
 /**
  * Zeile unter dem Ladennamen, z. B. „7 offen · Stand 16:12“ oder „offline · Stand 14:05 · 2 warten“. Anders als in der

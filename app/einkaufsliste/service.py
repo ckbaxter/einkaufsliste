@@ -74,7 +74,8 @@ def _product_out(row: sqlite3.Row) -> dict:
 
 def _item_out(row: sqlite3.Row) -> dict:
     return _common(row, {"storeId": row["store_id"], "productId": row["product_id"], "quantity": row["quantity"],
-                         "note": row["note"], "offer": row["offer"], "done": bool(row["done"]), "doneAt": row["done_at"]})
+                         "note": row["note"], "offer": row["offer"], "missed": row["missed"], "done": bool(row["done"]),
+                         "doneAt": row["done_at"]})
 
 
 OUT = {"store": _store_out, "category": _category_out, "product": _product_out, "item": _item_out}
@@ -229,7 +230,8 @@ def delete_product(db: Database, product_id: str, version: int) -> None:
 # ---------- Einträge ----------
 
 def _set_done(conn: sqlite3.Connection, row: sqlite3.Row, done: bool, extra: dict | None = None) -> sqlite3.Row:
-    return _write(conn, "item", row, {**(extra or {}), "done": int(done), "done_at": now() if done else None,
+    missed = {"missed": None} if done else {}  # gekauft, also hat es ihn doch gegeben
+    return _write(conn, "item", row, {**(extra or {}), **missed, "done": int(done), "done_at": now() if done else None,
                                       "done_version": row["version"] + 1})
 
 
@@ -261,13 +263,13 @@ def create_item(db: Database, data: dict) -> tuple[dict, bool]:
         if not already_open:
             # Neuer Einkauf: Menge und Angebot vom letzten Mal gelten nicht mehr, die Notiz bleibt
             row = _set_done(conn, row, False, {"quantity": None, "offer": None, **given})
-        elif any(row[k] != v for k, v in given.items()):
-            row = _write(conn, "item", row, given)
+        elif row["missed"] or any(row[k] != v for k, v in given.items()):
+            row = _write(conn, "item", row, {**given, "missed": None})  # wieder gewünscht, auch wenn es ihn heute nicht gab
         return out(row, already_open), False
 
 
 def update_item(db: Database, item_id: str, version: int, changes: dict) -> dict:
-    """Menge, Notiz und Angebot gehören zum Eintrag, die Kategorie zum Artikel. Ein neuer Name wechselt den Artikel."""
+    """Menge, Notiz, Angebot und „heute nicht bekommen“ gehören zum Eintrag, die Kategorie zum Artikel. Ein neuer Name wechselt den Artikel."""
     with db.tx() as conn:
         row = _checked(conn, "item", item_id, version)
         name, category_id = changes.pop("name", None), changes.pop("category_id", None)

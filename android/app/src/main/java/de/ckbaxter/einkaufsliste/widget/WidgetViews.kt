@@ -94,7 +94,7 @@ class WidgetViews(private val context: Context, private val widgetId: Int, priva
     }
 
     private fun small(store: Store) = views(R.layout.widget_small).apply {
-        val open = data.openCount(store.id)
+        val open = data.openCount(store.id, LocalDate.now())
         text(R.id.name, store.name, TEXT)
         text(R.id.count, "$open", TEXT)
         if (state.unsaved) text(R.id.status, "nicht gespeichert", ERROR)
@@ -106,7 +106,7 @@ class WidgetViews(private val context: Context, private val widgetId: Int, priva
 
     private fun RemoteViews.header(store: Store) {
         text(R.id.name, store.name, TEXT)
-        val open = data.openCount(store.id)
+        val open = data.openCount(store.id, LocalDate.now())
         when {
             state.unsaved -> text(R.id.status, "Speichern fehlgeschlagen", ERROR)
             Variant.SOLO -> text(R.id.status, "$open offen", MUTED)
@@ -131,12 +131,12 @@ class WidgetViews(private val context: Context, private val widgetId: Int, priva
 
     private fun list(store: Store, order: List<String>, options: Bundle) = views(R.layout.widget_list).apply {
         header(store)
-        val rows = data.widgetRows(store.id, order)
+        val today = LocalDate.now()
+        val rows = data.widgetRows(store.id, order, today)
         setViewVisibility(R.id.list, if (rows.isEmpty()) View.GONE else View.VISIBLE)
         setViewVisibility(R.id.empty, if (rows.isEmpty()) View.VISIBLE else View.GONE)
         text(R.id.empty, "Alles erledigt.", MUTED)
 
-        val today = LocalDate.now()
         val items = RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2)
         rows.take(MAX_ROWS).forEach { (section, line) -> items.addItem(stableId(line.item.id), row(section, line, today)) }
         if (rows.size > MAX_ROWS) {

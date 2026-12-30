@@ -99,7 +99,8 @@ fun Refreshable(app: AppScope, content: @Composable BoxScope.() -> Unit) {
 
 @Composable
 private fun StoreCard(data: Snapshot, store: Store, today: LocalDate, onClick: () -> Unit) {
-    val open = data.sections(store.id, store.categoryOrder).flatMap { it.rows }
+    val open = data.sections(store.id, store.categoryOrder, today).flatMap { it.rows }
+    val missed = data.missedRows(store.id, today)
     val (offers, others) = open.offersFirst(today)
     val offerStyle = SpanStyle(color = if (offers.isEmpty()) Color.Unspecified else offerColors().first, fontWeight = FontWeight.Bold)
     Panel {
@@ -120,7 +121,7 @@ private fun StoreCard(data: Snapshot, store: Store, today: LocalDate, onClick: (
                 }
                 Text(
                     buildAnnotatedString {
-                        if (open.isEmpty()) append("Alles erledigt")
+                        if (open.isEmpty()) append(if (missed.isEmpty()) "Alles erledigt" else "Heute nicht bekommen: ${missed.joinToString(", ") { it.product.name }}")
                         withStyle(offerStyle) { append(offers.joinToString(", ") { it.product.name }) }
                         if (offers.isNotEmpty() && others.isNotEmpty()) append(", ")
                         append(others.joinToString(", ") { it.product.name })

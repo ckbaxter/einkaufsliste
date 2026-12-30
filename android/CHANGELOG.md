@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Neu: „Gibt’s heute nicht“. Einen offenen Artikel nach links wischen und wählen: „Morgen wieder zeigen“ oder in einen anderen Laden verschieben. Bis zum nächsten Tag steht er grau unten in der Liste, der Pfeil holt ihn sofort zurück. App mit Server: Bitte zuerst den Server aktualisieren.
+
 ## [1.11.0] - 2026-12-30
 
 - Neu: Kundenkarte je Laden. In der Liste über ⋮ einrichten, danach öffnet das Kartensymbol oben die App des Ladens (z. B. Lidl Plus) oder zeigt ein Bild deiner Karte groß und hell, auch offline. Die Karte bleibt auf diesem Handy.

@@ -5,7 +5,7 @@
 // Ausgabe: Texte kommen ausschließlich über textContent in die Seite, nie als HTML.
 
 import {
-  alsoOn, categoryOf, categoryTree, dayKey, emptySnapshot, markParts, matchProducts, merge, nameKey, offerBadge, offerChoices,
+  alsoOn, categoryOf, categoryTree, dayKey, emptySnapshot, markParts, matchProducts, merge, missedLabel, nameKey, offerBadge, offerChoices,
   offerFromDates, offerHint, offerSpan, openCount, openItem, parseEntry, productByName, recentlyDone, searchItems, sections,
   storeList, suggestCategory, whiteTextOn,
 } from "./logic.js";
@@ -342,7 +342,7 @@ function renderList(store) {
     el("h2", {}, el("span", { className: "symbol", ariaHidden: "true", style: { "--color": category.color } }, category.icon), category.name),
     ...rows.map(({ item, product, category: own }) => {
       const others = alsoOn(snap, item);
-      const details = [item.quantity, own.parentId && `${own.icon} ${own.name}`, item.note, others.length && `auch auf ${others.join(", ")}`];
+      const details = [item.quantity, missedLabel(item.missed), own.parentId && `${own.icon} ${own.name}`, item.note, others.length && `auch auf ${others.join(", ")}`];
       return el("div", { className: "row" },
         el("div", { className: "text" }, el("span", {}, el("span", {}, product.name), ...badge(item.offer)), el("small", {}, details.filter(Boolean).join(" · "))),
         el("button", { type: "button", className: "round", ariaLabel: `${product.name} ändern`, data: { key: `edit-${item.id}` },

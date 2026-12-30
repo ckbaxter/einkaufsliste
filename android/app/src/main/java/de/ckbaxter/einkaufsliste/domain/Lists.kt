@@ -51,26 +51,28 @@ fun Snapshot.openElsewhere(item: Item): List<Item> = items.values
     .filter { it.productId == item.productId && it.storeId != item.storeId && !it.done && it.storeId in stores }
     .sortedWith(compareBy({ stores[it.storeId]?.sortOrder }, { stores[it.storeId]?.name }))
 
-fun Snapshot.openCount(storeId: String): Int = items.values.count { it.storeId == storeId && !it.done }
+/** Mit [today] zählt nicht mit, was es heute nicht gab. */
+fun Snapshot.openCount(storeId: String, today: LocalDate? = null): Int =
+    items.values.count { it.storeId == storeId && !it.done && (today == null || !missedToday(it.missed, today)) }
 
 /** Wohin ein eingetippter Artikel kommt: neu auf die Listen von [add], auf denen von [present] steht er schon. */
 data class Placement(val add: List<Store>, val present: List<Store>)
 
 /**
  * Mit einer Menge wird auch gesetzt, was schon auf der Liste steht: So lässt sie sich nachtragen. Ein Angebot gilt nur
- * im Laden [offerIn] und lässt sich dort genauso nachtragen.
+ * im Laden [offerIn] und lässt sich dort genauso nachtragen. Gab es den Artikel nicht, kommt er wieder nach oben.
  */
 fun Snapshot.place(name: String, quantity: String?, storeIds: List<String>, offerIn: String? = null): Placement {
     val product = productByName(nameKey(name))
     val (present, add) = storeIds.distinct().mapNotNull { stores[it] }.partition { store ->
-        quantity == null && store.id != offerIn && product != null && items.values.any { it.storeId == store.id && it.productId == product.id && !it.done }
+        quantity == null && store.id != offerIn && product != null && items.values.any { it.storeId == store.id && it.productId == product.id && !it.done && it.missed == null }
     }
     return Placement(add, present)
 }
 
-/** Offene Einträge eines Ladens, nach Hauptkategorie gruppiert und in Gangfolge. */
-fun Snapshot.sections(storeId: String, order: List<String>): List<Section> {
-    val rows = items.values.filter { it.storeId == storeId && !it.done }.mapNotNull(::row)
+/** Offene Einträge eines Ladens, nach Hauptkategorie gruppiert und in Gangfolge. Was es heute nicht gab, fehlt, siehe [missedRows]. */
+fun Snapshot.sections(storeId: String, order: List<String>, today: LocalDate): List<Section> {
+    val rows = items.values.filter { it.storeId == storeId && !it.done && !missedToday(it.missed, today) }.mapNotNull(::row)
         .groupBy { mainCategory(it.category).id }
     return walkOrder(categories.values, order).mapNotNull { main ->
         rows[main.id]?.let { list ->

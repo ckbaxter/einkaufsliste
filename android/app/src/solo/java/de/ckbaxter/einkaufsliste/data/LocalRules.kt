@@ -204,7 +204,7 @@ class LocalRules(book: Book, private val now: () -> String, private val newId: (
         live(ITEMS).firstOrNull { it.value.storeId == storeId && it.value.productId == productId }
 
     private fun writeDone(row: Row<Item>, done: Boolean, change: (Item) -> Item = { it }): Item =
-        write(ITEMS, row, doneVersion = row.value.version + 1) { change(it).copy(done = done, doneAt = if (done) now() else null) }.value
+        write(ITEMS, row, doneVersion = row.value.version + 1) { change(it).copy(done = done, doneAt = if (done) now() else null, missed = it.missed.takeIf { _ -> !done }) }.value
 
     /**
      * Artikel auf eine Liste setzen. Wiederholbar: Dieselbe [id] oder ein Artikel, der schon offen auf der Liste steht,
@@ -225,6 +225,7 @@ class LocalRules(book: Book, private val now: () -> String, private val newId: (
         }
         val changed = row.value.copy(
             quantity = newQuantity ?: row.value.quantity, note = newNote ?: row.value.note, offer = newOffer ?: row.value.offer,
+            missed = null, // wieder gewünscht, auch wenn es ihn heute nicht gab
         )
         return if (changed == row.value) row.value else write(ITEMS, row) { changed }.value
     }
@@ -235,6 +236,7 @@ class LocalRules(book: Book, private val now: () -> String, private val newId: (
      */
     fun updateItem(
         id: String, version: Int, name: String?, quantity: String?, note: String?, offer: String?, categoryId: String?,
+        missed: String? = null,
     ): Item {
         val row = checked(ITEMS, id, version)
         val old = find(PRODUCTS, row.value.productId).value
@@ -248,6 +250,7 @@ class LocalRules(book: Book, private val now: () -> String, private val newId: (
                 quantity = if (quantity == null) it.quantity else quantity.ifEmpty { null },
                 note = if (note == null) it.note else note.ifEmpty { null },
                 offer = if (offer == null) it.offer else offer.ifEmpty { null },
+                missed = if (missed == null) it.missed else missed.ifEmpty { null },
             )
         }.value
     }
