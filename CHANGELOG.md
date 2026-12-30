@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-30
+
 - Neu: Einträge merken sich, wenn es einen Artikel heute nicht gab. Die nächste App-Version braucht dafür diese Server-Version, bitte zuerst den Server aktualisieren.
 - Weboberfläche: Bei solchen Artikeln steht „heute nicht bekommen“ oder „gestern nicht bekommen“ dabei.
 
