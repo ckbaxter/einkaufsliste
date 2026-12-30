@@ -1,6 +1,7 @@
 package de.ckbaxter.einkaufsliste.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,6 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
@@ -297,11 +299,44 @@ private fun EntryOptions(
     offer: String?, today: LocalDate, onOffer: (String?) -> Unit,
 ) {
     OfferBox(offer, today, onOffer)
-    if (stores.isEmpty()) return
-    FilledRows(8.dp, Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        Hint("Auch auf")
-        // Ohne Haken: Er würde das Feld breiter machen, und die Läden sprängen beim Antippen in andere Zeilen
-        stores.byName().forEach { FilterChip(it.id in chosen, { onToggle(it.id) }, { Text(it.name, maxLines = 1) }) }
+    if (stores.isNotEmpty()) AlsoBox(stores, chosen, onToggle)
+}
+
+private class AlsoColors(val back: Color, val border: Color, val ink: Color, val chip: Color, val line: Color, val on: Color, val onInk: Color)
+
+/** Dezentes Blau, damit sich „Auch auf“ vom orangen Angebotsfeld darüber absetzt. */
+@Composable
+private fun alsoColors() = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+    AlsoColors(Color(0xFF1B2D42), Color(0xFF4A6C94), Color(0xFFCFE2F8), Color(0xFF111412), Color(0xFF4A6C94), Color(0xFF9CC3F0), Color(0xFF0B2440))
+} else {
+    AlsoColors(Color(0xFFE6F0FA), Color(0xFF7FA6D4), Color(0xFF17406B), Color.White, Color(0xFF9DBCE0), Color(0xFF2F66A8), Color.White)
+}
+
+@Composable
+private fun AlsoBox(stores: List<Store>, chosen: List<String>, onToggle: (String) -> Unit) {
+    val colors = alsoColors()
+    Surface(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+        shape = RoundedCornerShape(16.dp), color = colors.back, contentColor = colors.ink, border = BorderStroke(1.5.dp, colors.border),
+    ) {
+        // Die Felder reservieren oben und unten schon je 8 dp zum Antippen
+        FilledRows(8.dp, Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            Text("Auch auf", Modifier.padding(horizontal = 4.dp), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            // Ohne Haken: Er würde das Feld breiter machen, und die Läden sprängen beim Antippen in andere Zeilen
+            stores.byName().forEach { store ->
+                val on = store.id in chosen
+                FilterChip(
+                    on, { onToggle(store.id) }, { Text(store.name, maxLines = 1) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = colors.chip, labelColor = colors.ink,
+                        selectedContainerColor = colors.on, selectedLabelColor = colors.onInk,
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true, selected = on, borderColor = colors.line, selectedBorderColor = colors.on, selectedBorderWidth = 1.dp,
+                    ),
+                )
+            }
+        }
     }
 }
 
