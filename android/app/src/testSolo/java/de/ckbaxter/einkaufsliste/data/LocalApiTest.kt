@@ -179,6 +179,18 @@ class LocalApiTest {
     }
 
     @Test
+    fun heuteNichtBekommen() {
+        val rewe = store()
+        fun miss(item: Item, day: String) = item(patch("/items/${item.id}", "version" to item.version, "missed" to day))
+        val item = miss(add(rewe, "Milch"), "2026-12-30")
+        assertEquals("2026-12-30", item.missed)
+        val again = add(rewe, "Milch")
+        assertEquals("neu eingetragen", null, again.missed)
+        assertEquals("abgehakt", null, done(miss(again, "2026-12-30")).missed)
+        fails(422, "validation_error") { patch("/items/${item.id}", "version" to 1, "missed" to "heute") }
+    }
+
+    @Test
     fun konfliktNenntDenAktuellenStand() {
         val item = add(store(), "Milch")
         patch("/items/${item.id}", "version" to 1, "quantity" to "2 l")

@@ -423,6 +423,32 @@ def main():
         adb("shell", "input", "swipe", "270", "450", "270", "850", "300")
         time.sleep(1)
 
+    print("Gibt's heute nicht")
+    def swipe_onions():
+        y = str(see("Zwiebeln abhaken")["y"])
+        adb("shell", "input", "swipe", "450", y, "40", y, "300")
+        see("Zwiebeln: heute nicht bekommen")
+    swipe_onions()
+    shot("05-heute-nicht-auswahl")
+    tap("Morgen wieder zeigen", exact=True)
+    see("Zwiebeln: morgen wieder")
+    scroll_to("Zwiebeln zurück auf die Liste")
+    shot("05-heute-nicht-liste")
+    if find("Zwiebeln abhaken"):
+        sys.exit("✗ Zwiebeln stehen noch bei den offenen Artikeln")
+    wait("Der Server kennt den Tag", lambda: server_items(rewe)["Zwiebeln"]["missed"])
+    tap("Zwiebeln zurück auf die Liste", exact=True)
+    wait("Zwiebeln sind am Server wieder normal offen", lambda: server_items(rewe)["Zwiebeln"]["missed"] is None)
+    onions = server_items(rewe)["Zwiebeln"]
+    onions = call("PATCH", f"/items/{onions['id']}", {"version": onions["version"], "missed": "2026-01-05"})
+    for _ in range(2):  # wieder nach oben
+        adb("shell", "input", "swipe", "270", "450", "270", "850", "300")
+        time.sleep(1)
+    see("am 5.1. nicht bekommen")
+    shot("05-heute-nicht-danach")
+    call("PATCH", f"/items/{onions['id']}", {"version": onions["version"], "missed": ""})
+    gone("am 5.1. nicht bekommen")
+
     print("Bearbeiten")
     long_press("Zwiebeln", exact=True)
     see("Artikel bearbeiten")

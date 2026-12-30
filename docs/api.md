@@ -42,7 +42,7 @@ Token laufen nicht ab. Jedes Handy kann jeden Zugang sperren (`DELETE /devices/{
 | `store` (Laden, je eine Liste) | `name` (1–40), `color` (`#RRGGBB`), `sortOrder`, `categoryOrder` (gemeinsame Gangfolge: IDs von Hauptkategorien), `logo` (Prüfsumme des Bildes oder null), `website` (Webseite, von der das Logo kommt, sonst null) |
 | `category` | `name` (1–40), `icon` (Emoji), `color`, `parentId` (null = Hauptkategorie), `sortOrder`, `keywords` (für Vorschläge), `fallback` (true nur bei „Sonstiges“) |
 | `product` (Artikel) | `name` (1–80), `categoryId` |
-| `item` (Eintrag auf einer Liste) | `storeId`, `productId`, `quantity` (freier Text, ≤ 20), `note` (≤ 200), `offer` (Angebot: null, `open`, der Montag der Angebotswoche, z. B. `2026-12-21`, oder ein Zeitraum `von/bis`, z. B. `2027-01-07/2027-01-09`), `done`, `doneAt` |
+| `item` (Eintrag auf einer Liste) | `storeId`, `productId`, `quantity` (freier Text, ≤ 20), `note` (≤ 200), `offer` (Angebot: null, `open`, der Montag der Angebotswoche, z. B. `2026-12-21`, oder ein Zeitraum `von/bis`, z. B. `2027-01-07/2027-01-09`), `missed` (Tag, an dem es den Artikel nicht gab, z. B. `2026-12-30`, sonst null; Abhaken und erneutes Eintragen entfernen ihn), `done`, `doneAt` |
 | `device` | `id`, `name`, `role`, `createdAt`, `lastSeenAt`, `current` (das anfragende Gerät) |
 
 ### Regeln
@@ -103,7 +103,7 @@ Ohne gekoppeltes Handy schreibt der Server beim Start einen Code ins Log. Späte
 | Methode | Pfad | Zweck |
 |---|---|---|
 | POST | `/items` | `{"storeId": "…", "name": "Milch", "quantity": "1 l", "note": null, "offer": null, "categoryId": null, "id": null}`. `201` neu, `200` schon vorhanden oder wieder geöffnet. Die Antwort enthält zusätzlich `alreadyOpen`: true, wenn der Artikel vorher schon offen auf der Liste stand. Frostock fragt dann, ob die Menge steigen soll |
-| PATCH | `/items/{id}` | `name` (wechselt den Artikel), `quantity`, `note`, `offer` (leerer Text entfernt es), `categoryId` (gilt für den Artikel), mit `version` |
+| PATCH | `/items/{id}` | `name` (wechselt den Artikel), `quantity`, `note`, `offer` (leerer Text entfernt es), `missed` (leerer Text entfernt es), `categoryId` (gilt für den Artikel), mit `version` |
 | POST | `/items/{id}/done` | `{"version": 3, "done": true}`, siehe unten |
 | DELETE | `/items/{id}?version=…` | Von der Liste nehmen, ohne abzuhaken |
 

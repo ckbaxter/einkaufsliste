@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import de.ckbaxter.einkaufsliste.R
 import de.ckbaxter.einkaufsliste.Variant
 import de.ckbaxter.einkaufsliste.domain.*
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
 
@@ -89,6 +90,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     var menu by remember { mutableStateOf(false) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var missing by rememberSaveable { mutableStateOf<String?>(null) } // Eintrag, den es heute nicht gibt
     var asking by remember { mutableStateOf<Line?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     var settingCard by rememberSaveable { mutableStateOf(false) }
@@ -118,7 +120,8 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         app.c.typeInto = null
     }
 
-    val sections = data.sections(store.id, app.c.prefs.walkOrders[store.id] ?: store.categoryOrder)
+    val sections = data.sections(store.id, app.c.prefs.walkOrders[store.id] ?: store.categoryOrder, today)
+    val missed = data.missedRows(store.id, today)
     val recent = data.recentlyDone(store.id)
 
     // Neues über der obersten sichtbaren Zeile zeigen. Muss vor dem nächsten Zeichnen feststehen, daher keine Coroutine
@@ -190,6 +193,16 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         else offerUndo(row, if (everywhere) others else emptyList())
     }
 
+    fun showAgain(id: String) {
+        val item = repo.view.value.data.items[id] ?: return
+        repo.change(Op.Edit(id, item.version, item, missed = ""))
+    }
+
+    fun showTomorrow(row: Line) {
+        repo.change(Op.Edit(row.item.id, row.item.version, row.item, missed = LocalDate.now().toString()))
+        app.notify("${row.product.name}: morgen wieder", "Rückgängig") { showAgain(row.item.id) }
+    }
+
     Screen(
         app, store.name, status = true, symbol = { StoreTile(store, 32) },
         actions = {
@@ -218,13 +231,17 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
                 Refreshable(app) {
                     LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp)) { // Platz für die Meldung
                         if (sections.isEmpty()) {
-                            item(key = "leer") { Text("Alles erledigt.", Modifier.padding(vertical = 24.dp)) }
+                            item(key = "leer") { Text(if (missed.isEmpty()) "Alles erledigt." else "Sonst alles erledigt.", Modifier.padding(vertical = 24.dp)) }
                         }
                         sections.forEach { section ->
                             item(key = section.key) { SectionHeader(section.category) }
                             items(section.rows, key = { it.item.id }) { row ->
-                                OpenRow(data, row, section.category, today, onCheck = { check(row) }, onEdit = { editing = row.item.id })
+                                OpenRow(data, row, section.category, today, onCheck = { check(row) }, onEdit = { editing = row.item.id }, onMissed = { missing = row.item.id })
                             }
+                        }
+                        if (missed.isNotEmpty()) {
+                            item(key = "heute-nicht") { MissedHeader() }
+                            items(missed, key = { it.item.id }) { row -> MissedRow(row) { showAgain(row.item.id) } }
                         }
                         if (recent.isNotEmpty()) {
                             item(key = "abgehakt") { Heading("Zuletzt abgehakt", Modifier.padding(top = 16.dp, bottom = 4.dp)) }
@@ -259,6 +276,10 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         // Bekommt ein neuer Eintrag beim Senden eine andere ID, schließt sich das Blatt
         val row = data.items[id]?.let(data::row)
         if (row != null) ItemSheet(app, data, row) { editing = null } else LaunchedEffect(id) { editing = null }
+    }
+    missing?.let { id ->
+        val row = data.items[id]?.takeIf { !it.done }?.let(data::row)
+        if (row != null) MissedSheet(app, data, row, onLater = { showTomorrow(row) }) { missing = null } else LaunchedEffect(id) { missing = null }
     }
     asking?.let { row ->
         DuplicateSheet(app, data, row) { also ->
@@ -463,22 +484,60 @@ private fun SectionHeader(category: Category) = Row(
  * der Zeile der Notiz oder neben „auch bei“.
  * Ein Angebot steht als Schild hinter dem Namen, ein langer Name wird dafür gekürzt.
  * Antippen hakt den Artikel über die ganze Breite ab, langes Drücken öffnet das Bearbeiten. Das Kästchen zeigt nur an.
+ * Nach links wischen heißt „gibt’s heute nicht“.
  */
+@Composable
+private fun OpenRow(data: Snapshot, row: Line, section: Category, today: LocalDate, onCheck: () -> Unit, onEdit: () -> Unit, onMissed: () -> Unit) {
+    // Erst ab 40 % der Breite, wie unter „Zuletzt abgehakt“
+    val swipe = rememberSwipeToDismissBoxState(positionalThreshold = { it * 0.4f })
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { swipe.snapTo(SwipeToDismissBoxValue.Settled) }
+    SwipeToDismissBox(
+        swipe,
+        backgroundContent = {
+            if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) MissedBackground()
+        },
+        modifier = Modifier.padding(bottom = 4.dp),
+        enableDismissFromStartToEnd = false,
+        // Es kommt erst die Auswahl, die Zeile bleibt also stehen
+        onDismiss = {
+            onMissed()
+            scope.launch { swipe.reset() }
+        },
+    ) { OpenRowContent(data, row, section, today, onCheck, onEdit, onMissed) }
+}
+
+@Composable
+private fun MissedBackground() = Row(
+    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)).padding(end = 16.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Icon(painterResource(R.drawable.ic_clock), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text("Heute nicht", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+}
+
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-private fun OpenRow(data: Snapshot, row: Line, section: Category, today: LocalDate, onCheck: () -> Unit, onEdit: () -> Unit) = Panel(
-    Modifier.padding(bottom = 4.dp), color = tintOf(section.color),
-) {
+private fun OpenRowContent(
+    data: Snapshot, row: Line, section: Category, today: LocalDate, onCheck: () -> Unit, onEdit: () -> Unit, onMissed: () -> Unit,
+) = Panel(color = tintOf(section.color)) {
     val offer = offerLabel(row.item.offer, today)
+    val missed = missedLabel(row.item.missed, today)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .combinedClickable(onClickLabel = "Abhaken", onLongClickLabel = "Bearbeiten", onClick = onCheck, onLongClick = onEdit)
-            .semantics { contentDescription = listOfNotNull("${row.product.name} abhaken", offer?.spoken).joinToString(", ") },
+            .semantics {
+                contentDescription = listOfNotNull("${row.product.name} abhaken", offer?.spoken, missed).joinToString(", ")
+                // TalkBack kann nicht wischen und bekommt dafür eine eigene Aktion
+                customActions = listOf(CustomAccessibilityAction("${row.product.name} heute nicht bekommen") { onMissed(); true })
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Ohne Klick-Handler ist das Kästchen nur eine Anzeige, die Zeile darum herum nimmt die Eingabe an
         Checkbox(false, null, Modifier.size(width = 56.dp, height = 48.dp).clearAndSetSemantics {})
-        val sub = row.category.takeIf { it.parentId != null }?.let { "${it.icon} ${it.name}" }
+        val sub = listOfNotNull(row.category.takeIf { it.parentId != null }?.let { "${it.icon} ${it.name}" }, missed)
+            .joinToString(" · ").ifEmpty { null }
         val note = row.item.note
         val compact = sub != null && note == null && row.alsoIn.isEmpty()
         Column(
@@ -512,6 +571,34 @@ private fun OpenRow(data: Snapshot, row: Line, section: Category, today: LocalDa
             }
         }
         row.item.quantity?.let { Text(it, Modifier.padding(end = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+private fun MissedHeader() = Row(
+    Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    Icon(painterResource(R.drawable.ic_clock), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        "Heute nicht bekommen", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Hint("morgen wieder da")
+}
+
+/** Grau und ohne Kästchen: Der Pfeil holt den Artikel zurück an seinen Platz. */
+@Composable
+private fun MissedRow(row: Line, onBack: () -> Unit) = Panel(
+    Modifier.padding(bottom = 4.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(row.product.name, Modifier.weight(1f), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        row.item.quantity?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        IconButton(onBack) {
+            Icon(painterResource(R.drawable.ic_undo), "${row.product.name} zurück auf die Liste", tint = MaterialTheme.colorScheme.primary)
+        }
     }
 }
 

@@ -247,3 +247,39 @@ fun DuplicateSheet(app: AppScope, data: Snapshot, row: Line, onClose: (List<Item
         Hint("Immer überall oder nie abhaken: in den Einstellungen festlegen.")
     }
 }
+
+/** Diesen Artikel gibt es heute nicht: morgen wieder zeigen oder in einem anderen Laden kaufen. Geht auch offline. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MissedSheet(app: AppScope, data: Snapshot, row: Line, onLater: () -> Unit, onDismiss: () -> Unit) {
+    val item = row.item
+    val others = data.storeList().filter { it.id != item.storeId }.byName()
+    val there = row.alsoIn.map { it.storeId }
+    Sheet(onDismiss) {
+        Text("${row.product.name}: heute nicht bekommen", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Panel {
+            LinkRow("Morgen wieder zeigen", "Bis dahin steht der Artikel unten in der Liste") {
+                onLater()
+                onDismiss()
+            }
+        }
+        if (others.isNotEmpty()) {
+            Text("Oder in anderen Laden verschieben", style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                others.forEach { store ->
+                    AssistChip({
+                        app.c.repo.change(
+                            Op.Move(item.id, item.version, UUID.randomUUID().toString(), store.id, row.product.name, item.quantity, item.note),
+                        )
+                        app.notify("${row.product.name} steht jetzt auf der Liste ${store.name}.")
+                        onDismiss()
+                    }, { Text(store.name) }, enabled = store.id !in there)
+                }
+            }
+            Hint(
+                "Menge und Notiz ziehen mit um." +
+                    if (there.isEmpty()) "" else " Steht schon auf: ${data.storeNames(row.alsoIn)}.",
+            )
+        }
+    }
+}

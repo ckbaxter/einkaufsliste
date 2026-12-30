@@ -40,6 +40,7 @@ sealed interface Op {
         val note: String? = null,
         val categoryId: String? = null,
         val offer: String? = null,
+        val missed: String? = null,
     ) : Op
 
     @Serializable
@@ -80,7 +81,7 @@ fun Snapshot.applyOps(ops: List<Op>): Snapshot = ops.fold(this) { state, op -> s
 
 private fun Snapshot.apply(op: Op): Snapshot = when (op) {
     is Op.Add -> add(op)
-    is Op.SetDone -> change(op.itemId) { it.copy(done = op.done, doneAt = op.at.takeIf { op.done }) }
+    is Op.SetDone -> change(op.itemId) { it.copy(done = op.done, doneAt = op.at.takeIf { op.done }, missed = it.missed.takeIf { _ -> !op.done }) }
     is Op.Remove -> copy(items = items - op.itemId)
     is Op.Edit -> edit(op)
     is Op.Move -> if (op.storeId in stores) copy(items = items - op.itemId).add(op.add) else this
@@ -97,7 +98,7 @@ private fun Snapshot.add(op: Op.Add): Snapshot {
     val existing = state.items.values.firstOrNull { it.storeId == op.storeId && it.productId == product.id }
     // Wie am Server: Ein abgehakter Artikel beginnt ohne Menge und Angebot vom letzten Mal
     val item = existing?.copy(
-        done = false, doneAt = null, note = op.note ?: existing.note,
+        done = false, doneAt = null, missed = null, note = op.note ?: existing.note,
         quantity = op.quantity ?: existing.quantity.takeIf { !existing.done },
         offer = op.offer ?: existing.offer.takeIf { !existing.done },
     ) ?: Item(op.itemId, op.storeId, product.id, op.quantity, op.note, op.offer, version = 0)
@@ -115,6 +116,7 @@ private fun Snapshot.edit(op: Op.Edit): Snapshot {
             quantity = if (op.quantity == null) it.quantity else op.quantity.ifBlank { null },
             note = if (op.note == null) it.note else op.note.ifBlank { null },
             offer = if (op.offer == null) it.offer else op.offer.ifBlank { null },
+            missed = if (op.missed == null) it.missed else op.missed.ifBlank { null },
         )
     }
 }
@@ -147,13 +149,15 @@ fun resolveEdit(op: Op.Edit, current: Item): Conflict {
     val quantity = wanted(op.quantity, op.before.quantity)
     val note = wanted(op.note, op.before.note)
     val offer = wanted(op.offer, op.before.offer)
+    val missed = wanted(op.missed, op.before.missed)
     val clash = (op.quantity != null && current.quantity != op.before.quantity && current.quantity != quantity) ||
         (op.note != null && current.note != op.before.note && current.note != note) ||
         (op.offer != null && current.offer != op.before.offer && current.offer != offer) ||
+        (op.missed != null && current.missed != op.before.missed && current.missed != missed) ||
         (op.name != null && current.productId != op.before.productId)
     val onlyText = op.name == null && op.categoryId == null
     val done = (op.quantity == null || current.quantity == quantity) && (op.note == null || current.note == note) &&
-        (op.offer == null || current.offer == offer)
+        (op.offer == null || current.offer == offer) && (op.missed == null || current.missed == missed)
     return when {
         onlyText && done -> Conflict.ALREADY_DONE
         clash -> Conflict.GIVE_UP

@@ -520,7 +520,9 @@ def test_rechenregeln_wie_auf_dem_server(open_page):
             same: sameProduct.every(([a, b]) => logic.nameKey(a) === logic.nameKey(b)),
             entries: ['2 Paprika', '500 g Hack', 'Milch 1,5 l', 'Milch 3,5%', '7up', 'Brot'].map((t) => {
                 const e = logic.parseEntry(t); return [e.name, e.quantity]; }),
+            missed: ['2027-01-01', '2026-12-31', '2026-12-28', null].map((d) => logic.missedLabel(d, new Date(2027, 0, 1))),
         };
     }""", CASES)
     assert result["suggestions"] == CASES["suggestions"] and result["same"]
+    assert result["missed"] == ["heute nicht bekommen", "gestern nicht bekommen", "am 28.12. nicht bekommen", None]
     assert result["entries"] == [["Paprika", "2×"], ["Hack", "500 g"], ["Milch", "1,5 l"], ["Milch 3,5%", None], ["7up", None], ["Brot", None]]

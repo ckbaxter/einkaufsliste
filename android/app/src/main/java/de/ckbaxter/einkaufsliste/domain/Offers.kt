@@ -27,7 +27,7 @@ val MONTHS = listOf(
 )
 
 private val LocalDate.weekday get() = DAYS[dayOfWeek.value - 1]
-private val LocalDate.short get() = "$dayOfMonth.$monthValue."
+internal val LocalDate.short get() = "$dayOfMonth.$monthValue."
 
 /** „9. Januar“ */
 val LocalDate.spoken get() = "$dayOfMonth. ${MONTHS[monthValue - 1]}"
@@ -37,7 +37,7 @@ val LocalDate.withWeekday get() = "${weekday.take(2)}, $short"
 
 private fun monday(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
-private fun parseDay(text: String): LocalDate? = runCatching { LocalDate.parse(text) }.getOrNull()
+internal fun parseDay(text: String): LocalDate? = runCatching { LocalDate.parse(text) }.getOrNull()
 
 /** Ist der Zeitraum frei gewählt statt einer ganzen Woche? */
 fun isCustomOffer(offer: String?): Boolean = offer != null && '/' in offer && offerSpan(offer) != null

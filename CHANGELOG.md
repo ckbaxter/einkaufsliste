@@ -4,6 +4,9 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+- Neu: Einträge merken sich, wenn es einen Artikel heute nicht gab. Die nächste App-Version braucht dafür diese Server-Version, bitte zuerst den Server aktualisieren.
+- Weboberfläche: Bei solchen Artikeln steht „heute nicht bekommen“ oder „gestern nicht bekommen“ dabei.
+
 ## [0.5.2] - 2026-12-29
 
 - Weboberfläche: Ein Artikel unter „Zuletzt abgehakt“ lässt sich einzeln entfernen, durch Wischen nach links.

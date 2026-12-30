@@ -60,6 +60,9 @@ private class Fields(private val body: JsonObject) {
     fun color(): String? = text("color", 7)?.also { if (!COLOR.matches(it)) throw wrong() }
     fun id(key: String): String? = if (body[key] is JsonNull) null else text(key, 64)
 
+    /** Tag, an dem es den Artikel nicht gab, oder leer. */
+    fun missed(): String? = optional("missed", 10)?.also { if (it.isNotEmpty()) day(it) }
+
     /** „open“, der Montag der Angebotswoche, ein Zeitraum „von/bis“ oder leer (kein Angebot). */
     fun offer(): String? = optional("offer", 21)?.also {
         if (it.isEmpty() || it == "open") return@also
@@ -226,6 +229,7 @@ class LocalApi(
             "items/*" -> change {
                 json(ITEMS, updateItem(
                     p.id, f.version(), f.text("name", 80), f.optional("quantity", 20), f.optional("note", 200), f.offer(), f.id("categoryId"),
+                    f.missed(),
                 ))
             }
             else -> throw unknown()

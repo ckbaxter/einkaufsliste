@@ -3,6 +3,7 @@ package de.ckbaxter.einkaufsliste.domain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -14,7 +15,7 @@ class WidgetTest {
         val data = snapshot(
             Item("1", "rewe", "p-apfel"), Item("2", "rewe", "p-bier"), Item("3", "rewe", "p-butter", done = true), Item("4", "aldi", "p-butter"),
         )
-        val rows = data.widgetRows("rewe", listOf("drinks"))
+        val rows = data.widgetRows("rewe", listOf("drinks"), LocalDate.of(2026, 12, 30))
         assertEquals(listOf("2", "1"), rows.map { it.second.item.id })
         assertEquals(listOf("drinks", "obst"), rows.map { it.first.id })
     }

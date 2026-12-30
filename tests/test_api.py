@@ -268,10 +268,43 @@ def test_ungueltiges_angebot(api, offer):
     api("POST", "/items", {"storeId": rewe["id"], "name": "Butter", "offer": offer}, 422)
 
 
+# ---------- Heute nicht bekommen ----------
+
+def _missed(api, item, day="2026-12-30"):
+    return api("PATCH", f"/items/{item['id']}", {"version": item["version"], "missed": day})
+
+
+def test_heute_nicht_bekommen(api):
+    rewe = api.store()
+    item = api.add(rewe, "Butter", quantity="2×")
+    assert item["missed"] is None
+    item = _missed(api, item)
+    assert (item["missed"], item["quantity"], item["done"]) == ("2026-12-30", "2×", False)
+    assert next(i for i in api.sync()["items"] if i["id"] == item["id"])["missed"] == "2026-12-30"
+    assert _missed(api, item, "")["missed"] is None
+
+
+def test_abhaken_und_neu_eintragen_beenden_heute_nicht(api):
+    rewe = api.store()
+    item = api.done(_missed(api, api.add(rewe, "Butter")))
+    assert item["missed"] is None
+    assert api.done(item, done=False)["missed"] is None
+    current = next(i for i in api.sync()["items"] if i["id"] == item["id"])
+    _missed(api, current)
+    assert api.add(rewe, "Butter")["missed"] is None, "wieder gewünscht"
+
+
+@pytest.mark.parametrize("day", ["2026-02-30", "20261230", "heute", 5, "2026-12-30/2026-12-31"])
+def test_ungueltiger_tag(api, day):
+    item = api.add(api.store(), "Butter")
+    api("PATCH", f"/items/{item['id']}", {"version": item["version"], "missed": day}, 422)
+
+
 def test_alte_datenbank_bekommt_die_spalte(tmp_path):
     from einkaufsliste.db import Database
     old = Database(tmp_path / "x.db")
-    old.conn.execute("ALTER TABLE item DROP COLUMN offer")
+    for column in ("offer", "missed"):
+        old.conn.execute(f"ALTER TABLE item DROP COLUMN {column}")
     old.conn.close()
     columns = {r["name"] for r in Database(tmp_path / "x.db").conn.execute("PRAGMA table_info(item)")}
-    assert "offer" in columns
+    assert {"offer", "missed"} <= columns

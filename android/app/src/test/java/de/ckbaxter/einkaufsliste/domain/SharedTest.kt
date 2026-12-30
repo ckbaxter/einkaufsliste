@@ -3,6 +3,7 @@ package de.ckbaxter.einkaufsliste.domain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class SharedTest {
     private fun read(text: String) = sharedLines(text).map { Triple(it.name, it.quantity, it.note) }
@@ -45,7 +46,7 @@ class SharedTest {
             Item("1", "rewe", "p-bier", quantity = "6×"), Item("2", "rewe", "p-apfel", quantity = "2 Stück", note = "rot"),
             Item("3", "rewe", "p-butter"), Item("4", "aldi", "p-butter", quantity = "9×"),
         )
-        val text = data.sections("rewe", emptyList()).asText("Rewe")
+        val text = data.sections("rewe", emptyList(), LocalDate.of(2026, 12, 30)).asText("Rewe")
         assertEquals("Einkaufsliste Rewe:\n\n• Apfel (2 Stück)\n• Butter\n• Bier (6×)", text)
         assertEquals(listOf("Apfel" to "2 Stück", "Butter" to null, "Bier" to "6×"), sharedLines(text).map { it.name to it.quantity })
     }
