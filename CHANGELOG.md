@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-31
+
 - Die Kategorie eines bekannten Artikels lässt sich ändern. Die nächste App-Version braucht dafür diese Server-Version, bitte zuerst den Server aktualisieren.
 
 ## [0.7.0] - 2026-12-31
