@@ -10,5 +10,11 @@
     ["TK Erbsen", "Gemüse"], ["Kartoffelchips", "Süßes & Snacks"], ["Lasagne", null], ["Schraubenzieher", null],
     ["Weinessig", "Gewürze & Soßen"], ["Hafermilch", "Milchprodukte & Eier"], ["Zwiebelkuchen", "Brot & Backwaren"]
   ],
-  "sameProduct": [["Butter", " butter "], ["Crème fraîche", "CRÈME  FRAÎCHE"], ["Äpfel", "äpfel"]]
+  "sameProduct": [["Butter", " butter "], ["Crème fraîche", "CRÈME  FRAÎCHE"], ["Äpfel", "äpfel"]],
+  "prices": [
+    ["Butter 1,49", "Butter", null, "1.49"], ["Butter 1,49 €", "Butter", null, "1.49"], ["Butter 1.5€", "Butter", null, "1.50"],
+    ["Butter 2 Euro", "Butter", null, "2.00"], ["Milch 2 l 1,09", "Milch", "2 l", "1.09"], ["2 Butter 0,99", "Butter", "2×", "0.99"],
+    ["Milch 1,5 l", "Milch", "1,5 l", null], ["Milch 1,5", "Milch 1,5", null, null], ["Milch 3,5%", "Milch 3,5%", null, null],
+    ["Kuchen 24.12", "Kuchen 24.12", null, null], ["1,49", "1,49", null, null], ["Butter 0,00", "Butter 0,00", null, null]
+  ]
 }

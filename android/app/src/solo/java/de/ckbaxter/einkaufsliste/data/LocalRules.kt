@@ -8,6 +8,7 @@ import de.ckbaxter.einkaufsliste.domain.Store
 import de.ckbaxter.einkaufsliste.domain.cleanName
 import de.ckbaxter.einkaufsliste.domain.nameKey
 import de.ckbaxter.einkaufsliste.domain.suggestCategory
+import de.ckbaxter.einkaufsliste.domain.withoutLonePrice
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 
@@ -211,32 +212,36 @@ class LocalRules(book: Book, private val now: () -> String, private val newId: (
      * legt nichts doppelt an.
      */
     fun createItem(
-        id: String?, storeId: String, name: String, quantity: String?, note: String?, offer: String?, categoryId: String?,
+        id: String?, storeId: String, name: String, quantity: String?, note: String?, offer: String?, price: String?, categoryId: String?,
     ): Item {
         if (id != null) book.items[id]?.let { return it.value }
         find(STORES, storeId)
         val product = product(name, categoryId)
-        val (newQuantity, newNote, newOffer) = listOf(quantity, note, offer).map { it?.ifEmpty { null } }
+        val (newQuantity, newNote, newOffer, newPrice) = listOf(quantity, note, offer, price).map { it?.ifEmpty { null } }
         val row = onList(storeId, product.id)
-            ?: return insert(ITEMS, Item(id ?: newId(), storeId, product.id, newQuantity, newNote, newOffer)).value
+            ?: return insert(ITEMS, Item(id ?: newId(), storeId, product.id, newQuantity, newNote, newOffer, newPrice).withoutLonePrice()).value
         if (row.value.done) {
             // Neuer Einkauf: Menge und Angebot vom letzten Mal gelten nicht mehr, die Notiz bleibt
-            return writeDone(row, false) { it.copy(quantity = newQuantity, offer = newOffer, note = newNote ?: it.note) }
+            return writeDone(row, false) {
+                it.copy(quantity = newQuantity, offer = newOffer, price = newPrice, note = newNote ?: it.note).withoutLonePrice()
+            }
         }
         val changed = row.value.copy(
             quantity = newQuantity ?: row.value.quantity, note = newNote ?: row.value.note, offer = newOffer ?: row.value.offer,
+            // Ein anderes Angebot hat seinen eigenen Preis
+            price = newPrice ?: row.value.price.takeIf { newOffer == null || newOffer == row.value.offer },
             missed = null, // wieder gewünscht, auch wenn es ihn heute nicht gab
-        )
+        ).withoutLonePrice()
         return if (changed == row.value) row.value else write(ITEMS, row) { changed }.value
     }
 
     /**
-     * Menge, Notiz und Angebot gehören zum Eintrag, die Kategorie zum Artikel. Ein neuer Name wechselt den Artikel.
+     * Menge, Notiz und Angebot mit Preis gehören zum Eintrag, die Kategorie zum Artikel. Ein neuer Name wechselt den Artikel.
      * null heißt „unverändert“, leerer Text entfernt die Angabe.
      */
     fun updateItem(
         id: String, version: Int, name: String?, quantity: String?, note: String?, offer: String?, categoryId: String?,
-        missed: String? = null,
+        missed: String? = null, price: String? = null,
     ): Item {
         val row = checked(ITEMS, id, version)
         val old = find(PRODUCTS, row.value.productId).value
@@ -251,7 +256,8 @@ class LocalRules(book: Book, private val now: () -> String, private val newId: (
                 note = if (note == null) it.note else note.ifEmpty { null },
                 offer = if (offer == null) it.offer else offer.ifEmpty { null },
                 missed = if (missed == null) it.missed else missed.ifEmpty { null },
-            )
+                price = if (price == null) it.price else price.ifEmpty { null },
+            ).withoutLonePrice()
         }.value
     }
 

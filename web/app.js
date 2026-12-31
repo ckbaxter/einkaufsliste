@@ -6,8 +6,8 @@
 
 import {
   alsoOn, categoryOf, categoryTree, dayKey, emptySnapshot, markParts, matchProducts, merge, missedLabel, nameKey, offerBadge, offerChoices,
-  offerFromDates, offerHint, offerSpan, openCount, openItem, parseEntry, productByName, recentlyDone, searchItems, sections,
-  storeList, suggestCategory, whiteTextOn,
+  offerFromDates, offerHint, offerSpan, openCount, openItem, parsePrice, priceText, productByName, readEntry, recentlyDone, searchItems, sections,
+  splitPrice, storeList, suggestCategory, weekStart, whiteTextOn,
 } from "./logic.js";
 
 const POLL_MS = 60_000; // falls eine Verbindung unbemerkt abreißt, z. B. beim VPN
@@ -291,29 +291,58 @@ function selectStore(id) {
 }
 
 /** Schild hinter dem Namen, z. B. „% bis So“. */
-function badge(value) {
-  const label = offerBadge(value);
+function badge(item) {
+  const label = offerBadge(item.offer, item.price);
   return label ? [el("span", { className: "badge", data: { offer: label.state }, role: "img", ariaLabel: label.spoken }, label.text)] : [];
 }
 
-/** Auswahl eines Angebots. „Datum“ zeigt darunter zwei Felder, erst mit einem gültigen „Bis“ entsteht daraus ein Wert. */
-function offerPicker(id) {
-  const [chips, dates, from, to, hint] = ["", "-dates", "-from", "-to", "-hint"].map((part) => $(id + part));
-  let value = "", dating = false, error = "";
+/** Auswahl eines Angebots. „Datum“ zeigt darunter zwei Felder, erst mit einem gültigen „Bis“ entsteht daraus ein Wert.
+ * Das Preisfeld gibt es nur mit einem Angebot. typed: mit dem Namen eingetippter Preis, er heißt ohne gewählten Zeitraum
+ * „diese Woche“. onOwnPrice läuft, sobald hier etwas anderes gilt und er aus dem Namen verschwinden soll.
+ */
+function offerPicker(id, onOwnPrice = () => {}) {
+  const [chips, dates, from, to, hint, priceRow, price] = ["", "-dates", "-from", "-to", "-hint", "-price-row", "-price"].map((part) => $(id + part));
+  let chosen = "", dating = false, error = "", typed = null;
+  const current = () => chosen || (typed && !dating ? weekStart() : "");
+
+  function setTyped(next) {
+    if (typed && !next) price.value = "";
+    if (next) price.value = priceText(next);
+    typed = next;
+  }
+
+  function ownPrice() {
+    if (!typed) return;
+    chosen = current();
+    typed = null;
+    onOwnPrice();
+  }
 
   function render() {
+    const value = current();
     const chip = (label, on, onclick, plain) => el("button", {
       type: "button", className: `chip toggle${plain ? "" : " offer"}`, ariaPressed: String(on), data: { key: `offer-${label}` }, onclick,
     }, label);
-    fill(chips, [...offerChoices().map(([v, label]) => chip(label, !dating && v === value, () => set(v), !v)),
-      chip("Datum", dating, () => { if (!dating) set("", true); })]);
+    fill(chips, [...offerChoices().map(([v, label]) => chip(label, !dating && v === value, () => pick(v), !v)),
+      chip("Datum", dating, () => { if (!dating) pick("", true); })]);
     dates.hidden = !dating;
     hint.textContent = error || offerHint(value);
+    priceRow.hidden = !value;
   }
 
-  function set(next, open = false) {
+  /** Zeitraum antippen. Der Preis bleibt, nur „Kein Angebot“ nimmt ihn mit. */
+  function pick(next, open = false) {
+    if (!next && !open) {
+      ownPrice();
+      price.value = "";
+    }
+    set(next, price.value, open);
+  }
+
+  function set(next, cost = "", open = false) {
     const span = offerSpan(next);
-    value = next;
+    chosen = next;
+    price.value = cost;
     dating = open || !!span?.custom;
     from.value = dating && span ? span.from : "";
     to.value = dating && span ? span.to : "";
@@ -324,16 +353,27 @@ function offerPicker(id) {
   for (const input of [from, to]) {
     input.addEventListener("input", () => {
       const result = offerFromDates(from.value, to.value);
-      value = result.offer ?? "";
+      chosen = result.offer ?? "";
       error = result.error ?? "";
       if (!error && $("message").classList.contains("error")) say(""); // die Meldung zum fehlenden Datum ist erledigt
       render();
     });
   }
-  return { set, render, get value() { return value; }, get error() { return error; } };
+  price.addEventListener("input", () => {
+    ownPrice();
+    render();
+  });
+  return {
+    set, render, setTyped,
+    get value() { return current(); },
+    get price() { return current() ? parsePrice(price.value) ?? "" : ""; },
+    get error() {
+      return error || (current() && price.value.trim() && !parsePrice(price.value) ? "Den Preis bitte so eingeben: 1,49" : "");
+    },
+  };
 }
 
-const entryOffer = offerPicker("offer"); // gilt nur für den nächsten Artikel in diesem Laden
+const entryOffer = offerPicker("offer", () => { [$("name").value] = splitPrice($("name").value); }); // gilt nur für den nächsten Artikel in diesem Laden
 const itemOffer = offerPicker("item-offer");
 
 function renderList(store) {
@@ -344,7 +384,7 @@ function renderList(store) {
       const others = alsoOn(snap, item);
       const details = [item.quantity, missedLabel(item.missed), own.parentId && `${own.icon} ${own.name}`, item.note, others.length && `auch auf ${others.join(", ")}`];
       return el("div", { className: "row" },
-        el("div", { className: "text" }, el("span", {}, el("span", {}, product.name), ...badge(item.offer)), el("small", {}, details.filter(Boolean).join(" · "))),
+        el("div", { className: "text" }, el("span", {}, el("span", {}, product.name), ...badge(item)), el("small", {}, details.filter(Boolean).join(" · "))),
         el("button", { type: "button", className: "round", ariaLabel: `${product.name} ändern`, data: { key: `edit-${item.id}` },
           onclick: () => editItem(item.id) }, icon(PENCIL)),
         el("button", { type: "button", className: "round", ariaLabel: `${product.name} von der Liste nehmen`, data: { key: `remove-${item.id}` },
@@ -375,7 +415,7 @@ function renderSearch() {
     el("h2", {}, storeTile(store), store.name),
     ...rows.map((hit) => el("button", { type: "button", className: "row hit", data: { key: `hit-${hit.item.id}` }, onclick: () => openHit(hit) },
       el("span", { className: "text" },
-        el("span", {}, el("span", {}, ...marked(hit.product.name)), ...(hit.item.done ? [] : badge(hit.item.offer))),
+        el("span", {}, el("span", {}, ...marked(hit.product.name)), ...(hit.item.done ? [] : badge(hit.item))),
         el("small", {}, ...[!hit.item.done && hit.item.quantity && [hit.item.quantity], hit.item.note && ["Notiz: ", ...marked(hit.item.note)]]
           .filter(Boolean).flatMap((part, i) => (i ? [" · ", ...part] : part)))),
       ...(hit.item.done ? [el("span", { className: "done" }, "abgehakt")] : []))),
@@ -428,7 +468,7 @@ function renderCategoryOptions(select) {
 
 /** Vorschlag, „Auch auf“ und Schnellauswahl zum aktuellen Text im Eingabefeld. */
 function renderEntry() {
-  const { name } = parseEntry($("name").value);
+  const { name, price } = readEntry(snap, $("name").value);
   const known = name && productByName(snap, name);
   if (!categoryChosen || !$("category").value) {
     const suggested = known ? categoryOf(snap, known) : suggestCategory(name, snap.categories.values());
@@ -438,6 +478,7 @@ function renderEntry() {
     $("category-label").textContent = "Kategorie";
   }
 
+  entryOffer.setTyped(price);
   entryOffer.render();
 
   const others = storeList(snap).filter((s) => s.id !== storeId);
@@ -529,7 +570,7 @@ const refresh = () => sync().catch(() => {});
 async function add(chosen = null) {
   if (busy) return;
   const typed = $("name").value;
-  const entry = parseEntry(typed); // „2 Pap“ und dann „Paprika“ antippen behält die 2
+  const entry = readEntry(snap, typed); // „2 Pap“ und dann „Paprika“ antippen behält die 2
   if (chosen) entry.name = chosen;
   const field = $("quantity").value;
   const quantity = field.trim() || entry.quantity;
@@ -546,7 +587,7 @@ async function add(chosen = null) {
     return;
   }
   busy = true;
-  const wanted = entryOffer.value;
+  const wanted = entryOffer.value, price = entryOffer.price;
   const home = storeId; // das Angebot gilt nur hier, nicht für „Auch auf“
   let here = false;
   const added = [], present = [];
@@ -557,7 +598,7 @@ async function add(chosen = null) {
       const before = openItem(snap, id, entry.name);
       if (id === home) here = !!before;
       await api("POST", "/items", { storeId: id, name: entry.name, quantity, offer: id === home && wanted ? wanted : null,
-        categoryId: categoryChosen ? $("category").value : null });
+        price: id === home && price ? price : null, categoryId: categoryChosen ? $("category").value : null });
       (before ? present : added).push(store.name);
     }
     // Wer währenddessen schon weitertippt, behält seinen Text
@@ -591,7 +632,7 @@ async function removeItem(id, { undo: undoable = true } = {}) {
       onUndo: undoable ? async () => {
         say("");
         try {
-          await api("POST", "/items", { storeId: store.id, name, quantity: item.quantity, note: item.note, offer: item.offer });
+          await api("POST", "/items", { storeId: store.id, name, quantity: item.quantity, note: item.note, offer: item.offer, price: item.price });
         } catch (error) {
           say(`Nicht zurückgeholt. ${error.message}`, { error: true });
         }
@@ -660,9 +701,9 @@ function editItem(id) {
   const item = snap.items.get(id);
   if (!item) return;
   const product = snap.products.get(item.productId);
-  editing = { id, name: product.name, quantity: item.quantity ?? "", note: item.note ?? "", offer: item.offer ?? "",
+  editing = { id, name: product.name, quantity: item.quantity ?? "", note: item.note ?? "", offer: item.offer ?? "", price: item.price ?? "",
     categoryId: categoryOf(snap, product).id };
-  itemOffer.set(editing.offer);
+  itemOffer.set(editing.offer, priceText(editing.price));
   renderCategoryOptions($("item-category"));
   $("item-name").value = editing.name;
   $("item-quantity").value = editing.quantity;
@@ -672,7 +713,7 @@ function editItem(id) {
 }
 
 onSave($("item-dialog"), async () => {
-  const now = { name: $("item-name").value.trim(), quantity: $("item-quantity").value.trim(), note: $("item-note").value.trim(), offer: itemOffer.value,
+  const now = { name: $("item-name").value.trim(), quantity: $("item-quantity").value.trim(), note: $("item-note").value.trim(), offer: itemOffer.value, price: itemOffer.price,
     categoryId: $("item-category").value };
   if (!nameKey(now.name)) throw new Error("Der Artikel braucht einen Namen.");
   if (itemOffer.error) throw new Error(itemOffer.error);

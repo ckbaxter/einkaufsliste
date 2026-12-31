@@ -78,7 +78,11 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     val text = entryState.text.toString()
     var also by rememberSaveable { mutableStateOf(listOf<String>()) } // weitere Läden, gilt nur für den nächsten Artikel
     var offer by rememberSaveable { mutableStateOf<String?>(null) } // Angebot, gilt nur für den nächsten Artikel in diesem Laden
+    var price by rememberSaveable { mutableStateOf("") } // Inhalt des Preisfelds, gehört zum Angebot
     val today = rememberToday()
+    val typed = remember(data, text) { data.readEntry(text) }
+    // Ein mit eingetippter Preis heißt „im Angebot“, ohne gewählten Zeitraum diese Woche
+    val offerNow = offer ?: thisWeek(today).takeIf { typed.price != null }
     // Die Karte mit Vorschlägen und Angebot. Geschlossen bleibt sie, bis weitergetippt oder das Feld angetippt wird
     var cardClosed by remember(text) { mutableStateOf(false) }
     val cardOpen = text.isNotBlank() && !cardClosed
@@ -126,33 +130,35 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
 
     // Neues über der obersten sichtbaren Zeile zeigen. Muss vor dem nächsten Zeichnen feststehen, daher keine Coroutine
     val listState = rememberLazyListState()
-    var typed by remember { mutableStateOf<String?>(null) } // Name des gerade eingetragenen Artikels, bis er in der Liste steht
+    var justAdded by remember { mutableStateOf<String?>(null) } // Name des gerade eingetragenen Artikels, bis er in der Liste steht
     val keys = sections.keys()
-    DisposableEffect(keys, typed) {
-        val added = typed?.let { name -> sections.flatMap { it.rows }.firstOrNull { nameKey(it.product.name) == name } }?.item?.id
+    DisposableEffect(keys, justAdded) {
+        val added = justAdded?.let { name -> sections.flatMap { it.rows }.firstOrNull { nameKey(it.product.name) == name } }?.item?.id
         val first = listState.firstVisibleItemIndex
         val top = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == first }?.key as? String
         scrollTarget(keys, top, first == 0 && listState.firstVisibleItemScrollOffset == 0, added)?.let { listState.requestScrollToItem(it) }
-        if (added != null) typed = null
+        if (added != null) justAdded = null
         onDispose {}
     }
 
-    fun add(raw: String) {
-        val input = raw.take(100)
-        // Ein bekannter Name bleibt ganz, auch wenn er wie eine Menge aussieht
-        val entry = if (data.productByName(nameKey(input)) != null) Entry(cleanName(input), null) else parseEntry(input)
+    fun add(entry: Entry) {
         if (entry.name.isEmpty()) return
         val known = data.productByName(nameKey(entry.name))
         val name = known?.name ?: entry.name
-        val (added, present) = data.place(entry.name, entry.quantity, listOf(store.id) + also, offerIn = store.id.takeIf { offer != null })
+        val offered = offer ?: thisWeek(today).takeIf { entry.price != null }
+        val cost = (entry.price ?: parsePrice(price)).takeIf { offered != null }
+        val (added, present) = data.place(entry.name, entry.quantity, listOf(store.id) + also, offerIn = store.id.takeIf { offered != null })
         val several = added.size + present.size > 1
         entryState.edit { replace(0, length, "") }
         also = emptyList()
         val ops = added.map {
-            Op.Add(UUID.randomUUID().toString(), it.id, entry.name, entry.quantity, offer = offer.takeIf { _ -> it.id == store.id })
+            val here = it.id == store.id
+            Op.Add(UUID.randomUUID().toString(), it.id, entry.name, entry.quantity, offer = offered.takeIf { here }, price = cost.takeIf { here })
         }
+        if (price.isNotEmpty()) entryFocus.requestFocus() // das Preisfeld verschwindet, weiter geht es mit dem nächsten Artikel
         offer = null
-        if (added.any { it.id == store.id }) typed = nameKey(name)
+        price = ""
+        if (added.any { it.id == store.id }) justAdded = nameKey(name)
         if (ops.isNotEmpty()) repo.change(*ops.toTypedArray())
 
         val where = listOfNotNull(
@@ -169,6 +175,32 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         } else if (present.isNotEmpty()) {
             app.notify("„$name“ steht schon auf der Liste.")
         }
+    }
+
+    fun addTyped(raw: String) = add(data.readEntry(raw.take(100)))
+
+    /** Der Preis steht künftig nur noch im Preisfeld oder gar nicht mehr. */
+    fun dropTypedPrice() {
+        if (typed.price != null) entryState.edit { replace(0, length, splitPrice(text).first) }
+    }
+
+    fun chooseOffer(value: String?) {
+        offer = value
+        if (value != null) return
+        price = ""
+        dropTypedPrice()
+    }
+
+    fun changePrice(value: String) {
+        offer = offerNow
+        price = value
+        dropTypedPrice()
+    }
+
+    /** „Fertig“ im Preisfeld. Gibt es nur ähnliche Artikel, ist offen, welcher gemeint ist: Dann entscheidet ein Tipp auf den Artikel. */
+    fun priceDone() {
+        val clear = data.productByName(nameKey(typed.name)) != null || data.findProducts(text, typed, 1).isEmpty()
+        if (clear) add(typed) else focusManager.clearFocus()
     }
 
     /** Meldung nach dem Abhaken. „Rückgängig“ öffnet alles wieder, was damit abgehakt wurde. */
@@ -223,7 +255,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
         },
     ) {
         BackHandler(cardOpen) { closeCard() }
-        EntryField(entryState, entryFocus, onFocus = { cardClosed = false }, ::add)
+        EntryField(entryState, entryFocus, onFocus = { cardClosed = false }, ::addTyped)
         // Die Karte schwebt über der Liste, damit diese beim Tippen nicht springt
         Box(Modifier.fillMaxSize()) {
             // Was unter der Karte liegt, soll auch TalkBack nicht vorlesen
@@ -262,11 +294,10 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
             }
             if (cardOpen) {
                 EntryCard(onClose = ::closeCard) {
-                    Suggestions(data, store, text, offer, today, ::add)
+                    Suggestions(data, store, text, typed, offerLabel(offerNow, today, typed.price ?: parsePrice(price)), ::add)
                     EntryOptions(
                         data.storeList().filter { it.id != store.id }, also, { also = if (it in also) also - it else also + it },
-                        offer, today, { offer = it },
-                    )
+                    ) { OfferBox(offerNow, today, ::chooseOffer, typed.price?.let(::priceText) ?: price, ::changePrice, ::priceDone) }
                 }
             }
         }
@@ -331,10 +362,9 @@ private fun EntryField(state: TextFieldState, focus: FocusRequester, onFocus: ()
  */
 @Composable
 private fun EntryOptions(
-    stores: List<Store>, chosen: List<String>, onToggle: (String) -> Unit,
-    offer: String?, today: LocalDate, onOffer: (String?) -> Unit,
+    stores: List<Store>, chosen: List<String>, onToggle: (String) -> Unit, offerBox: @Composable () -> Unit,
 ) {
-    OfferBox(offer, today, onOffer)
+    offerBox()
     if (stores.isNotEmpty()) AlsoBox(stores, chosen, onToggle)
 }
 
@@ -419,13 +449,11 @@ private fun EntryCard(onClose: () -> Unit, content: @Composable ColumnScope.() -
  * Liste. Gibt es keinen, steht dort der neue Artikel und lässt sich genauso antippen.
  */
 @Composable
-private fun Suggestions(data: Snapshot, store: Store, text: String, offer: String?, today: LocalDate, onAdd: (String) -> Unit) {
-    val entry = parseEntry(text)
-    val found = data.matchProducts(text, SUGGESTION_LIMIT).ifEmpty { data.matchProducts(entry.name, SUGGESTION_LIMIT) }
-    val badge = offerLabel(offer, today)
+private fun Suggestions(data: Snapshot, store: Store, text: String, entry: Entry, badge: OfferLabel?, onAdd: (Entry) -> Unit) {
+    val found = data.findProducts(text, entry, SUGGESTION_LIMIT)
     if (found.isEmpty()) {
         if (entry.name.isNotEmpty()) {
-            SuggestionRow(null, entry.name, listOfNotNull("neu", entry.quantity).joinToString(" · "), badge, TAP_HINT, best = true) { onAdd(text) }
+            SuggestionRow(null, entry.name, listOfNotNull("neu", entry.quantity).joinToString(" · "), badge, TAP_HINT, best = true) { onAdd(entry) }
         }
         return
     }
@@ -435,7 +463,7 @@ private fun Suggestions(data: Snapshot, store: Store, text: String, offer: Strin
         SuggestionRow(
             data.categories[product.categoryId]?.icon.orEmpty(), product.name, quantity, badge,
             if (present) "steht drauf" else TAP_HINT.takeIf { i == 0 }, best = i == 0,
-        ) { onAdd(if (quantity == null) product.name else "${quantity.removeSuffix("×")} ${product.name}") }
+        ) { onAdd(Entry(product.name, quantity, entry.price)) }
     }
 }
 
@@ -522,7 +550,7 @@ private fun MissedBackground() = Row(
 private fun OpenRowContent(
     data: Snapshot, row: Line, section: Category, today: LocalDate, onCheck: () -> Unit, onEdit: () -> Unit, onMissed: () -> Unit,
 ) = Panel(color = tintOf(section.color)) {
-    val offer = offerLabel(row.item.offer, today)
+    val offer = offerLabel(row.item.offer, today, row.item.price)
     val missed = missedLabel(row.item.missed, today)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)

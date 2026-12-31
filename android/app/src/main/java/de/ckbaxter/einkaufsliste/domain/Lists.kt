@@ -126,6 +126,10 @@ fun Snapshot.matchProducts(text: String, limit: Int = 6): List<Product> {
         .take(limit).map { it.first }
 }
 
+/** Vorschläge zur Eingabe: erst zum ganzen Text, sonst zum Namen ohne Menge und Preis. */
+fun Snapshot.findProducts(text: String, entry: Entry, limit: Int): List<Product> =
+    matchProducts(text, limit).ifEmpty { matchProducts(entry.name, limit) }
+
 // ---------- Aktualität ----------
 
 const val STALE_AFTER_MILLIS = 10 * 60_000L

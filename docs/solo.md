@@ -31,7 +31,7 @@ Auf dem Startbildschirm eine freie Stelle lange drücken, „Widgets“ und dann
 
 - Eine Liste je Laden, mit Farbe und auf Wunsch mit Logo
 - 28 Kategorien mit Symbol, frei änderbar, sortiert nach dem Weg durch den Laden (Einstellungen → Gangfolge)
-- Mengen, Notizen und Angebote für diese Woche, nächste Woche oder mit Datum
+- Mengen, Notizen und Angebote für diese Woche, nächste Woche oder mit Datum, auf Wunsch mit Preis
 - Ein Artikel auf mehreren Listen, beim Abhaken auf Wunsch überall
 - „Zuletzt abgehakt“ zum erneuten Eintragen, „Rückgängig“ nach dem Abhaken
 - „Gibt’s heute nicht“: offenen Artikel nach links wischen, morgen steht er wieder da

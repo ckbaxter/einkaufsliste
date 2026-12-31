@@ -53,6 +53,7 @@ Name80 = _text(80)
 Quantity = _text(20, min_length=0)
 Note = _text(200, min_length=0)
 Offer = Annotated[str, StringConstraints(max_length=21), AfterValidator(_offer)]
+Price = Annotated[str, StringConstraints(pattern=r"^((0|[1-9][0-9]{0,3})\.[0-9]{2})?$")]  # Euro, leer: keiner
 Missed = Annotated[str, StringConstraints(max_length=10), AfterValidator(_missed)]
 Icon = _text(16)
 Color = Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")]
@@ -114,6 +115,7 @@ class ItemIn(Base):
     quantity: Quantity | None = None
     note: Note | None = None
     offer: Offer | None = None
+    price: Price | None = None
     category_id: Id | None = None
 
 
@@ -123,6 +125,7 @@ class ItemPatch(Base):
     quantity: Quantity | None = None
     note: Note | None = None
     offer: Offer | None = None
+    price: Price | None = None
     missed: Missed | None = None
     category_id: Id | None = None
 

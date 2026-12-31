@@ -523,7 +523,38 @@ def main():
          lambda: server_items(rewe).get("Kiwi", {}).get("offer") == f"{month.replace(day=14)}/{month.replace(day=16)}")
     hide_keyboard()
     gone("Kategorie ändern")
-    for name in ("Honey", "Kiwi"):
+
+    print("Angebotspreis")
+    tap("Artikel eintippen")
+    type_text("Kakao 1,49")  # Preis gleich mit eintippen, ohne Auswahl gilt „Diese Woche“
+    see("gilt bis So")
+    see("1,49")
+    shot("06-preis-eintippen")
+    tap("antippen = eintragen")
+    wait("Der eingetippte Preis kommt am Server an", lambda: server_items(rewe).get("Kakao", {}).get("price") == "1.49")
+    if server_items(rewe)["Kakao"]["offer"] not in offer_weeks(monday):
+        sys.exit("✗ Der eingetippte Preis gilt nicht für diese Woche")
+    hide_keyboard()
+    gone("Kategorie ändern")
+    see("Kakao abhaken, im Angebot für 1,49 €")
+    tap("Artikel eintippen")
+    type_text("Tofu")
+    tap("Ohne Ende", exact=True)
+    tap("Angebotspreis in Euro")
+    type_text("2,5")
+    shot("06-preis-feld")
+    key(66)  # „Fertig“ im Preisfeld trägt einen neuen Artikel ein
+    wait("Der Preis aus dem Feld kommt am Server an",
+         lambda: [server_items(rewe).get("Tofu", {}).get(k) for k in ("offer", "price")] == ["open", "2.50"])
+    hide_keyboard()
+    gone("Kategorie ändern")
+    shot("06-preis-liste")
+    long_press("Kakao abhaken")
+    scroll_to("Preis (freiwillig)")
+    shot("06-preis-bearbeiten")
+    key(4)
+    gone("Artikel bearbeiten")
+    for name in ("Honey", "Kiwi", "Kakao", "Tofu"):
         item = server_items(rewe)[name]
         call("DELETE", f"/items/{item['id']}?version={item['version']}")
 

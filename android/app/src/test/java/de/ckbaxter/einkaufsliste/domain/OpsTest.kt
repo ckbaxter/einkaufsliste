@@ -92,6 +92,24 @@ class OpsTest {
     }
 
     @Test
+    fun preisGehoertZumAngebot() {
+        val offered = butter.copy(offer = "2026-12-21", price = "1.49")
+        fun add(item: Item, offer: String?, price: String? = null) =
+            snapshot(item).applyOps(listOf(Op.Add("neu", "rewe", "Butter", offer = offer, price = price))).items.values.single().price
+        assertEquals("1.49", add(offered, null))
+        assertEquals("0.99", add(offered, "2026-12-21", "0.99"))
+        assertNull("neues Angebot, neuer Preis", add(offered, OFFER_OPEN))
+        assertNull("neuer Einkauf", add(offered.copy(done = true), "2026-12-21"))
+        assertNull("ohne Angebot kein Preis", add(butter, null, "1.49"))
+        val removed = snapshot(offered).applyOps(listOf(Op.Edit("1", 3, offered, offer = "")))
+        assertEquals(butter, removed.items.getValue("1"))
+        val edit = Op.Edit("1", 3, offered, price = "0.99")
+        assertEquals(Conflict.RETRY, resolveEdit(edit, offered.copy(quantity = "1 kg")))
+        assertEquals(Conflict.ALREADY_DONE, resolveEdit(edit, offered.copy(price = "0.99")))
+        assertEquals(Conflict.GIVE_UP, resolveEdit(edit, offered.copy(price = "1.19")))
+    }
+
+    @Test
     fun umbenennenInVorhandenenEintragBleibtBeimAlten() {
         val data = snapshot(butter, Item("2", "rewe", "p-bier")).applyOps(listOf(Op.Edit("1", 3, butter, name = "Bier")))
         assertEquals("p-butter", data.items.getValue("1").productId)

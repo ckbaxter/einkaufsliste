@@ -2,11 +2,15 @@ package de.ckbaxter.einkaufsliste.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -18,12 +22,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,11 +48,14 @@ private fun offerBoxColors(): Pair<Color, Color> =
 
 /**
  * Hervorgehobenes Feld beim Eintippen: Ist der Artikel im Angebot, und wie lange? Ein Tipp genügt, noch einmal antippen
- * nimmt die Auswahl zurück. Passen die Schaltflächen nicht nebeneinander, brechen sie um.
+ * nimmt die Auswahl zurück. Erst mit einem Zeitraum erscheint das Feld für den Preis, er ist freiwillig. Passen die Schaltflächen nicht nebeneinander, brechen sie um.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OfferBox(offer: String?, today: LocalDate, onOffer: (String?) -> Unit) {
+fun OfferBox(
+    offer: String?, today: LocalDate, onOffer: (String?) -> Unit,
+    price: String, onPrice: (String) -> Unit, onPriceDone: () -> Unit,
+) {
     var dating by rememberSaveable { mutableStateOf(false) }
     val (back, front) = offerBoxColors()
     Surface(
@@ -54,8 +65,12 @@ fun OfferBox(offer: String?, today: LocalDate, onOffer: (String?) -> Unit) {
         // Die Schaltflächen reservieren oben und unten schon je 4 dp zum Antippen
         Column(Modifier.padding(horizontal = 8.dp).padding(top = 6.dp, bottom = 3.dp)) {
             Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("% Angebot", Modifier.weight(1f), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
-                Text(offerStatus(offer, today), fontSize = 12.sp, lineHeight = 18.sp)
+                Text("% Angebot", fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    offerStatus(offer, today), Modifier.weight(1f).padding(start = 8.dp), fontSize = 12.sp, lineHeight = 16.sp,
+                    textAlign = if (offer == null) TextAlign.End else null,
+                )
+                if (offer != null) PriceField(price, onPrice, onPriceDone)
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 offerChoices(today).forEach { (value, label) ->
@@ -70,6 +85,33 @@ fun OfferBox(offer: String?, today: LocalDate, onOffer: (String?) -> Unit) {
         }
     }
     if (dating) OfferDates(null, today, { dating = false }) { onOffer(it) }
+}
+
+@Composable
+private fun PriceField(price: String, onPrice: (String) -> Unit, onDone: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    var focused by remember { mutableStateOf(false) }
+    BasicTextField(
+        price, { if (isPriceInput(it)) onPrice(it) },
+        Modifier.width(112.dp).onFocusChanged { focused = it.isFocused }.semantics { contentDescription = "Angebotspreis in Euro, freiwillig" },
+        singleLine = true,
+        textStyle = LocalTextStyle.current.copy(color = scheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        cursorBrush = SolidColor(offerColors().first),
+    ) { input ->
+        Row(
+            Modifier.heightIn(min = 40.dp).background(scheme.surface, RoundedCornerShape(10.dp))
+                .border(if (focused) 2.dp else 1.dp, offerColors().first, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f), Alignment.CenterStart) {
+                if (price.isEmpty()) Text("Preis", Modifier.clearAndSetSemantics {}, color = scheme.onSurfaceVariant, fontSize = 14.sp)
+                input()
+            }
+            Text("€", Modifier.clearAndSetSemantics {}, color = scheme.onSurface)
+        }
+    }
 }
 
 @Composable

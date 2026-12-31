@@ -116,11 +116,13 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .offer-box .offer-hint, .offer-box label { color: var(--on-offer-soft); }
 .offer-dates { display: flex; flex-wrap: wrap; gap: 12px; }
 .offer-dates label { flex: 0 0 146px; min-width: 0; }
+.offer-price { max-width: 190px; }
+.offer-price[hidden] { display: none; }
 /* Ohne eigenes Aussehen hält sich Safari am iPad nicht an die Breite, die Felder ragen ineinander und das Datum klebt oben */
 .offer-dates input[type="date"] { appearance: none; -webkit-appearance: none; display: flex; align-items: center; height: 44px; padding: 0 12px; }
 .offer-dates input::-webkit-date-and-time-value { margin: 0; text-align: left; }
-.entry .offer-dates { margin-left: 136px; }
-fieldset .offer-dates { margin-top: 12px; }
+.entry .offer-dates, .entry .offer-price { margin-left: 136px; }
+fieldset .offer-dates, fieldset .offer-price { margin-top: 12px; }
 .offer-choice { display: flex; flex-wrap: wrap; gap: 8px; }
 .offer-hint { font-size: 14px; color: var(--muted); }
 .offer-hint:empty { display: none; }
@@ -178,6 +180,6 @@ dialog form { display: grid; gap: 16px; }
   .bottom { margin-top: 0; }
   .searching nav > :not(.brand, .search) { display: none !important; }
   .chips { display: grid; gap: 6px; }
-  .entry .offer-hint, .entry .offer-dates { margin-left: 0; }
+  .entry .offer-hint, .entry .offer-dates, .entry .offer-price { margin-left: 0; }
   .app > main { padding-inline: 16px; }
 }

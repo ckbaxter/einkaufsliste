@@ -268,6 +268,45 @@ def test_ungueltiges_angebot(api, offer):
     api("POST", "/items", {"storeId": rewe["id"], "name": "Butter", "offer": offer}, 422)
 
 
+def test_preis_gehoert_zum_angebot(api):
+    rewe = api.store()
+    assert api.add(rewe, "Milch", price="1.09")["price"] is None, "ohne Angebot kein Preis"
+    item = api.add(rewe, "Butter", offer="2026-12-28", price="1.49")
+    assert item["price"] == "1.49"
+    assert api.add(rewe, "Butter", offer="2026-12-28")["price"] == "1.49", "dasselbe Angebot behält ihn"
+    assert api.add(rewe, "Butter", price="1.39")["price"] == "1.39", "lässt sich nachtragen"
+    current = api.add(rewe, "Butter", offer="open")
+    assert current["price"] is None, "ein neues Angebot hat seinen eigenen Preis"
+
+    def patch(**changes):
+        nonlocal current
+        current = api("PATCH", f"/items/{item['id']}", {"version": current["version"], **changes})
+        return current["offer"], current["price"]
+
+    assert patch(price="0.99") == ("open", "0.99")
+    assert patch(offer="2026-12-28") == ("2026-12-28", "0.99")
+    assert patch(price="") == ("2026-12-28", None)
+    assert patch(price="0.99", offer="") == (None, None)
+    assert patch(price="0.99") == (None, None)
+    assert patch(price="0.99", offer="open") == ("open", "0.99")
+    assert patch(offer=None) == (None, None)
+
+
+def test_preis_gilt_nicht_fuer_den_naechsten_einkauf(api):
+    rewe = api.store()
+    item = api.done(api.add(rewe, "Butter", offer="open", price="1.49"))
+    reopened = api.done(item, done=False)
+    assert reopened["price"] == "1.49", "Rückgängig behält den Preis"
+    api.done(reopened)
+    assert api.add(rewe, "Butter", offer="open")["price"] is None
+
+
+@pytest.mark.parametrize("price", ["1,49", "1.5", "2", "01.49", "-1.49", "10000.00", "1.49 €", "1.49\n", 1.49])
+def test_ungueltiger_preis(api, price):
+    rewe = api.store()
+    api("POST", "/items", {"storeId": rewe["id"], "name": "Butter", "offer": "open", "price": price}, 422)
+
+
 # ---------- Heute nicht bekommen ----------
 
 def _missed(api, item, day="2026-12-30"):
@@ -303,8 +342,8 @@ def test_ungueltiger_tag(api, day):
 def test_alte_datenbank_bekommt_die_spalte(tmp_path):
     from einkaufsliste.db import Database
     old = Database(tmp_path / "x.db")
-    for column in ("offer", "missed"):
+    for column in ("offer", "price", "missed"):
         old.conn.execute(f"ALTER TABLE item DROP COLUMN {column}")
     old.conn.close()
     columns = {r["name"] for r in Database(tmp_path / "x.db").conn.execute("PRAGMA table_info(item)")}
-    assert {"offer", "missed"} <= columns
+    assert {"offer", "price", "missed"} <= columns

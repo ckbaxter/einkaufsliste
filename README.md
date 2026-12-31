@@ -52,7 +52,7 @@ Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht v
 - Sortierung nach der Gangfolge des Ladens, die sich pro Laden per Ziehen einstellen lässt (Android-App)
 - Notizen zu Artikeln, Suche über Artikel und Notizen aller Läden
 - Ein Artikel auf mehreren Listen gleichzeitig. Beim Abhaken wird gefragt, ob er auf den anderen Listen auch abgehakt wird
-- Artikel als „im Angebot“ markieren, für diese Woche, nächste Woche oder mit Datum. Verpasste Angebote bleiben sichtbar
+- Artikel als „im Angebot“ markieren, für diese Woche, nächste Woche oder mit Datum, auf Wunsch mit Preis („Butter 1,49“). Verpasste Angebote bleiben sichtbar
 - „Zuletzt abgehakt“ zum erneuten Eintragen, einzelne Artikel dort durch Wischen nach links entfernen
 - „Rückgängig“ nach dem Abhaken (Android-App)
 - „Gibt’s heute nicht“: offenen Artikel nach links wischen, dann erscheint er am nächsten Tag wieder oder zieht in einen anderen Laden um (Android-App)

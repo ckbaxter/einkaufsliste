@@ -87,6 +87,24 @@ class OffersTest {
     }
 
     @Test
+    fun schildMitPreis() {
+        fun label(offer: String, today: LocalDate) = offerLabel(offer, today, "1.49")?.let { it.badge to it.spoken }
+        assertEquals("% 1,49 € bis So" to "im Angebot für 1,49 € bis Sonntag", label("2026-12-21", friday))
+        assertEquals("% 1,49 € ab 7.1." to "Angebot für 1,49 € ab 7. Januar", label(span, monday))
+        assertEquals("% 1,49 €" to "im Angebot für 1,49 €", label(OFFER_OPEN, friday))
+        assertEquals("% vorbei" to "Angebot abgelaufen", label("2026-12-21", monday))
+    }
+
+    @Test
+    fun preisfeld() {
+        assertEquals(
+            listOf("1.49", "1.50", "2.00", "0.49", "3.00", "7.00", null, null, null),
+            listOf("1,49", "1.5", "2", ",49", "3,", "007", "", "0", "0,00").map(::parsePrice),
+        )
+        assertEquals(listOf(true, true, true, false, false, false), listOf("", "1,", "9999,99", "1,499", "12345", "1,4,9").map(::isPriceInput))
+    }
+
+    @Test
     fun datumAufDerSchaltflaeche() {
         assertEquals("7.–9.1.", offerDates(OfferSpan(day(7), day(9)), monday))
         assertEquals("bis 9.1.", offerDates(OfferSpan(day(7), day(9)), day(7)))

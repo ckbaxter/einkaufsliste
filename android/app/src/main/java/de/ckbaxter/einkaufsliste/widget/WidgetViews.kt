@@ -151,7 +151,7 @@ class WidgetViews(private val context: Context, private val widgetId: Int, priva
     }
 
     private fun row(section: Category, line: Line, today: LocalDate) = RemoteViews(context.packageName, R.layout.widget_row).apply {
-        val offer = offerLabel(line.item.offer, today)
+        val offer = offerLabel(line.item.offer, today, line.item.price)
         back(R.id.row, Tone(blend(section.color, CARD.light, 0.18f), blend(section.color, CARD.dark, 0.26f)))
         icon(R.id.box, MUTED)
         text(R.id.name, line.product.name, TEXT)
