@@ -21,7 +21,7 @@ from . import __version__, auth, config, logos, service
 from .db import Database
 from .errors import ApiError
 from .middleware import BodyLimit, SecurityHeaders
-from .schemas import CategoryIn, CategoryPatch, DoneIn, ItemIn, ItemPatch, LogoIn, PairIn, StoreIn, StorePatch
+from .schemas import CategoryIn, CategoryPatch, DoneIn, ItemIn, ItemPatch, LogoIn, PairIn, ProductPatch, StoreIn, StorePatch
 
 log = logging.getLogger("einkaufsliste")
 api = APIRouter(prefix="/api/v1")
@@ -205,6 +205,11 @@ def patch_category(cat_id: str, body: CategoryPatch, db: Db, _: AppDevice) -> di
 @api.delete("/categories/{cat_id}", status_code=204)
 def remove_category(cat_id: str, version: VersionQuery, db: Db, _: AppDevice) -> None:
     service.delete_category(db, cat_id, version)
+
+
+@api.patch("/products/{product_id}")
+def patch_product(product_id: str, body: ProductPatch, db: Db, _: AppDevice) -> dict:
+    return service.update_product(db, product_id, body.version, body.category_id)
 
 
 @api.delete("/products/{product_id}", status_code=204)

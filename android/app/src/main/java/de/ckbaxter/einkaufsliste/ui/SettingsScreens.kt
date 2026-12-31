@@ -2,6 +2,7 @@ package de.ckbaxter.einkaufsliste.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,7 +95,7 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
             Panel {
                 LinkRow("Läden", "Name, Farbe, Logo, Reihenfolge") { app.open("manage") }
                 LinkRow("Kategorien", "Symbole und Unterkategorien") { app.open("categories") }
-                LinkRow("Bekannte Artikel", "Vorschläge aufräumen") { app.open("products") }
+                LinkRow("Bekannte Artikel", "Kategorie ändern, Vorschläge aufräumen") { app.open("products") }
                 if (!Variant.SOLO) LinkRow("Geräte", "Koppeln und sperren") { app.open("devices") }
                 if (!Variant.SOLO) LinkRow("Exportieren", "Alle Listen als JSON-Datei") { export.launch("einkaufsliste.json") }
             }
@@ -262,21 +264,28 @@ private fun CategoryDialog(app: AppScope, form: CategoryForm, onDismiss: () -> U
 @Composable
 fun ProductsScreen(app: AppScope, data: Snapshot) {
     var query by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<String?>(null) }
     val shown = if (query.isBlank()) data.products.values.sortedBy { nameKey(it.name) } else data.matchProducts(query, limit = 100)
     Screen(app, "Bekannte Artikel") {
         OutlinedTextField(
             query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             placeholder = { Text("Suchen") }, leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true,
         )
-        Hint("Diese Artikel schlägt die App beim Eintippen vor. Vertippte kannst du hier löschen.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        Hint("Diese Artikel schlägt die App beim Eintippen vor. Antippen ändert die Kategorie, Vertippte kannst du löschen.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 4.dp, bottom = 32.dp)) {
             items(shown, key = { it.id }) { product ->
                 val category = data.categories[product.categoryId]
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(category?.icon.orEmpty(), fontSize = 20.sp)
-                    Column(Modifier.weight(1f)) {
-                        Text(product.name)
-                        Hint(category?.name.orEmpty())
+                    Row(
+                        Modifier.weight(1f).clickable(onClickLabel = "Kategorie ändern", role = Role.Button) { editing = product.id }.heightIn(min = 56.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(category?.icon.orEmpty(), fontSize = 20.sp)
+                        Column(Modifier.weight(1f)) {
+                            Text(product.name)
+                            Hint(category?.name.orEmpty())
+                        }
                     }
                     IconButton({ app.online { delete("/products/${product.id}?version=${product.version}") } }) {
                         Icon(Icons.Filled.Delete, "${product.name} löschen")
@@ -284,6 +293,33 @@ fun ProductsScreen(app: AppScope, data: Snapshot) {
                 }
             }
         }
+    }
+    // Immer der aktuelle Stand: Hat jemand anderes den Artikel gelöscht, schließt sich das Fenster
+    editing?.let { data.products[it] }?.let { product -> ProductSheet(app, data, product) { editing = null } }
+}
+
+/** Kategorie eines bekannten Artikels ändern. Braucht wie das Löschen eine Verbindung zum Server. */
+@Composable
+private fun ProductSheet(app: AppScope, data: Snapshot, product: Product, onDismiss: () -> Unit) {
+    var category by remember(product.id) {
+        mutableStateOf(data.categories[product.categoryId] ?: data.categories.values.first { it.fallback })
+    }
+    SheetWithFooter(onDismiss, footer = {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onDismiss, Modifier.weight(1f)) { Text("Abbrechen") }
+            Button({
+                if (category.id == product.categoryId) onDismiss() else app.online(then = onDismiss) {
+                    patch("/products/${product.id}", buildJsonObject {
+                        put("version", product.version)
+                        put("categoryId", category.id)
+                    })
+                }
+            }, Modifier.weight(1f)) { Text("Speichern") }
+        }
+    }) {
+        Text(product.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        CategoryPicker(data, category) { category = it }
+        Hint("Die Kategorie gilt für diesen Artikel in allen Läden.")
     }
 }
 

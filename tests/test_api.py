@@ -200,6 +200,20 @@ def test_nur_zwei_ebenen(api):
         api("POST", "/categories", {**body, "parentId": api.category(parent)["id"]}, 422)
 
 
+def test_kategorie_eines_bekannten_artikels_aendern(api):
+    api.add(api.store(), "Mlich")
+    product, obst = api.product("Mlich"), api.category("Obst")["id"]
+    path = f"/products/{product['id']}"
+    changed = api("PATCH", path, {"version": 1, "categoryId": obst})
+    assert (changed["categoryId"], changed["version"]) == (obst, 2)
+    assert api.product("Mlich")["categoryId"] == obst
+    assert api("PATCH", path, {"version": 1, "categoryId": obst}, 409)["error"] == "version_conflict"
+    api("PATCH", path, {"version": 2, "categoryId": "gibt-es-nicht"}, 422)
+    api("PATCH", path, {"version": 2}, 422)
+    api("PATCH", path, {"version": 2, "categoryId": obst, "name": "Milch"}, 422)
+    api("PATCH", "/products/gibt-es-nicht", {"version": 1, "categoryId": obst}, 404)
+
+
 def test_bekannten_artikel_loeschen(api):
     item = api.add(api.store(), "Mlich")
     product = api.product("Mlich")
