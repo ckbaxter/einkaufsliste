@@ -230,6 +230,7 @@ class LocalApi(
             "categories/*" -> change {
                 json(CATEGORIES, updateCategory(p.id, f.version(), f.text("name", 40), f.text("icon", 16), f.color(), f.int("sortOrder")))
             }
+            "products/*" -> change { json(PRODUCTS, updateProduct(p.id, f.version(), f.need(f.id("categoryId")))) }
             "items/*" -> change {
                 json(ITEMS, updateItem(
                     p.id, f.version(), f.text("name", 80), f.optional("quantity", 20), f.optional("note", 200), f.offer(), f.id("categoryId"),

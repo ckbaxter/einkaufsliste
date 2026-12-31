@@ -190,6 +190,14 @@ class LocalRules(book: Book, private val now: () -> String, private val newId: (
         return insert(PRODUCTS, Product(newId(), cleanName(name), category)).value
     }
 
+    /** Kategorie eines bekannten Artikels ändern. Sie gilt in allen Läden. */
+    fun updateProduct(id: String, version: Int, categoryId: String): Product {
+        if (live(CATEGORIES).none { it.value.id == categoryId }) throw invalid("Die Kategorie gibt es nicht.")
+        val row = checked(PRODUCTS, id, version)
+        if (categoryId == row.value.categoryId) return row.value
+        return write(PRODUCTS, row) { it.copy(categoryId = categoryId) }.value
+    }
+
     /** Aus den Vorschlägen entfernen. Abgehakte Einträge gehen mit, offene verhindern das Löschen. */
     fun deleteProduct(id: String, version: Int) {
         val row = checked(PRODUCTS, id, version)

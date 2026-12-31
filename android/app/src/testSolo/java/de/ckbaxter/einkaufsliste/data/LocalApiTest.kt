@@ -271,6 +271,18 @@ class LocalApiTest {
     }
 
     @Test
+    fun kategorieEinesBekanntenArtikelsAendern() {
+        add(store(), "Mlich")
+        val old = product("Mlich")
+        val fruit = category("Obst").id
+        patch("/products/${old.id}", "version" to 1, "categoryId" to fruit)
+        assertEquals(listOf(fruit, 2), product("Mlich").let { listOf(it.categoryId, it.version) })
+        fails(409, "version_conflict") { patch("/products/${old.id}", "version" to 1, "categoryId" to fruit) }
+        invalid { patch("/products/${old.id}", "version" to 2, "categoryId" to "gibt-es-nicht") }
+        invalid { patch("/products/${old.id}", "version" to 2) }
+    }
+
+    @Test
     fun abgehakteLeeren() {
         val rewe = store()
         done(add(rewe, "Milch"))

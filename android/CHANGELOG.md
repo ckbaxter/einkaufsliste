@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Einstellungen → Bekannte Artikel: Antippen eines Artikels ändert seine Kategorie. Sie gilt in allen Läden. App mit Server: Bitte zuerst den Server aktualisieren.
+
 ## [1.13.0] - 2026-12-31
 
 - Neu: Angebotspreis zum Vergleichen im Laden. Sobald ein Zeitraum gewählt ist, erscheint daneben ein freiwilliges Preisfeld. In der Liste und im Widget steht dann „% 1,49 € bis So“, ändern lässt er sich beim Bearbeiten. App mit Server: Bitte zuerst den Server aktualisieren.

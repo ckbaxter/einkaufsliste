@@ -11,7 +11,7 @@ PROTECTED = [
     ("POST", "/devices/codes"), ("GET", "/devices"), ("DELETE", "/devices/me"), ("GET", "/stores"),
     ("POST", "/stores"), ("PATCH", "/stores/x"), ("DELETE", "/stores/x?version=1"), ("POST", "/stores/x/clear-done"),
     ("POST", "/categories"), ("PATCH", "/categories/x"), ("DELETE", "/categories/x?version=1"),
-    ("DELETE", "/products/x?version=1"), ("POST", "/items"), ("PATCH", "/items/x"), ("POST", "/items/x/done"),
+    ("PATCH", "/products/x"), ("DELETE", "/products/x?version=1"), ("POST", "/items"), ("PATCH", "/items/x"), ("POST", "/items/x/done"),
     ("DELETE", "/items/x?version=1"), ("GET", "/sync"), ("GET", "/events"), ("GET", "/export"),
     ("GET", "/session"), ("GET", "/stores/x/logo"), ("POST", "/stores/x/logo"), ("PUT", "/stores/x/logo"),
     ("DELETE", "/stores/x/logo"),

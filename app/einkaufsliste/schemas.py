@@ -108,6 +108,11 @@ class CategoryPatch(Base):
     sort_order: SortOrder | None = None
 
 
+class ProductPatch(Base):
+    version: Version
+    category_id: Id
+
+
 class ItemIn(Base):
     id: Uuid | None = None
     store_id: Id

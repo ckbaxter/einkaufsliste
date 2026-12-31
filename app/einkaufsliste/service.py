@@ -215,6 +215,16 @@ def _product(conn: sqlite3.Connection, name: str, category_id: str | None, defau
     return insert(conn, "product", {"name": clean(name), "name_key": name_key(name), "category_id": category_id})
 
 
+def update_product(db: Database, product_id: str, version: int, category_id: str) -> dict:
+    """Kategorie eines bekannten Artikels ändern. Sie gilt in allen Läden."""
+    with db.tx() as conn:
+        _check_category(conn, category_id)
+        row = _checked(conn, "product", product_id, version)
+        if category_id != row["category_id"]:
+            row = _write(conn, "product", row, {"category_id": category_id})
+        return OUT["product"](row)
+
+
 def delete_product(db: Database, product_id: str, version: int) -> None:
     """Aus den Vorschlägen entfernen. Abgehakte Einträge gehen mit, offene verhindern das Löschen."""
     with db.tx() as conn:
