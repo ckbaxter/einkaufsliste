@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-31
+
 - Weboberfläche: Die Version steht unter „Geräte und Design“.
 
 ## [0.6.0] - 2026-12-30
