@@ -801,6 +801,7 @@ $("open-settings").addEventListener("click", () => {
   settings.querySelector(`input[value=${document.documentElement.dataset.theme ?? "auto"}]`).checked = true;
   openDialog(settings);
   renderDevices();
+  renderVersion();
 });
 settings.querySelector("form").addEventListener("submit", (event) => event.preventDefault());
 settings.querySelectorAll("input[name=theme]").forEach((input) => input.addEventListener("change", () => {
@@ -808,6 +809,16 @@ settings.querySelectorAll("input[name=theme]").forEach((input) => input.addEvent
   if (input.value === "auto") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = input.value;
 }));
+
+/** Version des Servers, mit dem auch diese Weboberfläche ausgeliefert wird. */
+async function renderVersion() {
+  try {
+    const { version } = await api("GET", "/health");
+    $("version").textContent = `Version ${version}`;
+  } catch {
+    $("version").textContent = ""; // dass der Server fehlt, meldet schon die Geräteliste
+  }
+}
 
 async function renderDevices() {
   try {
