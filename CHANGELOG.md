@@ -4,6 +4,9 @@ Alle nennenswerten Änderungen am Server stehen hier. Das Format folgt [Keep a C
 
 ## [Unreleased]
 
+- Neu: Angebotspreis. Zu einem Angebot lässt sich ein Preis speichern, er gilt nur in diesem Laden und nur für einen Einkauf. Die nächste App-Version braucht dafür diese Server-Version, bitte zuerst den Server aktualisieren.
+- Weboberfläche: Sobald ein Zeitraum gewählt ist, erscheint ein freiwilliges Preisfeld. Schneller geht es mit „Butter 1,49“ im Namensfeld, das heißt ohne weitere Auswahl „diese Woche“. In der Liste steht dann „% 1,49 € bis So“.
+
 ## [0.6.1] - 2026-12-31
 
 - Weboberfläche: Die Version steht unter „Geräte und Design“.

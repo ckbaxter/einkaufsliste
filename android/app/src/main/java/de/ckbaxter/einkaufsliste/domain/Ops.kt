@@ -22,6 +22,7 @@ sealed interface Op {
         val categoryId: String? = null,
         val note: String? = null,
         val offer: String? = null,
+        val price: String? = null,
     ) : Op
 
     @Serializable
@@ -41,6 +42,7 @@ sealed interface Op {
         val categoryId: String? = null,
         val offer: String? = null,
         val missed: String? = null,
+        val price: String? = null,
     ) : Op
 
     @Serializable
@@ -63,8 +65,9 @@ sealed interface Op {
         val note: String? = null,
         val categoryId: String? = null,
         val offer: String? = null,
+        val price: String? = null,
     ) : Op {
-        val add get() = Add(newItemId, storeId, name, quantity, categoryId, note, offer)
+        val add get() = Add(newItemId, storeId, name, quantity, categoryId, note, offer, price)
     }
 }
 
@@ -101,9 +104,14 @@ private fun Snapshot.add(op: Op.Add): Snapshot {
         done = false, doneAt = null, missed = null, note = op.note ?: existing.note,
         quantity = op.quantity ?: existing.quantity.takeIf { !existing.done },
         offer = op.offer ?: existing.offer.takeIf { !existing.done },
-    ) ?: Item(op.itemId, op.storeId, product.id, op.quantity, op.note, op.offer, version = 0)
-    return state.copy(items = state.items + (item.id to item))
+        // Ein anderes Angebot hat seinen eigenen Preis
+        price = op.price ?: existing.price.takeIf { !existing.done && (op.offer ?: existing.offer) == existing.offer },
+    ) ?: Item(op.itemId, op.storeId, product.id, op.quantity, op.note, op.offer, op.price, version = 0)
+    return state.copy(items = state.items + (item.id to item.withoutLonePrice()))
 }
+
+/** Ein Preis gehört immer zu einem Angebot. */
+fun Item.withoutLonePrice(): Item = if (offer == null && price != null) copy(price = null) else this
 
 private fun Snapshot.edit(op: Op.Edit): Snapshot {
     val item = items[op.itemId] ?: return this
@@ -117,7 +125,8 @@ private fun Snapshot.edit(op: Op.Edit): Snapshot {
             note = if (op.note == null) it.note else op.note.ifBlank { null },
             offer = if (op.offer == null) it.offer else op.offer.ifBlank { null },
             missed = if (op.missed == null) it.missed else op.missed.ifBlank { null },
-        )
+            price = if (op.price == null) it.price else op.price.ifBlank { null },
+        ).withoutLonePrice()
     }
 }
 
@@ -150,14 +159,17 @@ fun resolveEdit(op: Op.Edit, current: Item): Conflict {
     val note = wanted(op.note, op.before.note)
     val offer = wanted(op.offer, op.before.offer)
     val missed = wanted(op.missed, op.before.missed)
+    val price = wanted(op.price, op.before.price)
     val clash = (op.quantity != null && current.quantity != op.before.quantity && current.quantity != quantity) ||
         (op.note != null && current.note != op.before.note && current.note != note) ||
         (op.offer != null && current.offer != op.before.offer && current.offer != offer) ||
         (op.missed != null && current.missed != op.before.missed && current.missed != missed) ||
+        (op.price != null && current.price != op.before.price && current.price != price) ||
         (op.name != null && current.productId != op.before.productId)
     val onlyText = op.name == null && op.categoryId == null
     val done = (op.quantity == null || current.quantity == quantity) && (op.note == null || current.note == note) &&
-        (op.offer == null || current.offer == offer) && (op.missed == null || current.missed == missed)
+        (op.offer == null || current.offer == offer) && (op.missed == null || current.missed == missed) &&
+        (op.price == null || current.price == price)
     return when {
         onlyText && done -> Conflict.ALREADY_DONE
         clash -> Conflict.GIVE_UP

@@ -29,6 +29,7 @@ import java.util.UUID
 /** Ab so vielen Löschmarkierungen räumt die App beim Start auf. */
 private const val MAX_TOMBSTONES = 500
 private const val MAX_IMAGE_BYTES = 64 * 1024
+private val PRICE = Regex("(0|[1-9][0-9]{0,3})\\.[0-9]{2}")
 private val COLOR = Regex("#[0-9A-Fa-f]{6}")
 
 /** Antworten nennen wie am Server jedes Feld, auch leere. */
@@ -59,6 +60,9 @@ private class Fields(private val body: JsonObject) {
     fun bool(key: String): Boolean = raw(key)?.booleanOrNull ?: throw wrong()
     fun color(): String? = text("color", 7)?.also { if (!COLOR.matches(it)) throw wrong() }
     fun id(key: String): String? = if (body[key] is JsonNull) null else text(key, 64)
+
+    /** Angebotspreis in Euro wie „1.49“ oder leer. */
+    fun price(): String? = optional("price", 7)?.also { if (it.isNotEmpty() && !PRICE.matches(it)) throw wrong() }
 
     /** Tag, an dem es den Artikel nicht gab, oder leer. */
     fun missed(): String? = optional("missed", 10)?.also { if (it.isNotEmpty()) day(it) }
@@ -208,7 +212,7 @@ class LocalApi(
             "items" -> change {
                 json(ITEMS, createItem(
                     f.id("id"), f.need(f.id("storeId")), f.need(f.text("name", 80)), f.optional("quantity", 20), f.optional("note", 200),
-                    f.offer(), f.id("categoryId"),
+                    f.offer(), f.price(), f.id("categoryId"),
                 ))
             }
             "items/*/done" -> change { json(ITEMS, setDone(p.id, f.version(), f.bool("done"))) }
@@ -229,7 +233,7 @@ class LocalApi(
             "items/*" -> change {
                 json(ITEMS, updateItem(
                     p.id, f.version(), f.text("name", 80), f.optional("quantity", 20), f.optional("note", 200), f.offer(), f.id("categoryId"),
-                    f.missed(),
+                    f.missed(), f.price(),
                 ))
             }
             else -> throw unknown()

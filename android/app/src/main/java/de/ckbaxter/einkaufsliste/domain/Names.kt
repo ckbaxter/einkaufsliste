@@ -38,7 +38,8 @@ fun suggestCategory(name: String, categories: Collection<Category>): Category? {
         ?.first
 }
 
-data class Entry(val name: String, val quantity: String?)
+/** [price]: Angebotspreis wie in [Item.price], z. B. „1.49“. */
+data class Entry(val name: String, val quantity: String?, val price: String? = null)
 
 private const val UNITS =
     "g|kg|mg|ml|cl|l|liter|stk|stück|st|pck|pkg|packung|packungen|päckchen|dose|dosen|flasche|flaschen|" +
@@ -60,9 +61,16 @@ private val RECIPE = Patterns(
 
 /**
  * Trennt eine eingetippte Menge vom Namen: „2 Paprika“, „500 g Hack“, „Milch 1,5 l“.
- * „Milch 3,5%“ und „7up“ bleiben ganz, weil dort keine Menge gemeint ist.
+ * „Milch 3,5%“ und „7up“ bleiben ganz, weil dort keine Menge gemeint ist. Ein Preis am Ende wird vorher abgetrennt.
  */
-fun parseEntry(text: String): Entry = parse(text, TYPED)
+fun parseEntry(text: String): Entry {
+    val (rest, price) = splitPrice(text)
+    return parse(rest, TYPED).copy(price = price)
+}
+
+/** Wie [parseEntry], aber ein bekannter Name bleibt ganz, auch wenn er wie eine Menge oder ein Preis aussieht. */
+fun Snapshot.readEntry(text: String): Entry =
+    if (productByName(nameKey(text)) != null) Entry(cleanName(text), null) else parseEntry(text)
 
 /** Wie [parseEntry], kennt aber auch die Einheiten aus Rezepten: „2 EL Öl“, „1 Prise Salz“. */
 fun parseIngredient(text: String): Entry = parse(text, RECIPE)

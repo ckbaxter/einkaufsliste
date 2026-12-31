@@ -50,7 +50,7 @@ data class Product(
     override val deletedAt: String? = null,
 ) : Record
 
-/** Ein Artikel auf der Liste eines Ladens. [offer]: Angebot in diesem Laden, siehe [offerState]. [missed]: Tag, an dem es ihn nicht gab, siehe [missedToday]. */
+/** Ein Artikel auf der Liste eines Ladens. [offer]: Angebot in diesem Laden, siehe [offerState]. [price]: Angebotspreis in Euro, z. B. „1.49“, nur mit Angebot. [missed]: Tag, an dem es ihn nicht gab, siehe [missedToday]. */
 @Serializable
 data class Item(
     override val id: String,
@@ -59,6 +59,7 @@ data class Item(
     val quantity: String? = null,
     val note: String? = null,
     val offer: String? = null,
+    val price: String? = null,
     val missed: String? = null,
     val done: Boolean = false,
     val doneAt: String? = null,
@@ -80,9 +81,9 @@ data class SyncResponse(
 /**
  * Erhöhen, wenn ein Datensatz ein neues Feld bekommt. Eine ältere App hat das Feld beim Abgleich verworfen, und der
  * Server schickt unveränderte Datensätze nicht noch einmal. Deshalb holt die neue App dann einmal alles.
- * 1: Logo und Webseite der Läden. 2: Angebote. 3: „heute nicht bekommen“.
+ * 1: Logo und Webseite der Läden. 2: Angebote. 3: „heute nicht bekommen“. 4: Angebotspreis.
  */
-const val SNAPSHOT_FORMAT = 3
+const val SNAPSHOT_FORMAT = 4
 
 /**
  * Kopie des Server-Stands auf dem Gerät. [syncedAt]: letzter erfolgreicher Abgleich in Millisekunden, [format]: siehe

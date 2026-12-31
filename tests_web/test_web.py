@@ -311,6 +311,83 @@ def test_angebote(open_page):
     expect(badge("Butter")).to_have_count(0)
 
 
+def test_angebotspreis(open_page):
+    page = open_page()
+    page.clock.set_fixed_time("2026-12-25T12:00:00")
+    new_store(page, "Aldi")
+    new_store(page, "Rewe")
+    entry, price, name = page.locator("#offer"), page.locator("#offer-price"), page.locator("#name")
+    add = page.get_by_role("button", name="Hinzufügen")
+    badge = lambda item: row(page, item).locator(".badge")
+    pressed = lambda label: expect(entry.get_by_role("button", name=label)).to_have_attribute("aria-pressed", "true")
+
+    # Das Feld erscheint erst mit einem Zeitraum, der Preis gilt nicht für „Auch auf“
+    expect(price).to_be_hidden()
+    name.fill("Butter")
+    entry.get_by_role("button", name="Diese Woche").click()
+    price.fill("1,4,9")
+    add.click()
+    expect(page.locator("#message")).to_contain_text("Den Preis bitte so eingeben")
+    price.fill("1,5")
+    entry.get_by_role("button", name="Nächste Woche").click()
+    expect(price).to_have_value("1,5")
+    page.locator("#also").get_by_role("button", name="Aldi").click()
+    add.click()
+    expect(badge("Butter")).to_have_text("% 1,50 € ab Mo")
+    expect(price).to_be_hidden()
+    assert sorted(str(i["price"]) for i in api(page, "GET", "/sync?since=0")["items"]) == ["1.50", "None"]
+
+    # Mit eintippen: heißt ohne Auswahl „diese Woche“, die Menge geht weiterhin
+    name.fill("Milch 2 l 1,09")
+    pressed("Diese Woche")
+    expect(price).to_have_value("1,09")
+    if folder := os.environ.get("WEB_SCREENSHOTS"):
+        page.screenshot(path=f"{folder}/angebotspreis.png")
+    name.press("Enter")
+    expect(badge("Milch")).to_have_text("% 1,09 € bis So")
+    expect(row(page, "Milch")).to_contain_text("2 l")
+
+    # Ein bekannter Artikel behält den Preis beim Antippen
+    name.fill("But 0,99")
+    page.get_by_role("button", name="+ Butter").click()
+    expect(badge("Butter")).to_have_text("% 0,99 € bis So")
+
+    # Im Feld ändern und „Kein Angebot“ nehmen den Preis aus dem Namen
+    name.fill("Brot 1,99")
+    price.fill("1,79")
+    expect(name).to_have_value("Brot")
+    pressed("Diese Woche")
+    name.fill("Brot 1,99")
+    entry.get_by_role("button", name="Kein Angebot").click()
+    expect(name).to_have_value("Brot")
+    expect(price).to_be_hidden()
+    add.click()
+    expect(row(page, "Brot")).to_be_visible()
+    expect(badge("Brot")).to_have_count(0)
+
+    # Ändern, zurückholen und entfernen
+    dialog = page.locator("#item-dialog")
+    page.get_by_role("button", name="Milch ändern").click()
+    expect(dialog.get_by_label("Preis")).to_have_value("1,09")
+    dialog.get_by_label("Preis").fill("0,95")
+    if folder:
+        page.screenshot(path=f"{folder}/angebotspreis-aendern.png")
+    dialog.get_by_role("button", name="Speichern").click()
+    expect(badge("Milch")).to_have_text("% 0,95 € bis So")
+    page.get_by_role("button", name="Milch von der Liste nehmen").click()
+    page.get_by_role("button", name="Rückgängig").click()
+    expect(badge("Milch")).to_have_text("% 0,95 € bis So")
+    page.get_by_role("button", name="Milch ändern").click()
+    dialog.get_by_role("button", name="Kein Angebot").click()
+    dialog.get_by_role("button", name="Speichern").click()
+    expect(badge("Milch")).to_have_count(0)
+
+    # Vorbei: ohne Preis
+    page.clock.set_fixed_time("2026-12-28T08:00:00")
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(badge("Butter")).to_have_text("% vorbei")
+
+
 def test_suche(open_page):
     page = open_page()
     new_store(page, "Aldi")
@@ -514,7 +591,7 @@ def test_ansichten(open_page, name, width, height, dark):
 
 def test_rechenregeln_wie_auf_dem_server(open_page):
     page = open_page()
-    result = page.evaluate("""async ({suggestions, sameProduct}) => {
+    result = page.evaluate("""async ({suggestions, sameProduct, prices}) => {
         const logic = await import('/logic.js');
         const categories = (await (await fetch('/api/v1/sync?since=0')).json()).categories;
         return {
@@ -522,9 +599,11 @@ def test_rechenregeln_wie_auf_dem_server(open_page):
             same: sameProduct.every(([a, b]) => logic.nameKey(a) === logic.nameKey(b)),
             entries: ['2 Paprika', '500 g Hack', 'Milch 1,5 l', 'Milch 3,5%', '7up', 'Brot'].map((t) => {
                 const e = logic.parseEntry(t); return [e.name, e.quantity]; }),
+            prices: prices.map(([t]) => { const e = logic.parseEntry(t); return [t, e.name, e.quantity, e.price]; }),
             missed: ['2027-01-01', '2026-12-31', '2026-12-28', null].map((d) => logic.missedLabel(d, new Date(2027, 0, 1))),
         };
     }""", CASES)
     assert result["suggestions"] == CASES["suggestions"] and result["same"]
+    assert result["prices"] == CASES["prices"]
     assert result["missed"] == ["heute nicht bekommen", "gestern nicht bekommen", "am 28.12. nicht bekommen", None]
     assert result["entries"] == [["Paprika", "2×"], ["Hack", "500 g"], ["Milch", "1,5 l"], ["Milch 3,5%", None], ["7up", None], ["Brot", None]]

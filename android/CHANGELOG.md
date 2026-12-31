@@ -4,6 +4,9 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Neu: Angebotspreis zum Vergleichen im Laden. Sobald ein Zeitraum gewählt ist, erscheint daneben ein freiwilliges Preisfeld. In der Liste und im Widget steht dann „% 1,49 € bis So“, ändern lässt er sich beim Bearbeiten. App mit Server: Bitte zuerst den Server aktualisieren.
+- Schneller: Den Preis gleich mit eintippen, zum Beispiel „Butter 1,49“ oder „Butter 2 €“. Ohne gewählten Zeitraum gilt das Angebot diese Woche.
+
 ## [1.12.0] - 2026-12-30
 
 - Neu: „Gibt’s heute nicht“. Einen offenen Artikel nach links wischen und wählen: „Morgen wieder zeigen“ oder in einen anderen Laden verschieben. Bis zum nächsten Tag steht er grau unten in der Liste, der Pfeil holt ihn sofort zurück. App mit Server: Bitte zuerst den Server aktualisieren.

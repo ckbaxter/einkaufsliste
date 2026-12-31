@@ -51,17 +51,44 @@ const TRAILING = new RegExp(`^(.*\\D)\\s(${NUMBER})\\s*(${UNITS})$`, "iu");
 const quantityOf = (number, unit) =>
   ["", "x", "mal"].includes((unit ?? "").toLowerCase()) ? `${number}×` : `${number} ${unit}`;
 
-/** Trennt eine eingetippte Menge vom Namen: „2 Paprika“, „500 g Hack“, „Milch 1,5 l“. „Milch 3,5%“ bleibt ganz. */
+/** Trennt eine eingetippte Menge vom Namen: „2 Paprika“, „500 g Hack“, „Milch 1,5 l“. „Milch 3,5%“ bleibt ganz.
+ * Ein Preis am Ende wird vorher abgetrennt. */
 export function parseEntry(text) {
-  const clean = cleanName(text);
+  const [clean, price] = splitPrice(text);
   let m = TRAILING.exec(clean);
-  if (m) return { name: m[1].trim(), quantity: quantityOf(m[2], m[3]) };
+  if (m) return { name: m[1].trim(), quantity: quantityOf(m[2], m[3]), price };
   m = LEADING.exec(clean);
   if (m && (m[2] || clean[m[1].length] === " ") && /^\p{L}/u.test(m[3])) {
-    return { name: m[3].trim(), quantity: quantityOf(m[1], m[2]) };
+    return { name: m[3].trim(), quantity: quantityOf(m[1], m[2]), price };
   }
-  return { name: clean, quantity: null };
+  return { name: clean, quantity: null, price };
 }
+
+/** Wie parseEntry, aber ein bekannter Name bleibt ganz, auch wenn er wie eine Menge oder ein Preis aussieht. */
+export const readEntry = (s, text) => (productByName(s, text) ? { name: cleanName(text), quantity: null, price: null } : parseEntry(text));
+
+// ---------- Angebotspreis (wie domain/Offers.kt der Android-App) ----------
+
+// Ohne € zählen nur zwei Stellen nach einem Komma: „Milch 1,5“ und „Kuchen 24.12“ sind keine Preise
+const TYPED_PRICE = /^(.*\p{L}.*?)\s+(?:(\d{1,4},\d{2})|(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:€|euro))$/iu;
+
+/** „1,5“ aus dem Preisfeld wird zu „1.50“, wie es gespeichert wird. Null ohne gültigen Preis. */
+export function parsePrice(text) {
+  const m = /^(\d{0,4})(?:[.,](\d{0,2}))?\s*€?$/.exec(text.trim());
+  const price = m && `${Number(m[1])}.${(m[2] ?? "").padEnd(2, "0")}`;
+  return price === "0.00" ? null : price;
+}
+
+/** Trennt einen mit eingetippten Angebotspreis ab: „Butter 1,49“ oder „Butter 2 €“. Ergebnis: [Rest, Preis oder null]. */
+export function splitPrice(text) {
+  const clean = cleanName(text);
+  const m = TYPED_PRICE.exec(clean);
+  const price = m && parsePrice(m[2] ?? m[3]);
+  return price ? [m[1], price] : [clean, null];
+}
+
+/** „1.49“ für die Anzeige: „1,49“. */
+export const priceText = (price) => (price ?? "").replace(".", ",");
 
 // ---------- Angebote ----------
 // Gespeichert wird „open“, der Montag der Angebotswoche oder ein Zeitraum „von/bis“. Was heute gilt, rechnet jedes Gerät
@@ -97,16 +124,18 @@ export function offerState(offer, today = new Date()) {
 }
 
 /** Text im Schild und was Vorleseprogramme dazu sagen: nahe Tage mit Wochentag, spätere mit Datum. */
-export function offerBadge(offer, today = new Date()) {
+export function offerBadge(offer, price = null, today = new Date()) {
   const state = offerState(offer, today);
   if (!state) return null;
-  if (state === "open") return { state, text: "%", spoken: "im Angebot" };
+  const percent = price ? `% ${priceText(price)} €` : "%";
+  const cost = price ? ` für ${priceText(price)} €` : "";
+  if (state === "open") return { state, text: percent, spoken: `im Angebot${cost}` };
   if (state === "past") return { state, text: "% vorbei", spoken: "Angebot abgelaufen" };
   const { from, to } = offerSpan(offer);
-  const [day, days, word, spoken] = state === "next" ? [from, 7, "ab", "Angebot ab"] : [to, 6, "bis", "im Angebot bis"];
+  const [day, days, word, spoken] = state === "next" ? [from, 7, "ab", `Angebot${cost} ab`] : [to, 6, "bis", `im Angebot${cost} bis`];
   const near = day <= dayKey(plusDays(today, days));
   const date = dateOf(day);
-  return { state, text: `% ${word} ${near ? weekday(day).slice(0, 2) : short(day)}`,
+  return { state, text: `${percent} ${word} ${near ? weekday(day).slice(0, 2) : short(day)}`,
     spoken: `${spoken} ${near ? weekday(day) : `${date.getDate()}. ${MONTHS[date.getMonth()]}`}` };
 }
 

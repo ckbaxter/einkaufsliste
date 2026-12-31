@@ -74,8 +74,8 @@ def _product_out(row: sqlite3.Row) -> dict:
 
 def _item_out(row: sqlite3.Row) -> dict:
     return _common(row, {"storeId": row["store_id"], "productId": row["product_id"], "quantity": row["quantity"],
-                         "note": row["note"], "offer": row["offer"], "missed": row["missed"], "done": bool(row["done"]),
-                         "doneAt": row["done_at"]})
+                         "note": row["note"], "offer": row["offer"], "price": row["price"], "missed": row["missed"],
+                         "done": bool(row["done"]), "doneAt": row["done_at"]})
 
 
 OUT = {"store": _store_out, "category": _category_out, "product": _product_out, "item": _item_out}
@@ -251,29 +251,36 @@ def create_item(db: Database, data: dict) -> tuple[dict, bool]:
                 return out(known, not known["done"] and known["deleted_at"] is None), False
         _live(conn, "store", data["store_id"])
         product = _product(conn, data["name"], data["category_id"])
-        given = {k: data[k] for k in ("quantity", "note", "offer") if data[k]}
+        given = {k: data[k] for k in ("quantity", "note", "offer", "price") if data[k]}
         row = conn.execute("SELECT * FROM item WHERE store_id = ? AND product_id = ? AND deleted_at IS NULL",
                            (data["store_id"], product["id"])).fetchone()
+        same_purchase = row is not None and not row["done"]
+        if not (given.get("offer") or (same_purchase and row["offer"])):
+            given["price"] = None  # ein Preis gehört immer zu einem Angebot
+        elif same_purchase and given.get("offer", row["offer"]) != row["offer"]:
+            given.setdefault("price", None)  # neues Angebot, der alte Preis gilt nicht mehr
         if row is None:
             own_id = {"id": data["id"]} if data["id"] is not None else {}
             return out(insert(conn, "item", {
                 **own_id, "store_id": data["store_id"], "product_id": product["id"], "quantity": None, "note": None,
-                "offer": None, **given}), False), True
+                "offer": None, "price": None, **given}), False), True
         already_open = not row["done"]
         if not already_open:
             # Neuer Einkauf: Menge und Angebot vom letzten Mal gelten nicht mehr, die Notiz bleibt
-            row = _set_done(conn, row, False, {"quantity": None, "offer": None, **given})
+            row = _set_done(conn, row, False, {"quantity": None, "offer": None, "price": None, **given})
         elif row["missed"] or any(row[k] != v for k, v in given.items()):
             row = _write(conn, "item", row, {**given, "missed": None})  # wieder gewünscht, auch wenn es ihn heute nicht gab
         return out(row, already_open), False
 
 
 def update_item(db: Database, item_id: str, version: int, changes: dict) -> dict:
-    """Menge, Notiz, Angebot und „heute nicht bekommen“ gehören zum Eintrag, die Kategorie zum Artikel. Ein neuer Name wechselt den Artikel."""
+    """Menge, Notiz, Angebot mit Preis und „heute nicht bekommen“ gehören zum Eintrag, die Kategorie zum Artikel. Ein neuer Name wechselt den Artikel."""
     with db.tx() as conn:
         row = _checked(conn, "item", item_id, version)
         name, category_id = changes.pop("name", None), changes.pop("category_id", None)
         changes = {k: v or None for k, v in changes.items()}  # leerer Text entfernt die Angabe
+        if not changes.get("offer", row["offer"]):
+            changes["price"] = None  # ein Preis gehört immer zu einem Angebot
         old = _live(conn, "product", row["product_id"])
         product = _product(conn, name or old["name"], category_id, default=old["category_id"])
         if product["id"] != row["product_id"]:

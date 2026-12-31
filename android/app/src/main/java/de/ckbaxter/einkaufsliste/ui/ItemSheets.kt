@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.ckbaxter.einkaufsliste.domain.*
 import java.util.UUID
@@ -69,6 +70,7 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
     var category by remember { mutableStateOf(row.category) }
     var storeId by remember { mutableStateOf(item.storeId) }
     var offer by remember { mutableStateOf(item.offer) }
+    var price by remember { mutableStateOf(item.price?.let(::priceText).orEmpty()) }
     var dating by remember { mutableStateOf(false) }
     val today = rememberToday()
     val focus = LocalFocusManager.current
@@ -98,6 +100,7 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
                 // Ein bekannter Artikel behält seine Kategorie, wenn sie hier niemand geändert hat
                 categoryId = category.id.takeIf { it != row.category.id || product == null },
                 offer = offer,
+                price = parsePrice(price).takeIf { offer != null },
             ),
         )
         app.notify("${cleanName(name)} steht jetzt auf der Liste ${to.name}.")
@@ -122,8 +125,9 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
                     note = note.trim().takeIf { it != savedNote },
                     categoryId = category.id.takeIf { it != row.category.id },
                     offer = offer.orEmpty().takeIf { it != item.offer.orEmpty() },
+                    price = parsePrice(price).takeIf { offer != null }.orEmpty().takeIf { it != item.price.orEmpty() },
                 )
-                if (listOf(edit.name, edit.quantity, edit.note, edit.categoryId, edit.offer).any { it != null }) app.c.repo.change(edit)
+                if (listOf(edit.name, edit.quantity, edit.note, edit.categoryId, edit.offer, edit.price).any { it != null }) app.c.repo.change(edit)
                 onDismiss()
             }, Modifier.weight(1f), enabled = name.isNotBlank() && !taken) { Text("Speichern") }
         }
@@ -155,13 +159,24 @@ fun ItemSheet(app: AppScope, data: Snapshot, row: Line, onDismiss: () -> Unit) {
         }
         if (dating) OfferDates(offer.takeIf(::isCustomOffer), today, { dating = false }) { offer = it }
         offerHint(offer, today)?.let { Hint(it) }
+        if (offer != null) {
+            OutlinedTextField(
+                price, { if (isPriceInput(it)) price = it }, Modifier.width(200.dp), label = { Text("Preis (freiwillig)") },
+                suffix = { Text("€") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+            )
+        }
         if (data.stores.size > 1) {
             Text("Laden", style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 data.storeList().forEach {
                     FilterChip(it.id == storeId, {
                         // Ein Angebot gilt nur in seinem Laden
-                        if (it.id != storeId) offer = item.offer.takeIf { _ -> it.id == item.storeId }
+                        if (it.id != storeId) {
+                            offer = item.offer.takeIf { _ -> it.id == item.storeId }
+                            price = item.price?.takeIf { _ -> it.id == item.storeId }?.let(::priceText).orEmpty()
+                        }
                         storeId = it.id
                     }, { Text(it.name) })
                 }

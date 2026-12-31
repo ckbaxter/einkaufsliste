@@ -179,6 +179,28 @@ class LocalApiTest {
     }
 
     @Test
+    fun preisGehoertZumAngebot() {
+        val rewe = store()
+        assertNull("ohne Angebot kein Preis", add(rewe, "Milch", "price" to "1.09").price)
+        assertEquals("1.49", add(rewe, "Butter", "offer" to "2026-12-28", "price" to "1.49").price)
+        assertEquals("1.49", add(rewe, "Butter", "offer" to "2026-12-28").price)
+        assertEquals("1.39", add(rewe, "Butter", "price" to "1.39").price)
+        var item = add(rewe, "Butter", "offer" to "open")
+        assertNull("ein neues Angebot hat seinen eigenen Preis", item.price)
+        fun change(vararg fields: Pair<String, Any?>): Pair<String?, String?> {
+            item = item(patch("/items/${item.id}", "version" to item.version, *fields))
+            return item.offer to item.price
+        }
+        assertEquals("open" to "0.99", change("price" to "0.99"))
+        assertEquals("2026-12-28" to "0.99", change("offer" to "2026-12-28"))
+        assertEquals("2026-12-28" to null, change("price" to ""))
+        assertEquals(null to null, change("price" to "0.99", "offer" to ""))
+        assertEquals("open" to "0.99", change("price" to "0.99", "offer" to "open"))
+        done(item)
+        assertNull("neuer Einkauf", add(rewe, "Butter", "offer" to "open").price)
+    }
+
+    @Test
     fun heuteNichtBekommen() {
         val rewe = store()
         fun miss(item: Item, day: String) = item(patch("/items/${item.id}", "version" to item.version, "missed" to day))
@@ -216,6 +238,7 @@ class LocalApiTest {
             "2026-12-22", "2026-02-30", "20261221", "immer", 5,
             "2027-01-09/2027-01-07", "2027-01-07/", "/2027-01-09", "2027-01-07/2027-01-08/2027-01-09",
         ).forEach { offer -> invalid { add(rewe, "Butter", "offer" to offer) } }
+        listOf("1,49", "1.5", "2", "01.49", "10000.00", 1).forEach { price -> invalid { add(rewe, "Butter", "offer" to "open", "price" to price) } }
         invalid { add(rewe, "  ") }
         invalid { add(rewe, "x".repeat(81)) }
         invalid { add(rewe, "Brot\u0007") }

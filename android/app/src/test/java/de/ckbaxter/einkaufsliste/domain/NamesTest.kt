@@ -48,6 +48,17 @@ class NamesTest {
     }
 
     @Test
+    fun preisAusDerEingabeWieInDerWeboberflaeche() {
+        json("tests/suggestion_cases.json").jsonObject.getValue("prices").jsonArray.forEach { case ->
+            val (text, name, quantity, price) = case.jsonArray.map { it.jsonPrimitive.contentOrNull }
+            assertEquals(Entry(name!!, quantity, price), parseEntry(text!!))
+        }
+        val data = Snapshot(products = mapOf("p" to Product("p", "Set 1,49", "k"), "b" to Product("b", "Butter", "k")))
+        assertEquals("ein bekannter Name bleibt ganz", Entry("Set 1,49", null), data.readEntry("Set 1,49"))
+        assertEquals(listOf("Butter"), data.findProducts("But 1,49", data.readEntry("But 1,49"), 3).map { it.name })
+    }
+
+    @Test
     fun mengeAusDerEingabe() {
         mapOf(
             "Milch" to Entry("Milch", null),
