@@ -411,6 +411,8 @@ def test_zwei_geraete_gleichzeitig(open_page):
 
     # Abmelden aus der Ferne
     a.get_by_role("button", name="Geräte und Design").click()
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    expect(a.locator("#version")).to_have_text(f"Version {version}")
     a.on("dialog", lambda d: d.accept())
     a.locator("#devices .row", has_text="Zweites").get_by_role("button", name="Abmelden").click()
     expect(b.get_by_role("button", name="Koppeln")).to_be_visible(timeout=20_000)

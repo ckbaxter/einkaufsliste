@@ -157,6 +157,7 @@ dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog form { display: grid; gap: 16px; }
 .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.version { margin-right: auto; align-self: center; font-size: 14px; color: var(--muted); }
 .colors { display: flex; flex-wrap: wrap; gap: 6px; }
 .colors input { appearance: none; -webkit-appearance: none; display: block; width: 44px; height: 44px; margin: 0; border-radius: 50%; border: 5px solid var(--card); background: var(--color); cursor: pointer; }
 .colors input:checked { box-shadow: 0 0 0 3px var(--text); }
