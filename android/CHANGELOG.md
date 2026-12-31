@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-31
+
 - Einstellungen → Bekannte Artikel: Antippen eines Artikels ändert seine Kategorie. Sie gilt in allen Läden. App mit Server: Bitte zuerst den Server aktualisieren.
 
 ## [1.13.0] - 2026-12-31
