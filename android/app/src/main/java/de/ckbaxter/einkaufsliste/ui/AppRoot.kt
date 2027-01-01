@@ -124,6 +124,7 @@ private fun Main(c: Container) {
                 val shared = c.shared
                 if (shared != null) ShareScreen(app, data, shared) else LaunchedEffect(Unit) { app.back() }
             }
+            "tipps" -> TipsScreen(app)
             "suche" -> SearchScreen(app, data)
             else -> StoresScreen(app, data)
         }

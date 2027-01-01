@@ -6,6 +6,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.KeyboardActions
@@ -17,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import de.ckbaxter.einkaufsliste.data.Tip
 import de.ckbaxter.einkaufsliste.domain.*
 import java.util.UUID
 
@@ -270,8 +272,11 @@ fun MissedSheet(app: AppScope, data: Snapshot, row: Line, onLater: () -> Unit, o
     val item = row.item
     val others = data.storeList().filter { it.id != item.storeId }.byName()
     val there = row.alsoIn.map { it.storeId }
+    val explain = rememberSaveable { app.c.prefs.tipDue(Tip.SWIPE_OPEN) } // bleibt beim Drehen des Handys stehen
+    LaunchedEffect(Unit) { app.c.prefs.tipDone(Tip.SWIPE_OPEN) }
     Sheet(onDismiss) {
         Text("${row.product.name}: heute nicht bekommen", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        if (explain) MissedTip()
         Panel {
             LinkRow("Morgen wieder zeigen", "Bis dahin steht der Artikel unten in der Liste") {
                 onLater()

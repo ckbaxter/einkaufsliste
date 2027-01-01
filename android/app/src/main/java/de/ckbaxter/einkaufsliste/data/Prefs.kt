@@ -54,6 +54,11 @@ private object TokenVault {
     }.getOrNull()
 }
 
+/** Hinweise, die auf jedem Handy nur anfangs erscheinen. */
+enum class Tip { GESTURES, SWIPE_OPEN, SWIPE_DONE, PRICE }
+
+private const val PRICE_TIP_LIMIT = 3
+
 /** Einstellungen dieses Geräts. Nichts davon liegt auf dem Server. */
 class Prefs(context: Context) {
     private val sp: SharedPreferences = context.getSharedPreferences("einkaufsliste", Context.MODE_PRIVATE)
@@ -141,6 +146,24 @@ class Prefs(context: Context) {
     private fun saveRecent(ids: List<String>) {
         _recentStores.value = ids
         sp.edit { putString("recent_stores", ids.joinToString(" ").ifEmpty { null }) }
+    }
+
+    /** Hinweise, die schon ihren Zweck erfüllt haben und nicht wiederkommen. */
+    private var tipsDone by mutableStateOf(sp.getString("tips_done", null)?.split(' ').orEmpty().toSet())
+
+    fun tipDue(tip: Tip): Boolean = tip.name !in tipsDone
+
+    fun tipDone(tip: Tip) {
+        if (!tipDue(tip)) return
+        tipsDone = tipsDone + tip.name
+        sp.edit { putString("tips_done", tipsDone.joinToString(" ")) }
+    }
+
+    /** Der Tipp zum Preis verschwindet, wenn man ihn genutzt hat, spätestens aber nach dreimal Anzeigen. */
+    fun priceTipShown() {
+        val count = sp.getInt("price_tip_shown", 0) + 1
+        sp.edit { putInt("price_tip_shown", count) }
+        if (count >= PRICE_TIP_LIMIT) tipDone(Tip.PRICE)
     }
 
     /** Beim Öffnen einmal am Tag auf GitHub nach einer neuen App-Version suchen. */

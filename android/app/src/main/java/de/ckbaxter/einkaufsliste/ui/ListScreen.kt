@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.ckbaxter.einkaufsliste.R
 import de.ckbaxter.einkaufsliste.Variant
+import de.ckbaxter.einkaufsliste.data.Tip
 import de.ckbaxter.einkaufsliste.domain.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -68,6 +69,7 @@ import java.util.UUID
 
 private const val RECENT_LIMIT = 12
 private const val SUGGESTION_LIMIT = 3 // mehr passt mit Angebot und „Auch auf“ nicht über die Tastatur
+private const val GESTURE_TIP = "tipp" // Schlüssel der Zeile
 private const val TAP_HINT = "antippen = eintragen"
 
 /** Die Liste eines Ladens: Eingabe oben, offene Artikel in Gangfolge, darunter „Zuletzt abgehakt“. */
@@ -95,6 +97,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     var showAll by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var missing by rememberSaveable { mutableStateOf<String?>(null) } // Eintrag, den es heute nicht gibt
+    var removing by rememberSaveable { mutableStateOf<String?>(null) } // abgehakter Eintrag, zu dem die App vor dem ersten Entfernen fragt
     var asking by remember { mutableStateOf<Line?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     var settingCard by rememberSaveable { mutableStateOf(false) }
@@ -127,11 +130,12 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     val sections = data.sections(store.id, app.c.prefs.walkOrders[store.id] ?: store.categoryOrder, today)
     val missed = data.missedRows(store.id, today)
     val recent = data.recentlyDone(store.id)
+    val gestureTip = sections.isNotEmpty() && app.c.prefs.tipDue(Tip.GESTURES)
 
     // Neues über der obersten sichtbaren Zeile zeigen. Muss vor dem nächsten Zeichnen feststehen, daher keine Coroutine
     val listState = rememberLazyListState()
     var justAdded by remember { mutableStateOf<String?>(null) } // Name des gerade eingetragenen Artikels, bis er in der Liste steht
-    val keys = sections.keys()
+    val keys = (if (gestureTip) listOf(GESTURE_TIP) else emptyList()) + sections.keys()
     DisposableEffect(keys, justAdded) {
         val added = justAdded?.let { name -> sections.flatMap { it.rows }.firstOrNull { nameKey(it.product.name) == name } }?.item?.id
         val first = listState.firstVisibleItemIndex
@@ -143,6 +147,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
 
     fun add(entry: Entry) {
         if (entry.name.isEmpty()) return
+        if (entry.price != null) app.c.prefs.tipDone(Tip.PRICE)
         val known = data.productByName(nameKey(entry.name))
         val name = known?.name ?: entry.name
         val offered = offer ?: thisWeek(today).takeIf { entry.price != null }
@@ -251,6 +256,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
                 DropdownMenuItem({ Text(if (card == null) "Kundenkarte einrichten" else "Kundenkarte ändern") }, { menu = false; settingCard = true })
                 DropdownMenuItem({ Text("Gangfolge sortieren") }, { menu = false; app.open("order/${store.id}") })
                 DropdownMenuItem({ Text("Abgehakte entfernen") }, { menu = false; confirmClear = true }, enabled = recent.isNotEmpty())
+                DropdownMenuItem({ Text("Tipps") }, { menu = false; app.open("tipps") })
             }
         },
     ) {
@@ -265,6 +271,9 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
                         if (sections.isEmpty()) {
                             item(key = "leer") { Text(if (missed.isEmpty()) "Alles erledigt." else "Sonst alles erledigt.", Modifier.padding(vertical = 24.dp)) }
                         }
+                        if (gestureTip) {
+                            item(key = GESTURE_TIP) { GestureTip(onMore = { app.open("tipps") }) { app.c.prefs.tipDone(Tip.GESTURES) } }
+                        }
                         sections.forEach { section ->
                             item(key = section.key) { SectionHeader(section.category) }
                             items(section.rows, key = { it.item.id }) { row ->
@@ -278,7 +287,8 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
                         if (recent.isNotEmpty()) {
                             item(key = "abgehakt") { Heading("Zuletzt abgehakt", Modifier.padding(top = 16.dp, bottom = 4.dp)) }
                             items(if (showAll) recent else recent.take(RECENT_LIMIT), key = { it.item.id }) { row ->
-                                DoneRow(row, onRemove = { repo.change(Op.Remove(row.item.id, row.item.version)) }) {
+                                val ask = app.c.prefs.tipDue(Tip.SWIPE_DONE)
+                                DoneRow(row, ask, onRemove = { if (ask) removing = row.item.id else repo.change(Op.Remove(row.item.id, row.item.version)) }) {
                                     // Ein abgelaufenes Angebot gehört zum vorigen Einkauf und ist hier nicht verpasst
                                     val old = Op.Edit(row.item.id, row.item.version, row.item, offer = "")
                                         .takeIf { offerState(row.item.offer, today) == OfferState.PAST }
@@ -297,7 +307,7 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
                     Suggestions(data, store, text, typed, offerLabel(offerNow, today, typed.price ?: parsePrice(price)), ::add)
                     EntryOptions(
                         data.storeList().filter { it.id != store.id }, also, { also = if (it in also) also - it else also + it },
-                    ) { OfferBox(offerNow, today, ::chooseOffer, typed.price?.let(::priceText) ?: price, ::changePrice, ::priceDone) }
+                    ) { OfferBox(offerNow, today, ::chooseOffer, typed.price?.let(::priceText) ?: price, ::changePrice, ::priceDone) { if (typed.price == null) PriceTip(app.c.prefs) } }
                 }
             }
         }
@@ -311,6 +321,17 @@ fun ListScreen(app: AppScope, data: Snapshot, store: Store) {
     missing?.let { id ->
         val row = data.items[id]?.takeIf { !it.done }?.let(data::row)
         if (row != null) MissedSheet(app, data, row, onLater = { showTomorrow(row) }) { missing = null } else LaunchedEffect(id) { missing = null }
+    }
+    removing?.let { id ->
+        val row = data.items[id]?.takeIf { it.done }?.let(data::row)
+        if (row == null) LaunchedEffect(id) { removing = null }
+        else ConfirmDialog(
+            "${row.product.name} entfernen?",
+            "Nach links wischen entfernt einen Artikel aus „Zuletzt abgehakt“${if (Variant.SOLO) "" else ", auf allen Handys"}.\n\n" +
+                "• Es gibt kein „Rückgängig“.\n• Eine Notiz am Artikel geht verloren.\n• Beim Eintippen wird er weiter vorgeschlagen.\n\n" +
+                "Diese Frage kommt nur beim ersten Mal. Danach entfernt Wischen sofort.",
+            "Entfernen", { removing = null; app.c.prefs.tipDone(Tip.SWIPE_DONE) },
+        ) { repo.change(Op.Remove(row.item.id, row.item.version)) }
     }
     asking?.let { row ->
         DuplicateSheet(app, data, row) { also ->
@@ -630,11 +651,15 @@ private fun MissedRow(row: Line, onBack: () -> Unit) = Panel(
     }
 }
 
-/** Nach links wischen entfernt den Eintrag sofort, ohne Rückfrage und ohne „Rückgängig“. */
+/**
+ * Nach links wischen entfernt den Eintrag sofort, ohne „Rückgängig“. Nur beim ersten Mal kommt eine Rückfrage ([ask]),
+ * dann bleibt die Zeile bis zur Antwort stehen.
+ */
 @Composable
-private fun DoneRow(row: Line, onRemove: () -> Unit, onReopen: () -> Unit) {
+private fun DoneRow(row: Line, ask: Boolean, onRemove: () -> Unit, onReopen: () -> Unit) {
     // Erst ab 40 % der Breite, damit beim Blättern nichts verloren geht
     val swipe = rememberSwipeToDismissBoxState(positionalThreshold = { it * 0.4f })
+    val scope = rememberCoroutineScope()
     // Lehnt der Server das Entfernen ab, kommt die Zeile wieder und darf dann nicht weggewischt bleiben
     LaunchedEffect(Unit) { swipe.snapTo(SwipeToDismissBoxValue.Settled) }
     SwipeToDismissBox(
@@ -648,7 +673,10 @@ private fun DoneRow(row: Line, onRemove: () -> Unit, onReopen: () -> Unit) {
             }
         },
         enableDismissFromStartToEnd = false,
-        onDismiss = { onRemove() },
+        onDismiss = {
+            onRemove()
+            if (ask) scope.launch { swipe.reset() }
+        },
     ) {
         Row(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).heightIn(min = 48.dp).padding(start = 8.dp)

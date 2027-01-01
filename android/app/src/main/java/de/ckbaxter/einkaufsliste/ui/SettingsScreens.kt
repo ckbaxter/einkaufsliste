@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -14,12 +15,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.ckbaxter.einkaufsliste.R
 import de.ckbaxter.einkaufsliste.Variant
 import de.ckbaxter.einkaufsliste.data.AppJson
 import de.ckbaxter.einkaufsliste.data.Device
@@ -35,10 +38,27 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 @Composable
+private fun WidgetRow(onClick: () -> Unit) = Panel(color = MaterialTheme.colorScheme.primaryContainer) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val ink = MaterialTheme.colorScheme.onPrimaryContainer
+        Column(Modifier.weight(1f)) {
+            Text("Widget hinzufügen", color = ink, fontWeight = FontWeight.Bold)
+            Text("Liste eines Ladens auf dem Startbildschirm, abhaken ohne die App zu öffnen", color = ink, style = MaterialTheme.typography.bodySmall)
+        }
+        Icon(Icons.Filled.Add, null, tint = ink)
+    }
+}
+
+@Composable
 fun SettingsScreen(app: AppScope, data: Snapshot) {
     val prefs = app.c.prefs
     val context = LocalContext.current
     var confirmLogout by remember { mutableStateOf(false) }
+    var explainWidget by remember { mutableStateOf(false) }
     /** null = wird noch abgefragt. */
     var serverVersion by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
@@ -70,6 +90,11 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
                     "Bildschirm anlassen", "Solange eine Liste offen ist, geht das Handy nicht von selbst aus." + if (Variant.SOLO) "" else " Gilt nur auf diesem Handy.",
                     prefs.keepScreenOn,
                 ) { prefs.keepScreenOn = it }
+            }
+
+            if (data.stores.isNotEmpty()) {
+                Heading("Startbildschirm")
+                WidgetRow { if (!app.c.widgets.requestPin()) explainWidget = true }
             }
 
             Heading("Artikel steht auf mehreren Listen")
@@ -127,6 +152,16 @@ fun SettingsScreen(app: AppScope, data: Snapshot) {
             Heading("Updates")
             UpdateSection()
         }
+    }
+    if (explainWidget) {
+        AlertDialog(
+            onDismissRequest = { explainWidget = false },
+            title = { Text("Widget hinzufügen") },
+            text = {
+                Text("Auf dem Startbildschirm eine freie Stelle lange drücken, „Widgets“ und dann „${stringResource(R.string.app_name)}“ wählen.")
+            },
+            confirmButton = { TextButton({ explainWidget = false }) { Text("Schließen") } },
+        )
     }
     if (confirmLogout) {
         val waiting = app.c.repo.view.collectAsState().value.waiting

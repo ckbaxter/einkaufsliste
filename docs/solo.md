@@ -25,7 +25,7 @@ Du brauchst ein Handy mit Android 12 oder neuer. Android 12 und 13 bekommen von 
 
 ## Widget
 
-Auf dem Startbildschirm eine freie Stelle lange drücken, „Widgets“ und dann „Einkaufsliste Solo“ wählen. Beim Ablegen fragt die App nach dem Laden. Für mehrere Läden legst du mehrere Widgets ab.
+In den Einstellungen auf „Widget hinzufügen“ tippen. Oder auf dem Startbildschirm eine freie Stelle lange drücken, „Widgets“ und dann „Einkaufsliste Solo“ wählen. Beim Ablegen fragt die App nach dem Laden. Für mehrere Läden legst du mehrere Widgets ab.
 
 ## Funktionen
 
@@ -40,6 +40,7 @@ Auf dem Startbildschirm eine freie Stelle lange drücken, „Widgets“ und dann
 - Offene Artikel als Text teilen, z. B. per WhatsApp
 - Kundenkarte je Laden (in der Liste über ⋮): öffnet die App des Ladens oder zeigt ein Bild der Karte
 - Widget für den Startbildschirm: die Liste eines Ladens sehen und abhaken
+- Tipps zu Gesten und versteckten Funktionen, in der Liste über ⋮
 - Helles, dunkles oder automatisches Design
 
 ## Updates
