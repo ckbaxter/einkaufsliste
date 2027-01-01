@@ -4,6 +4,8 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+## [1.14.0] - 2027-01-01
+
 - Neu: Tipps in der App. Ein einmaliger Hinweis über der Liste zeigt die Gesten, alles Weitere steht jederzeit unter ⋮ → Tipps.
 - Beim ersten Wischen nach links erklärt die App, was passiert. Bei abgehakten Artikeln fragt sie einmal nach, bevor sie etwas entfernt.
 - Einstellungen → „Widget hinzufügen“ legt das Widget auf den Startbildschirm. Der Laden lässt sich danach wählen.
