@@ -102,6 +102,12 @@ class Widgets(
     /** Ob es dieses Widget gibt und es zu dieser App gehört. */
     fun owns(widgetId: Int): Boolean = AppWidgetManager.getInstance(app)?.getAppWidgetInfo(widgetId)?.provider == provider
 
+    /** Bittet den Startbildschirm, ein Widget abzulegen. False, wenn er das nicht kann. Den Laden wählt man danach. */
+    fun requestPin(): Boolean {
+        val manager = AppWidgetManager.getInstance(app) ?: return false
+        return manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(provider, null, null)
+    }
+
     // ---------- Aktionen ----------
 
     suspend fun check(itemId: String) {

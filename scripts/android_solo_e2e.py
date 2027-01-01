@@ -72,6 +72,8 @@ def main():
     without_server_words("Übersicht")
     tap("Rewe")
     add("Milch 2 l")
+    see("Gut zu wissen")
+    tap("Verstanden", exact=True)
     see("Milch abhaken")
     see("2 l")
     see("Milchprodukte & Eier")
@@ -126,11 +128,41 @@ def main():
     see("Mehl abhaken")
     key(4)
     tap("Einstellungen", exact=True)
-    see("Verwalten")
+    see("Widget hinzufügen")
     shot("solo-03-einstellungen")
     without_server_words("Einstellungen")
+    e2e.scroll_to("Verwalten", exact=True)
+    without_server_words("Einstellungen, Mitte")
     e2e.scroll_to("Version", exact=True)
     without_server_words("Einstellungen, unten")
+    key(4)
+
+    print("Hinweise ohne Server")
+    tap("Rewe")
+    tap("Mehr", exact=True)
+    tap("Tipps", exact=True)
+    see("Außerhalb der App")
+    without_server_words("Tipps")
+    key(4)
+
+    def swipe_left(text):
+        y = str(see(text)["y"])
+        adb("shell", "input", "swipe", "450", y, "40", y, "300")
+    swipe_left("Mehl abhaken")
+    see("Was passiert bei")
+    shot("solo-06-wischen-offen")
+    without_server_words("Erstes Wischen")
+    key(4)
+    swipe_left("Milch wieder auf die Liste")
+    see("Milch entfernen?")
+    shot("solo-06-wischen-abgehakt")
+    without_server_words("Frage vor dem Entfernen")
+    tap("Abbrechen", exact=True)
+    see("Milch wieder auf die Liste")
+    swipe_left("Milch wieder auf die Liste")
+    e2e.gone("Milch wieder auf die Liste")  # ab dem zweiten Mal ohne Frage
+    if find("Milch entfernen?"):
+        sys.exit("✗ Die Frage vor dem Entfernen kommt noch einmal")
     key(4)
 
     print("Logo ohne Netz: Der Laden wird trotzdem gespeichert")
@@ -152,6 +184,20 @@ def main():
         # Hängt vom Internet ab und soll den Durchlauf nicht anhalten
         shot("solo-04-logo")
         print("::warning::Solo hat kein Logo von github.com bekommen")
+
+    print("Widget aus den Einstellungen")
+    tap("Einstellungen", exact=True)
+    tap("Widget hinzufügen", exact=True)
+    wait("Der Startbildschirm fragt nach dem Widget", lambda: APP + "/" not in e2e.resumed())
+    shot("solo-07-widget-anfrage")
+    # Der Knopf heißt je nach Android-Version anders
+    button = wait("Knopf zum Ablegen", lambda: find("Add automatically") or find("Add to home screen", exact=True) or find("Add to Home screen", exact=True))
+    adb("shell", "input", "tap", str(button["x"]), str(button["y"]))
+    time.sleep(3)
+    shot("solo-07-widget-danach")
+    key(3)
+    time.sleep(3)
+    shot("solo-07-widget-startbildschirm")
 
     if f"Process: {APP}" in adb("logcat", "-d", "-b", "crash", check=False):
         sys.exit("✗ Die App ist zwischendurch abgestürzt")

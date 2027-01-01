@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import de.ckbaxter.einkaufsliste.data.Prefs
+import de.ckbaxter.einkaufsliste.data.Tip
 import de.ckbaxter.einkaufsliste.domain.*
 import java.time.LocalDate
 import java.time.YearMonth
@@ -54,7 +56,7 @@ private fun offerBoxColors(): Pair<Color, Color> =
 @Composable
 fun OfferBox(
     offer: String?, today: LocalDate, onOffer: (String?) -> Unit,
-    price: String, onPrice: (String) -> Unit, onPriceDone: () -> Unit,
+    price: String, onPrice: (String) -> Unit, onPriceDone: () -> Unit, tip: @Composable () -> Unit = {},
 ) {
     var dating by rememberSaveable { mutableStateOf(false) }
     val (back, front) = offerBoxColors()
@@ -82,9 +84,23 @@ fun OfferBox(
                     if (span == null) dating = true else onOffer(null)
                 }
             }
+            if (offer != null) tip()
         }
     }
     if (dating) OfferDates(null, today, { dating = false }) { onOffer(it) }
+}
+
+/** Verrät, dass der Preis auch ohne das Preisfeld geht. Kommt nur die ersten Male, siehe [Prefs.priceTipShown]. */
+@Composable
+fun PriceTip(prefs: Prefs) {
+    // Beim Erscheinen entschieden, damit der Tipp beim letzten Mal nicht gleich wieder verschwindet
+    val due = rememberSaveable { prefs.tipDue(Tip.PRICE) }
+    var counted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (due && !counted) prefs.priceTipShown()
+        counted = true
+    }
+    if (due) Text("Tipp: Preis gleich mit angeben, z. B. „Butter 1,49“", Modifier.padding(horizontal = 4.dp, vertical = 4.dp), fontSize = 13.sp, lineHeight = 18.sp)
 }
 
 @Composable

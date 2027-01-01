@@ -60,6 +60,7 @@ Beide Apps lassen sich nebeneinander installieren. Daten übernehmen sie nicht v
 - Offene Artikel als Text teilen, z. B. per WhatsApp (Android-App)
 - Kundenkarte je Laden: öffnet die App des Ladens oder zeigt ein Bild der Karte. Sie bleibt auf dem Handy (Android-App)
 - Widget für den Startbildschirm: die Liste eines Ladens sehen und abhaken, auch offline (Android-App)
+- Tipps zu Gesten und versteckten Funktionen, in der Liste über ⋮ (Android-App)
 - Bildschirm bleibt an, solange eine Liste offen ist, abschaltbar (Android-App)
 - Helles, dunkles oder automatisches Design (Android-App)
 - Geräte koppeln und einzeln sperren

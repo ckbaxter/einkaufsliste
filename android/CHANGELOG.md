@@ -4,6 +4,11 @@ Neue Änderungen kommen unter `## [Unreleased]` (ein Stichpunkt je Änderung, ku
 
 ## [Unreleased]
 
+- Neu: Tipps in der App. Ein einmaliger Hinweis über der Liste zeigt die Gesten, alles Weitere steht jederzeit unter ⋮ → Tipps.
+- Beim ersten Wischen nach links erklärt die App, was passiert. Bei abgehakten Artikeln fragt sie einmal nach, bevor sie etwas entfernt.
+- Einstellungen → „Widget hinzufügen“ legt das Widget auf den Startbildschirm. Der Laden lässt sich danach wählen.
+- Beim Angebot erinnert ein Tipp daran, dass der Preis gleich mit eingetippt werden kann („Butter 1,49“).
+
 ## [1.13.1] - 2026-12-31
 
 - Einstellungen → Bekannte Artikel: Antippen eines Artikels ändert seine Kategorie. Sie gilt in allen Läden. App mit Server: Bitte zuerst den Server aktualisieren.

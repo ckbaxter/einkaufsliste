@@ -375,6 +375,14 @@ def main():
 
     print("Eintippen mit Menge und Vorschlag, auch für einen zweiten Laden")
     tap("Rewe")
+    see("Gut zu wissen")
+    shot("02-tipp")
+    tap("Weitere Tipps", exact=True)
+    see("Außerhalb der App")
+    shot("02-tipps")
+    key(4)
+    tap("Verstanden", exact=True)
+    gone("Gut zu wissen")
     see("auch bei Aldi")
     wait("Das Logo steht auch neben dem Namen", logo_visible)
     tap("Artikel eintippen")
@@ -415,6 +423,11 @@ def main():
     scroll_to("Butter wieder auf die Liste")
     y = str(find("Butter wieder auf die Liste")["y"])
     adb("shell", "input", "swipe", "450", y, "40", y, "300")
+    see("Butter entfernen?")  # nur beim ersten Mal
+    shot("05-entfernen-frage")
+    if "Butter" not in server_items(rewe):
+        sys.exit("✗ Butter ist schon vor der Antwort entfernt")
+    tap("Entfernen", exact=True)
     wait("Butter ist bei Rewe entfernt", lambda: "Butter" not in server_items(rewe))
     gone("Butter wieder auf die Liste")
     if not server_items(aldi)["Butter"]["done"]:
@@ -429,6 +442,7 @@ def main():
         adb("shell", "input", "swipe", "450", y, "40", y, "300")
         see("Zwiebeln: heute nicht bekommen")
     swipe_onions()
+    see("Was passiert bei")
     shot("05-heute-nicht-auswahl")
     tap("Morgen wieder zeigen", exact=True)
     see("Zwiebeln: morgen wieder")
@@ -464,6 +478,7 @@ def main():
     see("% Angebot")
     tap("Diese Woche", exact=True)
     see("gilt bis So")
+    see("Tipp: Preis gleich mit angeben")
     shot("06-angebot-eintippen")
     tap("antippen = eintragen")  # ein neuer Artikel lässt sich in der Karte antippen
     wait("Das Angebot kommt am Server an",
@@ -540,6 +555,9 @@ def main():
     tap("Artikel eintippen")
     type_text("Tofu")
     tap("Ohne Ende", exact=True)
+    see("Angebotspreis in Euro")
+    if find("Tipp: Preis"):
+        sys.exit("✗ Der Tipp zum Preis kommt noch, obwohl er schon genutzt wurde")
     tap("Angebotspreis in Euro")
     type_text("2,5")
     shot("06-preis-feld")
