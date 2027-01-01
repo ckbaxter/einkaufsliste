@@ -187,6 +187,10 @@ def main():
 
     print("Widget aus den Einstellungen")
     tap("Einstellungen", exact=True)
+    see("Einstellungen")
+    for _ in range(3):  # die Seite merkt sich, wie weit sie gescrollt war
+        adb("shell", "input", "swipe", "270", "450", "270", "850", "300")
+        time.sleep(1)
     tap("Widget hinzufügen", exact=True)
     wait("Der Startbildschirm fragt nach dem Widget", lambda: APP + "/" not in e2e.resumed())
     shot("solo-07-widget-anfrage")
